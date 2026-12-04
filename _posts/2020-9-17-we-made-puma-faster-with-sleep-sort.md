@@ -145,6 +145,6 @@ The following people contributed more than 10 commits to this release:
 * [Jeff Levin](https://github.com/jalevin)
 * [Patrik Ragnarsson](https://github.com/dentarg), who's also been very helpful in our Issues tracker.
 
-If you've like to make a contribution to Puma, please see our [Contributors Guide](https://github.com/puma/puma/blob/master/CONTRIBUTING.md). We're always looking for more help and try to make it as easy as possible to contribute.
+If you've like to make a contribution to Puma, please see our [Contributors Guide](https://github.com/puma/puma/blob/main/.github/CONTRIBUTING.md). We're always looking for more help and try to make it as easy as possible to contribute.
 
 Enjoy Puma 5!
