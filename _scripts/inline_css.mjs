@@ -47,9 +47,13 @@ function htmlFiles(dir) {
 }
 
 async function purgeForPage(html, css) {
+  const safelist = html.includes('sidenote')
+    ? ['sidenote-toggle', 'is-open']
+    : [];
   const results = await new PurgeCSS().purge({
     content: [{ raw: html, extension: 'html' }],
     css: [{ raw: css }],
+    safelist,
   });
   return results[0].css;
 }
