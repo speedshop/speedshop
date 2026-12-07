@@ -412,10 +412,54 @@ function init() {
 
   viz();
 
+  function initSidenotes() {
+    var sidenotes = document.querySelectorAll('.post .sidenote');
+    sidenotes.forEach(function (sn, idx) {
+      if (sn.dataset.sidenoteBound || sn.querySelector('img')) {
+        return;
+      }
+      sn.dataset.sidenoteBound = '1';
+
+      var numEl = sn.querySelector('.sidenote-number');
+      var num = numEl ? numEl.textContent.trim() : '';
+      var noteId = sn.id || ('sidenote-' + idx);
+      sn.id = noteId;
+
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sidenote-toggle';
+      btn.setAttribute('aria-expanded', 'false');
+      btn.setAttribute('aria-controls', noteId);
+      btn.setAttribute('aria-label', num ? ('Toggle sidenote ' + num) : 'Toggle sidenote');
+      btn.dataset.sidenoteNum = num;
+      btn.textContent = num || 'Note +';
+
+      sn.insertAdjacentElement('beforebegin', btn);
+    });
+  }
+
+  initSidenotes();
+  document.addEventListener('pjax:complete', initSidenotes);
+
   document.documentElement.addEventListener('click', function (event) {
     if (event.target.id === "innocuous-close") {
       document.getElementById("innocuous").style.display = "none";
       document.cookie = "nateberkopecShowSignup=true; expires=Fri, 31 Dec 9999 23:59:59 GMT;SameSite=Strict";
+      return;
+    }
+
+    var toggle = event.target.closest && event.target.closest('.sidenote-toggle');
+    if (toggle) {
+      var targetId = toggle.getAttribute('aria-controls');
+      var note = targetId && document.getElementById(targetId);
+      if (note) {
+        var open = note.classList.toggle('is-open');
+        toggle.classList.toggle('is-open', open);
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (!toggle.dataset.sidenoteNum) {
+          toggle.textContent = open ? 'Note \u2212' : 'Note +';
+        }
+      }
     }
   });
 }
