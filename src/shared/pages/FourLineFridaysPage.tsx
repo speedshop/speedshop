@@ -10,13 +10,8 @@ function formatIssueDate(isoDate: string): string {
 }
 
 export default function FourLineFridaysPage({ data }: { readonly data: FourLineRouteData }) {
-  const [mounted, setMounted] = useState(false);
   const [query, setQuery] = useState('');
   const [matchedCount, setMatchedCount] = useState(data.archive.lines.length);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     const q = query.toLowerCase().trim();
@@ -45,7 +40,7 @@ export default function FourLineFridaysPage({ data }: { readonly data: FourLineR
           <p>Here, you can view and search every line from every Four Line Fridays issue.</p>
           <MailchimpForm />
 
-          <div id="four-line-search-controls" hidden={!mounted}>
+          <div id="four-line-search-controls">
             <label htmlFor="four-line-search">Search</label>
             <input
               id="four-line-search"

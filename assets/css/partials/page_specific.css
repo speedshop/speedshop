@@ -726,6 +726,12 @@ button {
   margin: 0 auto;
 }
 
+@media (scripting: none) {
+  #four-line-search-controls {
+    display: none;
+  }
+}
+
 .four-line-result-count {
   margin: 1rem 0;
   color: #666;
