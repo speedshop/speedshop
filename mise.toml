@@ -2,16 +2,21 @@
 file = ".env"
 
 [tools]
-node = "22.23.4"
-typst = "0.15.1"
-caddy = "2.11.2"
-hk = "1.42.0"
+node = "latest"
+typst = "latest"
+caddy = "latest"
+hk = "latest"
+"github:aubepkg/aube" = "latest"
+
+[settings]
+minimum_release_age = "3d"
+npm.package_manager = "aube"
 
 [tasks.setup]
 description = "Install declared mise tools and npm dependencies"
 run = '''
 mise install
-npm install
+aube install
 '''
 
 [tasks.build]

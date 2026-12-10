@@ -13,24 +13,20 @@ jobs:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca
         with:
-          node-version: '22'
-          cache: 'npm'
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          minimum_release_age: 3d
       - name: Install dependencies
-        run: npm ci
+        run: aube ci
       - name: Build and typecheck
         env:
           GENERATED_DATA_FIXTURES_PATH: test/fixtures/generated_data
-        run: npm run build
+        run: aube run build
       - name: Lint (Oxlint + @cloudflare/oxlint-config)
-        run: npm run lint
-      - name: Install Typst and verify PDF docs build
-        run: |
-          mkdir -p "$HOME/.local/bin"
-          curl -fsSL https://github.com/typst/typst/releases/download/v0.15.1/typst-x86_64-unknown-linux-musl.tar.xz \
-            | tar -xJ --strip-components=1 -C "$HOME/.local/bin" typst-x86_64-unknown-linux-musl/typst
-          PATH="$HOME/.local/bin:$PATH" npm run build:docs
+        run: aube run lint
+      - name: Verify PDF docs build
+        run: aube run build:docs
 
   test:
     runs-on: ubuntu-24.04
@@ -38,21 +34,21 @@ jobs:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca
         with:
-          node-version: '22'
-          cache: 'npm'
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          minimum_release_age: 3d
       - name: Install dependencies
-        run: npm ci
+        run: aube ci
       - name: Build client bundle
         env:
           GENERATED_DATA_FIXTURES_PATH: test/fixtures/generated_data
-        run: npm run build
+        run: aube run build
       - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+        run: ./node_modules/.bin/playwright install --with-deps chromium
       - name: Run unit tests
-        run: npm run test:unit
+        run: aube run test:unit
       - name: Run Playwright E2E tests against Miniflare
         env:
           CI: true
-        run: npm test
+        run: aube run test

@@ -26,7 +26,7 @@
   "devDependencies": {
     "@cloudflare/oxlint-config": "^0.2.0",
     "@cloudflare/workers-types": "^5.20261201.1",
-    "@playwright/test": "^1.57.0",
+    "@playwright/test": "^1.65.2",
     "esbuild": "^0.28.2",
     "marked": "^15.0.0",
     "oxlint": "^1.96.0",
