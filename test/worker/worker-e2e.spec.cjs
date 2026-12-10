@@ -98,11 +98,12 @@ test.describe('Workers + Effect + Preact E2E', () => {
     await page.goto('/status.html');
     await expect(page.locator('#status-calendar .calendar-month').first()).toBeVisible();
 
-    // Dev-only typography and vertical rhythm pages work on localhost
-    for (const devPath of ['/type_specimen.html', '/vertical_debug.html']) {
-      const devRes = await request.get(devPath);
-      expect(devRes.status(), devPath).toBe(200);
-      expect(devRes.headers()['content-type']).toContain('text/html');
+    if (!process.env.BASE_URL) {
+      for (const devPath of ['/type_specimen.html', '/vertical_debug.html']) {
+        const devRes = await request.get(devPath);
+        expect(devRes.status(), devPath).toBe(200);
+        expect(devRes.headers()['content-type']).toContain('text/html');
+      }
     }
   });
 

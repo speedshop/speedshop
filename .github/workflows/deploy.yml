@@ -77,6 +77,7 @@ jobs:
           name: src-generated
           path: src/generated
       - name: Deploy to Cloudflare Workers
+        id: deploy_worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CLOUDFLARE_TOKEN }}
         run: aube exec wrangler deploy
@@ -85,6 +86,23 @@ jobs:
         env:
           CLOUDFLARE_ZONE: ${{ secrets.CLOUDFLARE_ZONE }}
           CLOUDFLARE_TOKEN: ${{ secrets.CLOUDFLARE_TOKEN }}
+      - name: Install Playwright Chromium
+        run: ./node_modules/.bin/playwright install --with-deps chromium
+      - name: Verify live deployment with existing tests
+        env:
+          BASE_URL: https://www.speedshop.co
+          CI: true
+        run: |
+          aube run test:prod
+          aube exec -- playwright test --config playwright.config.cjs \
+            test/worker/worker-e2e.spec.cjs \
+            test/worker/link-and-feed-integrity.spec.cjs \
+            test/no-js/graceful-degradation.spec.cjs
+      - name: Rollback Cloudflare Workers deployment
+        if: ${{ failure() && steps.deploy_worker.outcome == 'success' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CLOUDFLARE_TOKEN }}
+        run: aube exec -- wrangler rollback --yes --message "Automatic rollback after post-deploy smoke test failure"
 
   report:
     needs: [build, deploy]
