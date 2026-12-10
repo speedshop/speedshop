@@ -22,6 +22,27 @@ function truncate(input: string, max: number): string {
   return clean.length > max ? `${clean.slice(0, max - 3)}...` : clean;
 }
 
+function buildImageObject(
+  id: string,
+  url: string,
+  caption: string,
+  meta?: { readonly width: number; readonly height: number },
+  includeContentUrl = false
+): Record<string, unknown> {
+  const node: Record<string, unknown> = {
+    '@type': 'ImageObject',
+    '@id': id,
+    url,
+    caption,
+  };
+  if (includeContentUrl) node.contentUrl = url;
+  if (meta) {
+    node.width = meta.width;
+    node.height = meta.height;
+  }
+  return node;
+}
+
 export function buildSeoHeadTags(pathname: string, data: RoutePayload): string {
   const canonicalUrl = `${SITE_URL}${pathname}`;
   const rawTitle = data.title;
@@ -62,13 +83,12 @@ export function buildSeoHeadTags(pathname: string, data: RoutePayload): string {
         'Scalability',
         'Puma',
       ],
-      image: {
-        '@type': 'ImageObject',
-        '@id': `${SITE_URL}/#person-image`,
-        url: `${SITE_URL}${PERSON_IMAGE}`,
-        caption: AUTHOR_NAME,
-        ...(personMeta ? { width: personMeta.width, height: personMeta.height } : {}),
-      },
+      image: buildImageObject(
+        `${SITE_URL}/#person-image`,
+        `${SITE_URL}${PERSON_IMAGE}`,
+        AUTHOR_NAME,
+        personMeta
+      ),
       sameAs: ['https://twitter.com/nateberkopec', 'https://github.com/nateberkopec'],
     },
     {
@@ -76,14 +96,13 @@ export function buildSeoHeadTags(pathname: string, data: RoutePayload): string {
       '@id': `${SITE_URL}/#organization`,
       name: SITE_NAME,
       url: SITE_URL,
-      logo: {
-        '@type': 'ImageObject',
-        '@id': `${SITE_URL}/#logo`,
-        url: `${SITE_URL}${DEFAULT_IMAGE}`,
-        contentUrl: `${SITE_URL}${DEFAULT_IMAGE}`,
-        caption: 'Speedshop logo',
-        ...(logoMeta ? { width: logoMeta.width, height: logoMeta.height } : {}),
-      },
+      logo: buildImageObject(
+        `${SITE_URL}/#logo`,
+        `${SITE_URL}${DEFAULT_IMAGE}`,
+        'Speedshop logo',
+        logoMeta,
+        true
+      ),
       founder: { '@id': `${SITE_URL}/#person` },
     },
     {
@@ -96,14 +115,7 @@ export function buildSeoHeadTags(pathname: string, data: RoutePayload): string {
       image: { '@id': `${SITE_URL}/#logo` },
       inLanguage: 'en',
     },
-    {
-      '@type': 'ImageObject',
-      '@id': `${canonicalUrl}#primaryimage`,
-      url: imageUrl,
-      contentUrl: imageUrl,
-      caption: rawTitle,
-      ...(imgMeta ? { width: imgMeta.width, height: imgMeta.height } : {}),
-    },
+    buildImageObject(`${canonicalUrl}#primaryimage`, imageUrl, rawTitle, imgMeta, true),
     {
       '@type': isBlog ? 'CollectionPage' : 'WebPage',
       '@id': `${canonicalUrl}#webpage`,
@@ -117,7 +129,7 @@ export function buildSeoHeadTags(pathname: string, data: RoutePayload): string {
   ];
 
   if (isPost) {
-    graph.push({
+    const posting: Record<string, unknown> = {
       '@type': 'BlogPosting',
       '@id': `${canonicalUrl}#article`,
       headline: data.post.title,
@@ -129,8 +141,9 @@ export function buildSeoHeadTags(pathname: string, data: RoutePayload): string {
       mainEntityOfPage: { '@id': `${canonicalUrl}#webpage` },
       image: { '@id': `${canonicalUrl}#primaryimage` },
       inLanguage: 'en',
-      ...(data.post.wordcount ? { wordCount: data.post.wordcount } : {}),
-    });
+    };
+    if (data.post.wordcount) posting.wordCount = data.post.wordcount;
+    graph.push(posting);
   }
 
   if (isService) {

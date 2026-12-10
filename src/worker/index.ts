@@ -133,6 +133,14 @@ function normalizeRequestPath(pathname: string): string {
   return pathname;
 }
 
+function getDefaultEdgeCache(): Cache | null {
+  if (typeof caches === 'undefined') return null;
+  if ('default' in caches && caches.default && typeof caches.default === 'object') {
+    return caches.default as Cache;
+  }
+  return null;
+}
+
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
@@ -155,10 +163,7 @@ export default {
       !(request.headers.get('accept') || '').includes('text/markdown') &&
       !(request.headers.get('cache-control') || '').includes('no-cache');
 
-    const edgeCache =
-      typeof caches !== 'undefined' && 'default' in caches
-        ? (caches as unknown as { default: Cache }).default
-        : null;
+    const edgeCache = getDefaultEdgeCache();
 
     const cacheKeyUrl = new URL(request.url);
     cacheKeyUrl.searchParams.set('__v', BUILD_ID);
