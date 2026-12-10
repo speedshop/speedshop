@@ -303,7 +303,16 @@ const rootEl = document.getElementById('root');
 const dataEl = document.getElementById('__ROUTE_DATA__');
 
 if (rootEl && dataEl?.textContent) {
-  const initialData = JSON.parse(dataEl.textContent) as RoutePayload;
+  let initialData = JSON.parse(dataEl.textContent) as RoutePayload;
+  if (initialData.kind === 'post' && !initialData.post.html) {
+    const bodyEl = rootEl.querySelector('[data-post-body]');
+    if (bodyEl) {
+      initialData = {
+        ...initialData,
+        post: { ...initialData.post, html: bodyEl.innerHTML },
+      };
+    }
+  }
   const initialPath = normalizePathname(window.location.pathname);
 
   void loadPageChunk(initialData.kind).then((InitialPage) => {

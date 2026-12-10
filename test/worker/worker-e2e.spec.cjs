@@ -86,4 +86,25 @@ test.describe('Workers + Effect + Preact E2E', () => {
     await page.goto('/status.html');
     await expect(page.locator('#status-calendar .calendar-month').first()).toBeVisible();
   });
+
+  test('omits duplicated post.html from __ROUTE_DATA__ on cold post SSR and hydrates cleanly', async ({
+    request,
+    page,
+  }) => {
+    const res = await request.get('/blog/cybersecurity-and-ai/');
+    expect(res.status()).toBe(200);
+    const html = await res.text();
+    const match = html.match(/<script id="__ROUTE_DATA__" type="application\/json">([\s\S]*?)<\/script>/);
+    expect(match).not.toBeNull();
+    const parsed = JSON.parse(match[1]);
+    expect(parsed.post.html).toBe('');
+    expect(match[1].length).toBeLessThan(8000);
+
+    const errors = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await page.goto('/blog/cybersecurity-and-ai/', { waitUntil: 'networkidle' });
+    await expect(page.locator('[data-post-body]')).toContainText('Eye of Sauron');
+    expect(errors).toEqual([]);
+  });
 });

@@ -27,6 +27,7 @@ type ViteManifest = Record<
 
 const manifest = clientManifest as ViteManifest;
 const entryAsset = manifest['src/client/entry.tsx']?.file;
+export const BUILD_ID = entryAsset ?? 'dev';
 
 const CHUNK_BY_KIND: Record<RoutePayload['kind'], string> = {
   home: 'src/shared/pages/HomePage.tsx',
@@ -103,6 +104,11 @@ export function renderDocumentHtml(pathname: string, data: RoutePayload): string
   const homeVizBoot = pathname === '/' ? 'window.vizP = window.vizLoad();' : '';
   const seoTags = buildSeoHeadTags(pathname, data);
 
+  const dehydratedData =
+    data.kind === 'post'
+      ? { ...data, post: { ...data.post, html: '' } }
+      : data;
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -125,7 +131,7 @@ export function renderDocumentHtml(pathname: string, data: RoutePayload): string
 </head>
 <body>
   <div id="root">${appHtml}</div>
-  <script id="__ROUTE_DATA__" type="application/json">${safeJsonForScript(data)}</script>
+  <script id="__ROUTE_DATA__" type="application/json">${safeJsonForScript(dehydratedData)}</script>
   ${entryAsset ? `<script type="module" src="/${entryAsset}"></script>` : ''}
 </body>
 </html>`;
