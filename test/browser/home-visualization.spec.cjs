@@ -1,7 +1,7 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
 
-const VISUALIZATIONS = ['dazzle', 'xerox', 'copper', 'ansi', 'rave'];
+const VISUALIZATIONS = ['dazzle', 'xerox', 'copper', 'ansi', 'rave', 'tunnel'];
 
 // Exercise WebGL rendering even when headless Chromium has no hardware GPU.
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] } });

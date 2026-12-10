@@ -193,7 +193,7 @@ test.describe('Workers + Effect + Preact E2E', () => {
       expect(map.sourcesContent.length).toBeGreaterThan(0);
     }
 
-    for (const viz of ['ansi', 'copper', 'dazzle', 'rave', 'signal', 'xerox']) {
+    for (const viz of ['ansi', 'copper', 'dazzle', 'rave', 'signal', 'tunnel', 'xerox']) {
       const jsPath = `/assets/js/viz/${viz}.js`;
       const jsRes = await request.get(jsPath);
       expect(jsRes.status(), jsPath).toBe(200);

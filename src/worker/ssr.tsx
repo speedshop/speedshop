@@ -163,7 +163,7 @@ export function renderDocumentHtml(
   ${preloadTags}
   <script>
     window.vizLoad = function (name) {
-      var vizOptions = name ? [name] : ['dazzle', 'xerox', 'copper', 'ansi', 'rave'];
+      var vizOptions = name ? [name] : ['dazzle', 'xerox', 'copper', 'ansi', 'rave', 'tunnel'];
       var vizName = new URLSearchParams(location.search).get('viz');
       if (vizOptions.indexOf(vizName) < 0) {
         vizName = vizOptions[(Math.random() * vizOptions.length) | 0];

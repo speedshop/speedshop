@@ -108,15 +108,20 @@ test.describe('Visualization viewport framing', () => {
               for (let x = 0; x < w; x++) {
                 const i = (y * a.width + x) * 4;
                 const j = (y * b.width + x) * 4;
-                // ansi's background rings also sample the SDF, but only use EGA blues/teals (R=0),
-                // whereas the 3D S-logo foreground uses bright EGA bands with R>40.
+                // ansi's background rings and tunnel's CFD halo also sample the SDF; isolate
+                // their S-logo foregrounds (bright EGA R>40 for ansi, white model rim for tunnel).
                 const isLogo =
                   vizName === 'ansi'
                     ? a.data[i] - b.data[j] > 40
-                    : Math.abs(a.data[i] - b.data[j]) +
-                        Math.abs(a.data[i + 1] - b.data[j + 1]) +
-                        Math.abs(a.data[i + 2] - b.data[j + 2]) >
-                      40;
+                    : vizName === 'tunnel'
+                      ? a.data[i] > 220 &&
+                        a.data[i + 1] > 220 &&
+                        a.data[i + 2] > 220 &&
+                        b.data[j] < 160
+                      : Math.abs(a.data[i] - b.data[j]) +
+                          Math.abs(a.data[i + 1] - b.data[j + 1]) +
+                          Math.abs(a.data[i + 2] - b.data[j + 2]) >
+                        40;
                 if (isLogo) {
                   if (x < minX) minX = x;
                   if (x > maxX) maxX = x;
