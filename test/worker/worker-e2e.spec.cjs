@@ -122,4 +122,48 @@ test.describe('Workers + Effect + Preact E2E', () => {
     await expect(page.locator('[data-post-body]')).toContainText('Eye of Sauron');
     expect(errors).toEqual([]);
   });
+
+  test('ships valid sourcemaps for minified CSS, Vite JS, and viz JS', async ({ request }) => {
+    const homeHtml = await (await request.get('/')).text();
+    expect(homeHtml).toContain('/*# sourceMappingURL=/assets/app.css.map */');
+
+    const postHtml = await (await request.get('/blog/cybersecurity-and-ai/')).text();
+    expect(postHtml).toContain('/*# sourceMappingURL=/assets/post.css.map */');
+
+    const entryMatch = homeHtml.match(/src="(\/assets\/entry-[^"]+\.js)"/);
+    expect(entryMatch).not.toBeNull();
+    const entryBody = await (await request.get(entryMatch[1])).text();
+    expect(entryBody).toContain(`//# sourceMappingURL=${entryMatch[1].split('/').pop()}.map`);
+
+    const entryMapRes = await request.get(`${entryMatch[1]}.map`);
+    expect(entryMapRes.status()).toBe(200);
+    expect(entryMapRes.headers()['cache-control']).toContain('immutable');
+    const entryMap = await entryMapRes.json();
+    expect(entryMap.version).toBe(3);
+    expect(entryMap.sourcesContent.length).toBeGreaterThan(0);
+
+    for (const cssMapPath of ['/assets/app.css.map', '/assets/post.css.map']) {
+      const res = await request.get(cssMapPath);
+      expect(res.status(), cssMapPath).toBe(200);
+      const map = await res.json();
+      expect(map.version).toBe(3);
+      expect(map.sourcesContent.length).toBeGreaterThan(0);
+    }
+
+    for (const viz of ['dazzle', 'signal', 'ttt', 'xerox']) {
+      const jsPath = `/assets/js/viz/${viz}.js`;
+      const jsRes = await request.get(jsPath);
+      expect(jsRes.status(), jsPath).toBe(200);
+      expect(await jsRes.text()).toContain(`//# sourceMappingURL=${viz}.js.map`);
+
+      const mapRes = await request.get(`${jsPath}.map`);
+      expect(mapRes.status(), `${jsPath}.map`).toBe(200);
+      const map = await mapRes.json();
+      expect(map.version).toBe(3);
+      expect(map.sourcesContent.length).toBeGreaterThan(0);
+    }
+
+    const coreRes = await request.get('/assets/js/viz/core.js');
+    expect(coreRes.status()).toBe(404);
+  });
 });
