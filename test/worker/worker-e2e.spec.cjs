@@ -60,6 +60,30 @@ test.describe('Workers + Effect + Preact E2E', () => {
     await expect.poll(() => dataRequests).toContain(expectedEndpoint);
   });
 
+  test('/blog/ uses intent prefetch for post links (no viewport prefetch storm)', async ({
+    page,
+  }) => {
+    const postDataRequests = [];
+    page.on('request', (req) => {
+      const pathname = new URL(req.url()).pathname;
+      if (pathname.startsWith('/_data/blog/')) postDataRequests.push(pathname);
+    });
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/blog/', { waitUntil: 'networkidle' });
+    await page.waitForTimeout(300);
+
+    expect(postDataRequests).toEqual([]);
+
+    const firstPostLink = page.locator('h3 a[href^="/blog/"]').first();
+    const href = await firstPostLink.getAttribute('href');
+    expect(href).toBeTruthy();
+    const slug = href.replace(/^\/blog\/|\/$/g, '');
+
+    await firstPostLink.hover();
+    await expect.poll(() => postDataRequests).toContain(`/_data/blog/${slug}`);
+  });
+
   test('signup popup initializes after soft navigation from /blog/ to a post', async ({ page }) => {
     await page.addInitScript(() => {
       const orig = window.setTimeout;

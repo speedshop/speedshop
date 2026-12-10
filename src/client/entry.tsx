@@ -407,6 +407,7 @@ async function hydrateApp() {
     }
   }
   const initialPath = normalizePathname(window.location.pathname);
+  prefetchCache.set(initialPath, Promise.resolve(initialData));
   const initialRenderPage = await loadPageChunk(initialData.kind);
   hydrate(
     <ClientApp

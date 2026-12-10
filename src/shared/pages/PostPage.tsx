@@ -90,11 +90,11 @@ export default function PostPage({ data }: { readonly data: PostRouteData }) {
               {pair.map((p) => (
                 <div className="column column-50 column-collapsible" key={p.slug}>
                   <h4>
-                    <Link href={p.url}>{p.title}</Link>
+                    <Link href={p.url} prefetchMode="intent">{p.title}</Link>
                   </h4>
                   <p>{p.shortSummary}</p>
                   <p>
-                    <Link href={p.url}>Read more</Link>
+                    <Link href={p.url} prefetchMode="intent">Read more</Link>
                   </p>
                 </div>
               ))}
