@@ -30,6 +30,10 @@ run = "npm run dev"
 description = "Serve local Miniflare behind Caddy with HTTP/2 + zstd/gzip on https://localhost:4000"
 run = "caddy run --config Caddyfile"
 
+[tasks.lint]
+description = "Run Oxlint with vendored anti-slop rules"
+run = "npm run lint"
+
 [tasks.typecheck]
 description = "Run TypeScript typecheck"
 run = "npm run typecheck"
