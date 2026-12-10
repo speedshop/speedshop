@@ -145,7 +145,20 @@ if (explicitSnapshot && fs.existsSync(explicitSnapshot)) {
   availability = JSON.parse(fs.readFileSync(path.join(repoRoot, '_data/availability.json'), 'utf8'));
   trackRecord = JSON.parse(fs.readFileSync(path.join(repoRoot, '_data/track_record.json'), 'utf8'));
   slaStatus = JSON.parse(fs.readFileSync(path.join(repoRoot, '_data/sla_status.json'), 'utf8'));
-  fourLineArchive = JSON.parse(fs.readFileSync(path.join(repoRoot, '_data/four_line_archive.json'), 'utf8'));
+  const rawFourLineArchive = JSON.parse(
+    fs.readFileSync(path.join(repoRoot, '_data/four_line_archive.json'), 'utf8')
+  );
+  fourLineArchive = {
+    generated_at: rawFourLineArchive.generated_at,
+    issue_count: rawFourLineArchive.issue_count,
+    line_count: rawFourLineArchive.line_count,
+    lines: (rawFourLineArchive.lines || []).map(({ id, issue_date, line_html, line_text }) => ({
+      id,
+      issue_date,
+      line_html,
+      line_text,
+    })),
+  };
 } else if (fs.existsSync(fallbackFixture)) {
   const built = buildDataFromSnapshot(JSON.parse(fs.readFileSync(fallbackFixture, 'utf8')));
   ({ availability, trackRecord, slaStatus, fourLineArchive, holidays: snapshotHolidays } = built);
@@ -223,7 +236,6 @@ export interface SlaStatus {
 export interface FourLineEntry {
   readonly id: string;
   readonly issue_date: string;
-  readonly line_markdown: string;
   readonly line_html: string;
   readonly line_text: string;
 }

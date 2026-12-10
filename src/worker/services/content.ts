@@ -6,6 +6,7 @@ import {
   TRACK_RECORD,
 } from '../../generated/site-data';
 import { POSTS, POST_SUMMARIES } from '../../generated/posts';
+import { searchFourLines } from '../../shared/four-line-search';
 import type {
   BlogIndexRouteData,
   FourLineRouteData,
@@ -31,7 +32,7 @@ export class ContentService extends Context.Tag('speedshop/ContentService')<
     readonly getPostData: (slug: string) => Effect.Effect<PostRouteData, PostNotFound>;
     readonly getSlackData: Effect.Effect<SlackRouteData>;
     readonly getStatusData: Effect.Effect<StatusRouteData>;
-    readonly getFourLineData: Effect.Effect<FourLineRouteData>;
+    readonly getFourLineData: (query?: string) => Effect.Effect<FourLineRouteData>;
     readonly getThreadpilotData: Effect.Effect<ThreadpilotRouteData>;
     readonly getRpwSuccessData: Effect.Effect<RpwSuccessRouteData>;
   }
@@ -93,12 +94,22 @@ export const ContentServiceLive = Layer.succeed(ContentService, {
     trackRecord: TRACK_RECORD,
   })),
 
-  getFourLineData: Effect.sync(() => ({
-    kind: 'four-line' as const,
-    title: 'Four Line Fridays Archive | Speedshop',
-    description: 'Search every Four Line Fridays entry in one place.',
-    archive: FOUR_LINE_ARCHIVE,
-  })),
+  getFourLineData: (query = '') =>
+    Effect.sync(() => {
+      const trimmed = query.trim();
+      const partial = trimmed.length > 0;
+      const lines = partial
+        ? searchFourLines(FOUR_LINE_ARCHIVE.lines, trimmed)
+        : FOUR_LINE_ARCHIVE.lines;
+      return {
+        kind: 'four-line' as const,
+        title: 'Four Line Fridays Archive | Speedshop',
+        description: 'Search every Four Line Fridays entry in one place.',
+        archive: partial ? { ...FOUR_LINE_ARCHIVE, lines } : FOUR_LINE_ARCHIVE,
+        initialQuery: trimmed,
+        partial,
+      };
+    }),
 
   getThreadpilotData: Effect.sync(() => ({
     kind: 'threadpilot' as const,

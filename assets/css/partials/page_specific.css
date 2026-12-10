@@ -726,10 +726,43 @@ button {
   margin: 0 auto;
 }
 
-@media (scripting: none) {
-  #four-line-search-controls {
-    display: none;
+.four-line-search-form {
+  margin-bottom: 0;
+}
+
+.four-line-search-row {
+  display: flex;
+  gap: var(--ui-space-sm);
+  align-items: center;
+
+  & input[type='search'] {
+    flex: 1;
+    margin-bottom: 0;
   }
+}
+
+.four-line-search-submit {
+  display: none;
+  margin-bottom: 0;
+  padding: 0 1.5rem;
+  flex-shrink: 0;
+}
+
+@media (scripting: none) {
+  .four-line-search-submit {
+    display: inline-block;
+  }
+}
+
+.four-line-clear {
+  margin-left: 0.75rem;
+}
+
+.four-line-highlight {
+  background-color: #fff3a3;
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 0.12em;
 }
 
 .four-line-result-count {

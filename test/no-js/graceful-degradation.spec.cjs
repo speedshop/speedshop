@@ -64,12 +64,30 @@ test.describe('No-JS graceful degradation', () => {
     await expect(page.locator('[data-post-body]')).toBeVisible();
   });
 
-  test('hides JS-only search controls on Four Line Fridays while rendering archive', async ({
-    page,
-  }) => {
+  test('supports server-side search on Four Line Fridays without JavaScript', async ({ page }) => {
     await page.goto('/four-line-fridays.html', { waitUntil: 'load' });
-    await expect(page.locator('#four-line-search-controls')).toBeHidden();
-    const count = await page.locator('.four-line-result').count();
-    expect(count).toBeGreaterThan(0);
+    await expect(page.locator('#four-line-search-controls')).toBeVisible();
+    await expect(page.locator('.four-line-search-submit')).toBeVisible();
+    const initialCount = await page.locator('.four-line-result').count();
+    expect(initialCount).toBeGreaterThan(1);
+
+    const firstLineText = await page.locator('.four-line-result .four-line-body').first().innerText();
+    const searchTerm = (firstLineText.toLowerCase().match(/[a-z]{4,}/g) || ['puma'])[0];
+
+    await page.locator('#four-line-search').fill(searchTerm);
+    await page.locator('.four-line-search-submit').click();
+    await page.waitForURL(new RegExp(`/four-line-fridays\\.html\\?q=${searchTerm}$`));
+
+    const filteredCount = await page.locator('.four-line-result').count();
+    expect(filteredCount).toBeGreaterThan(0);
+    expect(filteredCount).toBeLessThanOrEqual(initialCount);
+    await expect(page.locator('.four-line-highlight').first()).toContainText(
+      new RegExp(searchTerm, 'i')
+    );
+    await expect(page.locator('.four-line-clear')).toBeVisible();
+
+    await page.locator('.four-line-clear').click();
+    await page.waitForURL('**/four-line-fridays.html');
+    await expect(page.locator('.four-line-result')).toHaveCount(initialCount);
   });
 });

@@ -69,6 +69,11 @@
     border-top-color: var(--color-quinary);
   }
 
+  .four-line-highlight {
+    background-color: #3d3200;
+    color: inherit;
+  }
+
   .threadpilot-coming-soon-hero {
     background: var(--color-tertiary);
   }
