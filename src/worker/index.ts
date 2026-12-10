@@ -1,7 +1,7 @@
 import { HttpApp, HttpRouter, HttpServerResponse } from '@effect/platform';
 import { Effect, ManagedRuntime } from 'effect';
 import { ContentService, ContentServiceLive } from './services/content';
-import { BUILD_ID, renderDocumentHtml } from './ssr';
+import { BUILD_ID, renderDevToolHtml, renderDocumentHtml } from './ssr';
 import { handleCardRoute } from './card';
 import type { RoutePayload } from '../shared/routes';
 
@@ -155,8 +155,21 @@ export default {
       if (cardRes) return cardRes;
     }
 
-    // Edge cache lookup via Cloudflare Cache API for GET requests (versioned by BUILD_ID)
     const isLocal = url.hostname === '127.0.0.1' || url.hostname === 'localhost';
+
+    // Dev-only typography & vertical rhythm tools (404 in production)
+    if (isLocal && (url.pathname === '/type_specimen.html' || url.pathname === '/type_specimen')) {
+      return new Response(renderDevToolHtml('type_specimen'), {
+        headers: { 'content-type': 'text/html; charset=utf-8' },
+      });
+    }
+    if (isLocal && (url.pathname === '/vertical_debug.html' || url.pathname === '/vertical_debug')) {
+      return new Response(renderDevToolHtml('vertical_debug'), {
+        headers: { 'content-type': 'text/html; charset=utf-8' },
+      });
+    }
+
+    // Edge cache lookup via Cloudflare Cache API for GET requests (versioned by BUILD_ID)
     const isCacheable =
       !isLocal &&
       request.method === 'GET' &&
@@ -181,7 +194,17 @@ export default {
         : request;
 
     const handleRequest = await handlerPromise;
-    const response = await handleRequest(normalizedRequest);
+    let response = await handleRequest(normalizedRequest);
+
+    if (
+      isLocal &&
+      url.searchParams.get('vertical_debug') === '1' &&
+      (response.headers.get('content-type') || '').includes('text/html')
+    ) {
+      const { VERTICAL_DEBUG_OVERLAY_HTML } = await import('../generated/dev-tools');
+      const html = (await response.text()).replace('</body>', `${VERTICAL_DEBUG_OVERLAY_HTML}\n</body>`);
+      response = new Response(html, { status: response.status, headers: response.headers });
+    }
 
     if (isCacheable && edgeCache && response.status === 200) {
       ctx.waitUntil(edgeCache.put(cacheKey, response.clone()));

@@ -1,6 +1,11 @@
 import { renderToString } from 'preact-render-to-string';
 import { APP_CSS } from '../generated/app-css';
 import { POST_CSS } from '../generated/post-css';
+import {
+  TYPE_SPECIMEN_HTML,
+  VERTICAL_DEBUG_HTML,
+  VERTICAL_DEBUG_OVERLAY_HTML,
+} from '../generated/dev-tools';
 import { AppShell } from '../shared/AppShell';
 import { RouterContext } from '../shared/LinkContext';
 import HomePage from '../shared/pages/HomePage';
@@ -85,7 +90,30 @@ function renderRouteElement(data: RoutePayload) {
   }
 }
 
-export function renderDocumentHtml(pathname: string, data: RoutePayload): string {
+export function renderDevToolHtml(tool: 'type_specimen' | 'vertical_debug'): string {
+  const title = tool === 'type_specimen' ? 'Type Specimen | Speedshop' : 'Vertical Rhythm Debug | Speedshop';
+  const bodyHtml = tool === 'type_specimen' ? TYPE_SPECIMEN_HTML : VERTICAL_DEBUG_HTML;
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${title}</title>
+  <style id="inline-css">${APP_CSS}</style>
+  <style id="post-css">${POST_CSS}</style>
+</head>
+<body>
+  <main aria-label="Content">${bodyHtml}</main>
+  ${VERTICAL_DEBUG_OVERLAY_HTML}
+</body>
+</html>`;
+}
+
+export function renderDocumentHtml(
+  pathname: string,
+  data: RoutePayload,
+  options?: { readonly includeVerticalDebug?: boolean }
+): string {
   const appHtml = renderToString(
     <RouterContext.Provider
       value={{
@@ -137,6 +165,7 @@ export function renderDocumentHtml(pathname: string, data: RoutePayload): string
   <div id="root">${appHtml}</div>
   <script id="__ROUTE_DATA__" type="application/json">${safeJsonForScript(dehydratedData)}</script>
   ${entryAsset ? `<script type="module" src="/${entryAsset}"></script>` : ''}
+  ${options?.includeVerticalDebug ? VERTICAL_DEBUG_OVERLAY_HTML : ''}
 </body>
 </html>`;
 }
