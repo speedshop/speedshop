@@ -16,6 +16,7 @@ jobs:
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
+          minimum_release_age: 3d
       - name: Install dependencies
         run: aube ci
       - name: Build and typecheck
@@ -36,6 +37,7 @@ jobs:
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
+          minimum_release_age: 3d
       - name: Install dependencies
         run: aube ci
       - name: Build client bundle
@@ -43,7 +45,7 @@ jobs:
           GENERATED_DATA_FIXTURES_PATH: test/fixtures/generated_data
         run: aube run build
       - name: Install Playwright Chromium
-        run: aube exec playwright install --with-deps chromium
+        run: ./node_modules/.bin/playwright install --with-deps chromium
       - name: Run unit tests
         run: aube run test:unit
       - name: Run Playwright E2E tests against Miniflare

@@ -24,6 +24,7 @@ jobs:
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
+          minimum_release_age: 3d
       - name: Install dependencies
         run: aube ci
       - name: Download public website snapshot
@@ -65,6 +66,7 @@ jobs:
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
+          minimum_release_age: 3d
       - run: aube ci
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
