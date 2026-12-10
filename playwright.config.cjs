@@ -2,7 +2,7 @@
 const path = require('node:path');
 const { defineConfig } = require('@playwright/test');
 
-const TEST_SERVER_PORT = 4174;
+const TEST_SERVER_PORT = Number(process.env.TEST_SERVER_PORT) || 4174;
 const TEST_SERVER_URL = `http://127.0.0.1:${TEST_SERVER_PORT}`;
 
 module.exports = defineConfig({
