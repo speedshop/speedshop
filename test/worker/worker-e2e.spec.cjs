@@ -1,8 +1,8 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
 
-test.describe('Workers + Effect + Preact E2E', () => {
-  test('soft-navigates / -> /retainer.html via JSON (0 HTML on wire) and stops home viz', async ({
+test.describe('Workers + Effect + SSR MPA E2E', () => {
+  test('navigates / -> /retainer.html cleanly without eager viewport prefetching', async ({
     page,
   }) => {
     const requests = [];
@@ -18,49 +18,15 @@ test.describe('Workers + Effect + Preact E2E', () => {
     await page.goto('/?viz=dazzle', { waitUntil: 'networkidle' });
     await page.waitForFunction(() => document.querySelector('#sslogocanvas')?.dataset.viz === '1');
 
-    // Viewport prefetch (scheduled via requestIdleCallback) should fetch /_data/retainer as JSON and preload signal.js
-    await expect
-      .poll(() =>
-        requests.some((r) => r.url === '/_data/retainer' && r.type.includes('application/json'))
-      )
-      .toBe(true);
-    await expect
-      .poll(() => requests.some((r) => r.url === '/assets/js/viz/signal.js'))
-      .toBe(true);
+    expect(requests.filter((r) => r.url.startsWith('/_data/'))).toEqual([]);
+    expect(requests.some((r) => r.url === '/assets/js/viz/signal.js')).toBe(false);
 
-    const beforeClick = requests.length;
     await page.getByRole('link', { name: 'Ongoing support' }).click();
     await page.waitForURL('**/retainer.html');
     await expect(page.locator('.retainer-title')).toBeVisible();
-
-    const afterClick = requests.slice(beforeClick);
-    // Zero text/html requests triggered on soft nav
-    expect(afterClick.filter((r) => r.type.includes('text/html'))).toEqual([]);
   });
 
-  test('prefetches internal link on pointerdown before click', async ({ page }) => {
-    const dataRequests = [];
-    page.on('request', (req) => {
-      const pathname = new URL(req.url()).pathname;
-      if (pathname.startsWith('/_data/')) dataRequests.push(pathname);
-    });
-
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/blog/', { waitUntil: 'networkidle' });
-
-    // Pick a post link far below the fold so viewport prefetch has not fired for it
-    const bottomLink = page.locator('a[href^="/blog/"]').last();
-    const href = await bottomLink.getAttribute('href');
-    expect(href).toBeTruthy();
-    const slug = href.replace(/^\/blog\/|\/$/g, '');
-    const expectedEndpoint = `/_data/blog/${slug}`;
-    expect(dataRequests).not.toContain(expectedEndpoint);
-
-    await bottomLink.dispatchEvent('pointerdown');
-    await expect.poll(() => dataRequests).toContain(expectedEndpoint);
-  });
-
-  test('signup popup initializes after soft navigation from /blog/ to a post', async ({ page }) => {
+  test('signup popup initializes after navigating from /blog/ to a post', async ({ page }) => {
     await page.addInitScript(() => {
       const orig = window.setTimeout;
       window.setTimeout = function (fn, delay, ...args) {
@@ -95,7 +61,7 @@ test.describe('Workers + Effect + Preact E2E', () => {
     expect(await help.text()).toContain('/card/yuki');
   });
 
-  test('serves SEO, JSON-LD, feeds, llms.txt, robots.txt, and status calendar', async ({
+  test('serves SEO, JSON-LD, feeds, llms.txt, robots.txt, route-scoped scripts, and status calendar', async ({
     request,
     page,
   }) => {
@@ -105,32 +71,34 @@ test.describe('Workers + Effect + Preact E2E', () => {
     expect(homeHtml).toContain('application/ld+json');
     expect(homeHtml).toContain('property="og:title"');
     expect(homeHtml).toContain('id="inline-css"');
+    expect(homeHtml).toContain('type="speculationrules"');
+    expect(homeHtml).not.toContain('__ROUTE_DATA__');
 
     const retainerHtml = await (await request.get('/retainer.html')).text();
     expect(retainerHtml).toContain('<link rel="modulepreload" href="/assets/js/viz/signal.js">');
     expect(retainerHtml).toContain("window.vizLoad('signal')");
 
-    const entryMatch = homeHtml.match(/src="(\/assets\/entry-[^"]+\.js)"/);
-    expect(entryMatch).not.toBeNull();
-    const entryRes = await request.get(entryMatch[1]);
-    expect(entryRes.status()).toBe(200);
-    expect(entryRes.headers()['cache-control']).toContain('immutable');
+    const vizMatch = homeHtml.match(/src="(\/assets\/viz-[^"]+\.js)"/);
+    expect(vizMatch).not.toBeNull();
+    const vizRes = await request.get(vizMatch[1]);
+    expect(vizRes.status()).toBe(200);
+    expect(vizRes.headers()['cache-control']).toContain('immutable');
 
-    // viz-core is split out of entry.js: preloaded on / and /retainer.html, omitted on non-viz routes
-    expect(homeHtml).toMatch(/<link rel="modulepreload" href="\/assets\/viz-core-[^"]+\.js">/);
-    const blogHtml = await (await request.get('/blog/')).text();
-    expect(blogHtml).not.toMatch(/viz-core-/);
+    for (const staticRoute of ['/blog/', '/slack.html', '/status.html', '/threadpilot.html', '/rpw_checkout_success.html']) {
+      const html = await (await request.get(staticRoute)).text();
+      expect(html, `${staticRoute} should ship zero module scripts`).not.toContain('<script type="module"');
+      expect(html, `${staticRoute} should omit __ROUTE_DATA__`).not.toContain('__ROUTE_DATA__');
+    }
 
-    // Static assets include stale-while-revalidate
     for (const assetPath of ['/assets/img/nate.png', '/assets/js/viz/dazzle.js']) {
       const assetRes = await request.get(assetPath);
       expect(assetRes.status(), assetPath).toBe(200);
       expect(assetRes.headers()['cache-control'], assetPath).toContain('stale-while-revalidate=604800');
     }
 
-    for (const path of ['/robots.txt', '/llms.txt', '/feed.xml', '/sitemap.xml', '/holidays.ics']) {
-      const res = await request.get(path);
-      expect(res.status(), path).toBe(200);
+    for (const p of ['/robots.txt', '/llms.txt', '/feed.xml', '/sitemap.xml', '/holidays.ics']) {
+      const res = await request.get(p);
+      expect(res.status(), p).toBe(200);
     }
 
     await page.goto('/status.html');
@@ -145,18 +113,14 @@ test.describe('Workers + Effect + Preact E2E', () => {
     }
   });
 
-  test('omits duplicated post.html from __ROUTE_DATA__ on cold post SSR and hydrates cleanly', async ({
+  test('renders post HTML cleanly with zero hydration payload and zero console errors', async ({
     request,
     page,
   }) => {
     const res = await request.get('/blog/cybersecurity-and-ai/');
     expect(res.status()).toBe(200);
     const html = await res.text();
-    const match = html.match(/<script id="__ROUTE_DATA__" type="application\/json">([\s\S]*?)<\/script>/);
-    expect(match).not.toBeNull();
-    const parsed = JSON.parse(match[1]);
-    expect(parsed.post.html).toBe('');
-    expect(match[1].length).toBeLessThan(8000);
+    expect(html).not.toContain('__ROUTE_DATA__');
 
     const errors = [];
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -168,24 +132,32 @@ test.describe('Workers + Effect + Preact E2E', () => {
 
   test('ships valid sourcemaps for minified CSS, Vite JS, and viz JS', async ({ request }) => {
     const homeHtml = await (await request.get('/')).text();
-    expect(homeHtml).toContain('/*# sourceMappingURL=/assets/app.css.map */');
+    expect(homeHtml).toContain('/*# sourceMappingURL=/assets/css/home.css.map */');
 
     const postHtml = await (await request.get('/blog/cybersecurity-and-ai/')).text();
-    expect(postHtml).toContain('/*# sourceMappingURL=/assets/post.css.map */');
+    expect(postHtml).toContain('/*# sourceMappingURL=/assets/css/post.css.map */');
 
-    const entryMatch = homeHtml.match(/src="(\/assets\/entry-[^"]+\.js)"/);
-    expect(entryMatch).not.toBeNull();
-    const entryBody = await (await request.get(entryMatch[1])).text();
-    expect(entryBody).toContain(`//# sourceMappingURL=${entryMatch[1].split('/').pop()}.map`);
+    const fourLineHtml = await (await request.get('/four-line-fridays.html')).text();
 
-    const entryMapRes = await request.get(`${entryMatch[1]}.map`);
-    expect(entryMapRes.status()).toBe(200);
-    expect(entryMapRes.headers()['cache-control']).toContain('immutable');
-    const entryMap = await entryMapRes.json();
-    expect(entryMap.version).toBe(3);
-    expect(entryMap.sourcesContent.length).toBeGreaterThan(0);
+    for (const [html, pattern] of [
+      [homeHtml, /src="(\/assets\/viz-[^"]+\.js)"/],
+      [postHtml, /src="(\/assets\/post-[^"]+\.js)"/],
+      [fourLineHtml, /src="(\/assets\/four-line-[^"]+\.js)"/],
+    ]) {
+      const m = html.match(pattern);
+      expect(m).not.toBeNull();
+      const body = await (await request.get(m[1])).text();
+      expect(body).toContain(`//# sourceMappingURL=${m[1].split('/').pop()}.map`);
 
-    for (const cssMapPath of ['/assets/app.css.map', '/assets/post.css.map']) {
+      const mapRes = await request.get(`${m[1]}.map`);
+      expect(mapRes.status()).toBe(200);
+      expect(mapRes.headers()['cache-control']).toContain('immutable');
+      const map = await mapRes.json();
+      expect(map.version).toBe(3);
+      expect(map.sourcesContent.length).toBeGreaterThan(0);
+    }
+
+    for (const cssMapPath of ['/assets/css/home.css.map', '/assets/css/post.css.map']) {
       const res = await request.get(cssMapPath);
       expect(res.status(), cssMapPath).toBe(200);
       const map = await res.json();

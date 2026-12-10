@@ -186,17 +186,13 @@ test.describe('Oracle Parity & Full Coverage', () => {
     await page.waitForURL('**/blog/');
   });
 
-  test('returns 404 on unknown blog post and falls back to full nav when /_data/* fails', async ({
+  test('returns 404 on unknown blog post and navigates internal links cleanly', async ({
     request,
     page,
   }) => {
     const notFound = await request.get('/blog/does-not-exist-999/');
     expect(notFound.status()).toBe(404);
 
-    // Intercept /_data/retainer with 500 to verify <Link> gracefully falls back to full navigation
-    await page.route('**/_data/retainer', (route) =>
-      route.fulfill({ status: 500, body: 'boom' })
-    );
     await page.goto('/', { waitUntil: 'networkidle' });
     await page.getByRole('link', { name: 'Ongoing support' }).click();
     await page.waitForURL('**/retainer.html');
