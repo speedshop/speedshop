@@ -13,7 +13,7 @@ const mobileViewports = [
 test.describe('Shared contact CTA', () => {
   test('homepage CTA follows the content on desktop', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto('/?viz=ttt');
+    await page.goto('/?viz=dazzle');
     await expect(page.locator('.contact-cta')).toHaveCount(1);
     await expect(page.locator('.home-desktop-intro')).toBeVisible();
     const positions = await page.evaluate(() => ({
@@ -26,7 +26,7 @@ test.describe('Shared contact CTA', () => {
   test('homepage keyboard order follows the responsive layout', async ({ page }) => {
     for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 664 }]) {
       await page.setViewportSize(viewport);
-      await page.goto('/?viz=ttt');
+      await page.goto('/?viz=dazzle');
       await page.waitForFunction(() => document.querySelector('#sslogocanvas')?.dataset.viz === '1');
       await page.keyboard.press('Tab');
       const firstLink = viewport.width > 940
@@ -39,7 +39,7 @@ test.describe('Shared contact CTA', () => {
   for (const viewport of mobileViewports) {
     test(`homepage box fits above the fold at ${viewport.width} x ${viewport.height}`, async ({ page }) => {
       await page.setViewportSize(viewport);
-      await page.goto('/?viz=ttt');
+      await page.goto('/?viz=dazzle');
       const cta = page.locator('.contact-cta');
       await expect(cta).toHaveCount(1);
       await expect(cta.getByRole('link', { name: 'Book a call' })).toBeVisible();
