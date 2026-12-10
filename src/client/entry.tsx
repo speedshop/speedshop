@@ -5,8 +5,13 @@ import { AppShell } from '../shared/AppShell';
 import { RouterContext } from '../shared/LinkContext';
 import { kindFromPath, normalizePathname, toDataEndpoint } from '../shared/routes';
 import type { RoutePayload } from '../shared/routes';
-import { boot as vizBoot } from './viz-core.js';
-import type { VizEngine, VizModule } from './viz-core.js';
+import type { boot as vizBootType, VizEngine, VizModule } from './viz-core.js';
+
+let vizCorePromise: Promise<{ boot: typeof vizBootType }> | null = null;
+function loadVizCore() {
+  vizCorePromise ??= import('./viz-core.js');
+  return vizCorePromise;
+}
 
 type PageRenderer = (data: RoutePayload) => ComponentChildren;
 
@@ -128,6 +133,9 @@ function prefetchRoute(pathname: string): void {
   if (prefetchCache.has(normalized)) {return;}
 
   void preloadChunk(normalized);
+  if (normalized === '/' || normalized === '/retainer.html') {
+    void loadVizCore();
+  }
   if (normalized === '/retainer.html') {
     void loadVizModule('signal');
   }
@@ -174,6 +182,7 @@ function mountViz(): () => void {
   const vizName = canvas.dataset.vizName;
   const moduleP = loadVizModule(vizName);
   if (!moduleP) {return () => {};}
+  const coreP = loadVizCore();
 
   canvas.dataset.viz = '1';
 
@@ -207,14 +216,17 @@ function mountViz(): () => void {
   let raf2: number | null = null;
 
   const startBoot = () => {
-    void vizBoot(
-      canvas,
-      moduleP,
-      () => {
-        canvas.style.opacity = '1';
-      },
-      () => !cancelled
-    )
+    void coreP
+      .then(({ boot }) =>
+        boot(
+          canvas,
+          moduleP,
+          () => {
+            canvas.style.opacity = '1';
+          },
+          () => !cancelled
+        )
+      )
       .then((inst) => {
         if (cancelled || !inst) {
           if (inst) {

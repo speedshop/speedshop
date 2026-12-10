@@ -90,6 +90,18 @@ test.describe('Workers + Effect + Preact E2E', () => {
     expect(entryRes.status()).toBe(200);
     expect(entryRes.headers()['cache-control']).toContain('immutable');
 
+    // viz-core is split out of entry.js: preloaded on / and /retainer.html, omitted on non-viz routes
+    expect(homeHtml).toMatch(/<link rel="modulepreload" href="\/assets\/viz-core-[^"]+\.js">/);
+    const blogHtml = await (await request.get('/blog/')).text();
+    expect(blogHtml).not.toMatch(/viz-core-/);
+
+    // Static assets include stale-while-revalidate
+    for (const assetPath of ['/assets/img/nate.png', '/assets/js/viz/dazzle.js']) {
+      const assetRes = await request.get(assetPath);
+      expect(assetRes.status(), assetPath).toBe(200);
+      expect(assetRes.headers()['cache-control'], assetPath).toContain('stale-while-revalidate=604800');
+    }
+
     for (const path of ['/robots.txt', '/llms.txt', '/feed.xml', '/sitemap.xml', '/holidays.ics']) {
       const res = await request.get(path);
       expect(res.status(), path).toBe(200);

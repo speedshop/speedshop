@@ -615,16 +615,17 @@ fs.writeFileSync(
   Cache-Control: public, max-age=86400
 
 /assets/img/*
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 /assets/icons/*
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 /assets/posts/*
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 /assets/js/viz/*
-  Cache-Control: public, max-age=86400
+  ! Cache-Control
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 `
 );
 

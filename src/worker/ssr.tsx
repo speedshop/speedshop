@@ -60,6 +60,10 @@ function getPreloadFiles(kind: RoutePayload['kind']): ReadonlyArray<string> {
       if (impFile) {files.add(impFile);}
     }
   }
+  if (kind === 'home' || kind === 'retainer') {
+    const vizCoreFile = manifest['src/client/viz-core.js']?.file;
+    if (vizCoreFile) {files.add(vizCoreFile);}
+  }
   return Array.from(files);
 }
 
