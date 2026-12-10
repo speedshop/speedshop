@@ -64,7 +64,7 @@ export default function PostPage({ data }: { readonly data: PostRouteData }) {
                 </div>
               )}
 
-              <div dangerouslySetInnerHTML={{ __html: post.html }} />
+              <div data-post-body="1" dangerouslySetInnerHTML={{ __html: post.html }} />
             </article>
           </div>
         </div>

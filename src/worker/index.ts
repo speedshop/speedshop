@@ -1,7 +1,7 @@
 import { HttpApp, HttpRouter, HttpServerResponse } from '@effect/platform';
 import { Effect, ManagedRuntime } from 'effect';
 import { ContentService, ContentServiceLive } from './services/content';
-import { renderDocumentHtml } from './ssr';
+import { BUILD_ID, renderDocumentHtml } from './ssr';
 import { handleCardRoute } from './card';
 import type { RoutePayload } from '../shared/routes';
 
@@ -147,8 +147,10 @@ export default {
       if (cardRes) return cardRes;
     }
 
-    // Edge cache lookup via Cloudflare Cache API for GET requests
+    // Edge cache lookup via Cloudflare Cache API for GET requests (versioned by BUILD_ID)
+    const isLocal = url.hostname === '127.0.0.1' || url.hostname === 'localhost';
     const isCacheable =
+      !isLocal &&
       request.method === 'GET' &&
       !(request.headers.get('accept') || '').includes('text/markdown') &&
       !(request.headers.get('cache-control') || '').includes('no-cache');
@@ -158,8 +160,12 @@ export default {
         ? (caches as unknown as { default: Cache }).default
         : null;
 
+    const cacheKeyUrl = new URL(request.url);
+    cacheKeyUrl.searchParams.set('__v', BUILD_ID);
+    const cacheKey = new Request(cacheKeyUrl.toString(), { method: 'GET' });
+
     if (isCacheable && edgeCache) {
-      const cached = await edgeCache.match(request);
+      const cached = await edgeCache.match(cacheKey);
       if (cached) return cached;
     }
 
@@ -173,7 +179,7 @@ export default {
     const response = await handleRequest(normalizedRequest);
 
     if (isCacheable && edgeCache && response.status === 200) {
-      ctx.waitUntil(edgeCache.put(request, response.clone()));
+      ctx.waitUntil(edgeCache.put(cacheKey, response.clone()));
     }
 
     return response;
