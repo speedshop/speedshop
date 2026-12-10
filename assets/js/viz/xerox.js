@@ -5,7 +5,7 @@ vec3 q=p-vec3(0.,.4,0.);
 q.xz*=rt(T*.3);
 return min(p.y+1.25,lg(q));}` + MARCH + SH + `
 void main(){
-vec2 uv=(2.*gl_FragCoord.xy-R)/R.y;
+vec2 uv=(2.*gl_FragCoord.xy-R)/min(R.x,R.y);
 vec3 ro=vec3(0.,.45,3.8);
 vec3 fw=normalize(vec3(0.,.15,0.)-ro);
 vec3 rg=normalize(cross(fw,vec3(0.,1.,0.)));
@@ -38,7 +38,7 @@ vec4 sc=texture2D(S,clamp(tuv,0.,1.));
 float l=clamp((sc.r-.5)*(1.+4.*g)+.5,0.,1.);
 vec2 sp=tuv*R;
 if(sc.a<.5){
-vec2 cu=(2.*sp-R)/R.y;
+vec2 cu=(2.*sp-R)/min(R.x,R.y);
 l=mix(.78,1.,step(.5,fract(atan(cu.y-.25,cu.x)*1.2732+T*.05)));}
 float tv=1.-(sp.y-8.+9.*sin(sp.x*.02+T*2.2))/30.;
 if(tv>0.&&tv<1.)l=min(l,1.-texture2D(X,vec2((sp.x+T*130.)/1024.,tv)).r);

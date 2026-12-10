@@ -16,7 +16,7 @@ vec3 copper(float y){
   return a+b*cos(6.28318*(c*y+d));
 }
 void main(){
-  vec2 uv=(2.*gl_FragCoord.xy-R)/R.y;
+  vec2 uv=(2.*gl_FragCoord.xy-R)/min(R.x,R.y);
   float scan=floor(gl_FragCoord.y/2.)*2./R.y;
   // Background: layered raster copper bars with specular bands
   float bar1=exp(-pow(fract(scan*2.2+T*.09+.15*sin(uv.x*1.8+T*.5))-.5,2.)*55.);

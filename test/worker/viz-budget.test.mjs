@@ -71,6 +71,22 @@ describe('Visualization static performance budgets (assets/js/viz/*.js)', () => 
           `${file} must not call mh() inside a GLSL loop`
         );
       });
+
+      it('normalizes UV coordinates by min(R.x, R.y) so portrait viewports do not clip', () => {
+        const isWebGL = /\bmkProg\s*\(/.test(source);
+        if (isWebGL) {
+          assert.match(
+            source,
+            /\bmin\s*\(\s*R\.x\s*,\s*R\.y\s*\)/,
+            `${file} must normalize shader UVs using min(R.x, R.y) to stay framed on narrow/tall viewports`
+          );
+          assert.doesNotMatch(
+            source,
+            /\bvec2\s+uv\s*=\s*\([^)]*-\s*R\s*\)\s*\/\s*R\.y\b/,
+            `${file} must not normalize uv solely by R.y (clips horizontally when canvas width < height)`
+          );
+        }
+      });
     });
   }
 });
