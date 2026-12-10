@@ -126,11 +126,19 @@ export function renderDocumentHtml(
     </RouterContext.Provider>
   );
 
-  const preloadTags = getPreloadFiles(data.kind)
-    .map((file) => `<link rel="modulepreload" href="/${file}">`)
-    .join('\n  ');
+  const preloadTags = [
+    ...getPreloadFiles(data.kind).map((file) => `<link rel="modulepreload" href="/${file}">`),
+    ...(data.kind === 'retainer'
+      ? ['<link rel="modulepreload" href="/assets/js/viz/signal.js">']
+      : []),
+  ].join('\n  ');
 
-  const homeVizBoot = pathname === '/' ? 'window.vizP = window.vizLoad();' : '';
+  const vizBootScript =
+    data.kind === 'home'
+      ? 'window.vizP = window.vizLoad();'
+      : data.kind === 'retainer'
+        ? "window.vizPName = 'signal'; window.vizP = window.vizLoad('signal');"
+        : '';
   const seoTags = buildSeoHeadTags(pathname, data);
 
   const dehydratedData =
@@ -158,7 +166,7 @@ export function renderDocumentHtml(
       }
       return import('/assets/js/viz/' + vizName + '.js');
     };
-    ${homeVizBoot}
+    ${vizBootScript}
   </script>
 </head>
 <body>

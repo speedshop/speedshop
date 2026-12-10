@@ -110,7 +110,7 @@ function loadVizModule(name?: string): Promise<VizModule> | null {
   if (!window.vizLoad) {return null;}
   if (!name) {
     const existing = window.vizP;
-    if (existing) {
+    if (existing && !window.vizPName) {
       window.vizP = null;
       return existing;
     }
@@ -118,6 +118,13 @@ function loadVizModule(name?: string): Promise<VizModule> | null {
   }
   const cached = vizModuleCache.get(name);
   if (cached) {return cached;}
+  if (window.vizP && window.vizPName === name) {
+    const existing = window.vizP;
+    window.vizP = null;
+    window.vizPName = null;
+    vizModuleCache.set(name, existing);
+    return existing;
+  }
   const p = window.vizLoad(name);
   vizModuleCache.set(name, p);
   return p;
@@ -142,6 +149,7 @@ declare global {
   interface Window {
     vizLoad?: (name?: string) => Promise<VizModule>;
     vizP?: Promise<VizModule> | null;
+    vizPName?: string | null;
   }
 }
 
