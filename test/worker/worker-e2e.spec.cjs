@@ -73,10 +73,17 @@ test.describe('Workers + Effect + Preact E2E', () => {
     page,
   }) => {
     const home = await request.get('/');
+    expect(home.headers()['cache-control']).toContain('s-maxage=86400');
     const homeHtml = await home.text();
     expect(homeHtml).toContain('application/ld+json');
     expect(homeHtml).toContain('property="og:title"');
     expect(homeHtml).toContain('id="inline-css"');
+
+    const entryMatch = homeHtml.match(/src="(\/assets\/entry-[^"]+\.js)"/);
+    expect(entryMatch).not.toBeNull();
+    const entryRes = await request.get(entryMatch[1]);
+    expect(entryRes.status()).toBe(200);
+    expect(entryRes.headers()['cache-control']).toContain('immutable');
 
     for (const path of ['/robots.txt', '/llms.txt', '/feed.xml', '/sitemap.xml', '/holidays.ics']) {
       const res = await request.get(path);

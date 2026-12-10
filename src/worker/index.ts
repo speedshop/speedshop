@@ -11,7 +11,7 @@ function renderSsrResponse(pathname: string, data: RoutePayload, startedAt: numb
   return HttpServerResponse.text(html, {
     contentType: 'text/html; charset=utf-8',
     headers: {
-      'cache-control': 'public, max-age=60, stale-while-revalidate=3600',
+      'cache-control': 'public, max-age=60, s-maxage=86400, stale-while-revalidate=86400',
       'server-timing': `ssr;dur=${dur}`,
     },
   });
@@ -21,7 +21,7 @@ function renderJsonResponse(data: RoutePayload, startedAt: number) {
   const dur = (performance.now() - startedAt).toFixed(2);
   return HttpServerResponse.unsafeJson(data, {
     headers: {
-      'cache-control': 'public, max-age=60, stale-while-revalidate=3600',
+      'cache-control': 'public, max-age=60, s-maxage=86400, stale-while-revalidate=86400',
       'server-timing': `loader;dur=${dur}`,
     },
   });
