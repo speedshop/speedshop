@@ -95,7 +95,12 @@ function prefetchRoute(pathname: string): void {
   prefetchCache.set(normalized, promise);
 }
 
-type VizEngine = { resize: () => void; start: (asStill?: boolean) => void; stop: () => void };
+type VizEngine = {
+  resize: () => void;
+  start: (asStill?: boolean) => void;
+  stop: () => void;
+  destroy?: () => void;
+};
 
 declare global {
   interface Window {
@@ -176,7 +181,10 @@ function mountViz(): () => void {
     ) as Promise<VizEngine | null>)
       .then((inst) => {
         if (cancelled || !inst) {
-          inst?.stop();
+          if (inst) {
+            if (inst.destroy) inst.destroy();
+            else inst.stop();
+          }
           return;
         }
         engine = inst;
@@ -209,7 +217,8 @@ function mountViz(): () => void {
     window.removeEventListener('resize', update);
     delete canvas.dataset.viz;
     if (engine) {
-      engine.stop();
+      if (engine.destroy) engine.destroy();
+      else engine.stop();
       engine = null;
     }
   };

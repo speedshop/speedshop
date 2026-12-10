@@ -133,7 +133,7 @@ const runGL = (canvas, make, onFirstFrame) => {
 
   const viz = make({ canvas, gl, mkProg, mkTex, mkSDF, PRE, MARCH, SH });
 
-  let W = 0, H = 0, frameId = null, shown = false, still = false;
+  let W = 0, H = 0, frameId = null, shown = false, still = false, frames = 0;
   const t0 = performance.now();
   const resize = () => {
     const px = viz.pixel || 2;
@@ -150,8 +150,10 @@ const runGL = (canvas, make, onFirstFrame) => {
     frameId = null;
     if (W < 1) return;
     viz.draw(still ? viz.staticT : (now - t0) / 1000, still);
+    canvas.dataset.vizFrames = String(++frames);
     if (!shown) {
       shown = true;
+      canvas.dataset.vizGlError = String(gl.getError());
       if (onFirstFrame) onFirstFrame();
     }
     if (!still) frameId = requestAnimationFrame(frame);
@@ -162,18 +164,23 @@ const runGL = (canvas, make, onFirstFrame) => {
       frameId = null;
     }
   };
+  const destroy = () => {
+    stop();
+    const ext = gl.getExtension('WEBGL_lose_context');
+    if (ext) ext.loseContext();
+  };
   const start = (asStill) => {
     still = !!asStill;
     if (frameId === null) frameId = requestAnimationFrame(frame);
   };
-  return { resize, start, stop };
+  return { resize, start, stop, destroy };
 };
 
 const run2D = (canvas, make, onFirstFrame) => {
   const viz = make({ canvas });
   if (!viz) return null;
 
-  let W = 0, H = 0, frameId = null, shown = false, still = false, t0 = 0;
+  let W = 0, H = 0, frameId = null, shown = false, still = false, t0 = 0, frames = 0;
   const resize = () => {
     const scale = Math.min(devicePixelRatio || 1, 1.25);
     const w = Math.max(1, (canvas.clientWidth * scale) | 0);
@@ -187,6 +194,7 @@ const run2D = (canvas, make, onFirstFrame) => {
     frameId = null;
     resize();
     viz.draw(still ? (viz.staticT || 0) : (now - t0) / 1000, still);
+    canvas.dataset.vizFrames = String(++frames);
     if (!shown) {
       shown = true;
       if (onFirstFrame) onFirstFrame();
@@ -197,12 +205,17 @@ const run2D = (canvas, make, onFirstFrame) => {
     if (frameId !== null) cancelAnimationFrame(frameId);
     frameId = null;
   };
+  const destroy = () => {
+    stop();
+    canvas.width = 0;
+    canvas.height = 0;
+  };
   const start = (asStill) => {
     still = !!asStill;
     if (!t0) t0 = performance.now();
     if (frameId === null) frameId = requestAnimationFrame(frame);
   };
-  return { resize, start, stop };
+  return { resize, start, stop, destroy };
 };
 
 export const boot = (canvas, moduleP, onFirstFrame, shouldBoot) =>
