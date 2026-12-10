@@ -14,11 +14,6 @@ concurrency:
   group: website-deploy
   cancel-in-progress: false
 
-env:
-  DEVCONTAINER_IMAGE: speedshop-devcontainer
-  DEVCONTAINER_PLATFORM: linux/amd64
-  CANONICAL_ENV_HOME: ${{ github.workspace }}/.cache/canonical-home
-
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -26,22 +21,12 @@ jobs:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
         with:
           persist-credentials: false
-      - name: Determine Ruby version
-        id: ruby
-        run: echo "version=$(awk -F'\"' '/^ruby = / { print $2; exit }' mise.toml)" >> "$GITHUB_OUTPUT"
-      - uses: ./.github/actions/canonical-image
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          ruby-version: ${{ steps.ruby.outputs.version }}
-      - uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7
-        with:
-          path: .cache/canonical-home
-          key: ${{ runner.os }}-canonical-home-v2-${{ hashFiles('mise.toml', '.devcontainer/Dockerfile') }}
-          restore-keys: ${{ runner.os }}-canonical-home-v2-
-      - uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7
-        with:
-          path: vendor/bundle
-          key: ${{ runner.os }}-website-gems-v2-${{ hashFiles('Gemfile.lock', 'mise.toml', '.devcontainer/Dockerfile') }}
-          restore-keys: ${{ runner.os }}-website-gems-v2-
+          node-version: '22'
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
       - name: Download public website snapshot
         env:
           SNAPSHOT_URL: ${{ vars.WEBSITE_SNAPSHOT_URL }}
@@ -51,27 +36,26 @@ jobs:
           curl --fail --silent --show-error --proto '=https' --tlsv1.2 \
             --retry 3 --max-time 60 --max-filesize 5242880 \
             --output tmp/website-snapshot.json "$SNAPSHOT_URL"
-      - name: Build and validate site without deployment credentials
+      - name: Build client bundle and typecheck
         env:
           WEBSITE_SNAPSHOT_PATH: tmp/website-snapshot.json
-          JEKYLL_ENV: production
-          GITHUB_TOKEN: ${{ github.token }}
+        run: npm run build
+      - name: Install Pandoc & XeLaTeX and build PDF/EPUB downloads
         run: |
-          ./_scripts/canonical-env.sh --env WEBSITE_SNAPSHOT_PATH --env JEKYLL_ENV --env GITHUB_TOKEN '
-            set -euo pipefail
-            mise trust --yes /workspaces/speedshop/mise.toml
-            mise exec -- bundle config set --global path /workspaces/speedshop/vendor/bundle
-            mise install node pandoc
-            mise exec -- npm ci
-            mise exec -- bundle install --jobs 4 --retry 3
-            mise exec -- bundle exec rake validate:ruby_version
-            mise exec -- bundle exec rake site:build_and_validate
-          '
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pandoc texlive-xetex texlive-fonts-recommended lmodern
+          npm run build:docs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: website
-          path: _site/
+          name: dist-client
+          path: dist/client/
           include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: src-generated
+          path: src/generated/
           if-no-files-found: error
           retention-days: 1
 
@@ -82,42 +66,23 @@ jobs:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
         with:
           persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: website
-          path: _site
-      - name: Determine Ruby version
-        id: ruby
-        run: echo "version=$(awk -F'\"' '/^ruby = / { print $2; exit }' mise.toml)" >> "$GITHUB_OUTPUT"
-      - uses: ./.github/actions/canonical-image
+          name: dist-client
+          path: dist/client
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          ruby-version: ${{ steps.ruby.outputs.version }}
-      - name: Install deployment tools
+          name: src-generated
+          path: src/generated
+      - name: Deploy to Cloudflare Workers
         env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          ./_scripts/canonical-env.sh --env GITHUB_TOKEN '
-            set -euo pipefail
-            mise trust --yes /workspaces/speedshop/mise.toml
-            mise install node awscli
-            mise exec -- npm ci
-          '
-      - name: Deploy validated artifact
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          AWS_DEFAULT_REGION: us-east-1
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CLOUDFLARE_TOKEN }}
-          S3_BUCKET: www.speedshop.co
-        run: |
-          ./_scripts/canonical-env.sh \
-            --env AWS_ACCESS_KEY_ID --env AWS_SECRET_ACCESS_KEY --env AWS_DEFAULT_REGION \
-            --env CLOUDFLARE_API_TOKEN --env S3_BUCKET '
-              set -euo pipefail
-              mise exec -- ruby _scripts/s3_deploy.rb
-              mise exec -- aws s3 sync card/ s3://www.speedshop.co/card/ --cache-control "max-age=86400"
-              mise exec -- npx --no-install wrangler deploy --config workers/card-wrangler.toml
-            '
+        run: npx wrangler deploy
       - name: Cloudflare Purge Cache
         uses: jakejarvis/cloudflare-purge-action@eee6dba0236093358f25bb1581bd615dc8b3d8e3
         env:

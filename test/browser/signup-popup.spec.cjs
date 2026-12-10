@@ -140,8 +140,7 @@ test.describe('Newsletter signup popup', () => {
       };
     });
 
-    await page.goto('/blog/', { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => document.querySelector('[data-pjax-state]') !== null);
+    await page.goto('/blog/', { waitUntil: 'networkidle' });
     await expect(page.locator('#innocuous')).toHaveCount(0);
 
     await page.locator('a[href="/blog/announcing-apocrypha/"]').first().click({ noWaitAfter: true });

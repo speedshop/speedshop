@@ -15,7 +15,12 @@ tmp/
 .env
 mise.lock
 
-# Generated build data artifacts
+# Generated build artifacts
+dist/
+public/
+src/generated/
+src/client/viz-core.js
+.pandoc-cache/
 _data/
 assets/generated/
 holidays.ics
