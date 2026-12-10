@@ -33,6 +33,7 @@ export function Link({
   onClick,
   onMouseEnter,
   onFocus,
+  onPointerDown,
   children,
   ...rest
 }: LinkProps) {
@@ -96,6 +97,10 @@ export function Link({
       }}
       onFocus={(e) => {
         if (typeof onFocus === 'function') {onFocus(e);}
+        if (isInternal && prefetchMode !== 'none') {prefetch(href);}
+      }}
+      onPointerDown={(e) => {
+        if (typeof onPointerDown === 'function') {onPointerDown(e);}
         if (isInternal && prefetchMode !== 'none') {prefetch(href);}
       }}
       onClick={(e) => {

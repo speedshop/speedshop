@@ -38,6 +38,28 @@ test.describe('Workers + Effect + Preact E2E', () => {
     expect(afterClick.filter((r) => r.type.includes('text/html'))).toEqual([]);
   });
 
+  test('prefetches internal link on pointerdown before click', async ({ page }) => {
+    const dataRequests = [];
+    page.on('request', (req) => {
+      const pathname = new URL(req.url()).pathname;
+      if (pathname.startsWith('/_data/')) dataRequests.push(pathname);
+    });
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/blog/', { waitUntil: 'networkidle' });
+
+    // Pick a post link far below the fold so viewport prefetch has not fired for it
+    const bottomLink = page.locator('a[href^="/blog/"]').last();
+    const href = await bottomLink.getAttribute('href');
+    expect(href).toBeTruthy();
+    const slug = href.replace(/^\/blog\/|\/$/g, '');
+    const expectedEndpoint = `/_data/blog/${slug}`;
+    expect(dataRequests).not.toContain(expectedEndpoint);
+
+    await bottomLink.dispatchEvent('pointerdown');
+    await expect.poll(() => dataRequests).toContain(expectedEndpoint);
+  });
+
   test('signup popup initializes after soft navigation from /blog/ to a post', async ({ page }) => {
     await page.addInitScript(() => {
       const orig = window.setTimeout;
