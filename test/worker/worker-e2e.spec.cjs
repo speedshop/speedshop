@@ -192,10 +192,10 @@ test.describe('Workers + Effect + Preact E2E', () => {
 
   test('ships valid sourcemaps for minified CSS, Vite JS, and viz JS', async ({ request }) => {
     const homeHtml = await (await request.get('/')).text();
-    expect(homeHtml).toContain('/*# sourceMappingURL=/assets/app.css.map */');
+    expect(homeHtml).toContain('/*# sourceMappingURL=/assets/css/home.css.map */');
 
     const postHtml = await (await request.get('/blog/cybersecurity-and-ai/')).text();
-    expect(postHtml).toContain('/*# sourceMappingURL=/assets/post.css.map */');
+    expect(postHtml).toContain('/*# sourceMappingURL=/assets/css/post.css.map */');
 
     const entryMatch = homeHtml.match(/src="(\/assets\/entry-[^"]+\.js)"/);
     expect(entryMatch).not.toBeNull();
@@ -209,7 +209,7 @@ test.describe('Workers + Effect + Preact E2E', () => {
     expect(entryMap.version).toBe(3);
     expect(entryMap.sourcesContent.length).toBeGreaterThan(0);
 
-    for (const cssMapPath of ['/assets/app.css.map', '/assets/post.css.map']) {
+    for (const cssMapPath of ['/assets/css/home.css.map', '/assets/css/post.css.map']) {
       const res = await request.get(cssMapPath);
       expect(res.status(), cssMapPath).toBe(200);
       const map = await res.json();

@@ -1,21 +1,11 @@
-import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { PostRouteData } from '../routes';
 import { Link } from '../LinkContext';
 import { Cgrp, MailchimpForm, Mailing, WordmarkSvg } from '../components';
-import { POST_CSS } from '../../generated/post-css';
 
 export default function PostPage({ data }: { readonly data: PostRouteData }) {
   const { post, morePosts } = data;
   const [popupVisible, setPopupVisible] = useState(false);
-
-  // Inject post-only CSS on soft nav from non-post pages if not already inlined in <head>
-  useLayoutEffect(() => {
-    if (typeof document === 'undefined' || document.getElementById('post-css')) {return;}
-    const style = document.createElement('style');
-    style.id = 'post-css';
-    style.textContent = POST_CSS;
-    document.head.appendChild(style);
-  }, []);
 
   useEffect(() => {
     setPopupVisible(false);
