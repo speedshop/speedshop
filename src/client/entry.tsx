@@ -75,11 +75,33 @@ function fetchRouteData(pathname: string, lowPriority = false): Promise<RoutePay
   });
 }
 
+const vizModuleCache = new Map<string, Promise<unknown>>();
+
+function loadVizModule(name?: string): Promise<unknown> | null {
+  if (!window.vizLoad) return null;
+  if (!name) {
+    const existing = window.vizP;
+    if (existing) {
+      window.vizP = null;
+      return existing;
+    }
+    return window.vizLoad();
+  }
+  const cached = vizModuleCache.get(name);
+  if (cached) return cached;
+  const p = window.vizLoad(name);
+  vizModuleCache.set(name, p);
+  return p;
+}
+
 function prefetchRoute(pathname: string): void {
   const normalized = normalizePathname(pathname);
   if (prefetchCache.has(normalized)) return;
 
   void preloadChunk(normalized);
+  if (normalized === '/retainer.html') {
+    void loadVizModule('signal');
+  }
   const promise = fetchRouteData(normalized, true).catch((err) => {
     prefetchCache.delete(normalized);
     throw err;
@@ -123,8 +145,8 @@ function mountViz(): () => void {
   let inView = true;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const vizName = canvas.dataset.vizName;
-  const moduleP = (!vizName && window.vizP) || window.vizLoad(vizName);
-  if (!vizName && window.vizP) window.vizP = null;
+  const moduleP = loadVizModule(vizName);
+  if (!moduleP) return () => {};
 
   canvas.dataset.viz = '1';
 

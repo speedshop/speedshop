@@ -18,10 +18,11 @@ test.describe('Workers + Effect + Preact E2E', () => {
     await page.goto('/?viz=ttt', { waitUntil: 'networkidle' });
     await page.waitForFunction(() => document.querySelector('#sslogocanvas')?.dataset.viz === '1');
 
-    // Viewport prefetch should have fetched /_data/retainer as JSON
+    // Viewport prefetch should have fetched /_data/retainer as JSON and preloaded signal.js
     expect(
       requests.some((r) => r.url === '/_data/retainer' && r.type.includes('application/json'))
     ).toBe(true);
+    expect(requests.some((r) => r.url === '/assets/js/viz/signal.js')).toBe(true);
 
     const beforeClick = requests.length;
     await page.getByRole('link', { name: 'Ongoing support' }).click();
