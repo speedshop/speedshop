@@ -20,7 +20,7 @@ Performance metrics are often just not tracked. No one is aware if the app is ov
 
 **Performance is rarely the first priority of any organization, and often gets "trickled down" hours and resources**.
 
-{% marginnote_lazy workcleanfast.png||true %}
+{% marginnote_lazy workcleanfast.webp||true %}
 
 Some of this is actually a good thing. There's a reason that the classic programming mantra of "make it work, make it clean, make it fast" is in that order and not the opposite way around. People pay for software that does stuff. If it does that stuff quickly and in a pleasantly performant way, then that's great, but it's not always required (especially if the organization is first to market in their space and customers have no other options).
 
@@ -38,7 +38,7 @@ Ideally, organizations monitor and sensibly take out performance debt when requi
 
 To do this sort of "sensible debt accrual", **you need performance monitoring/metrics and you need to understand how to present numbers to management**. I find that while most people know subscribe to a performance monitoring service, such as New Relic, Skylight or Scout, they often have no idea how to read it and extract useful insights from it, making it a very expensive average latency monitor. Being able to actually use your APM is a critical performance skill that I cover in great detail in my workshops and course.
 
-{% marginnote_lazy scoutexample.png|If you can't draw insights from this, you're just throwing cash out the door.|true %}
+{% marginnote_lazy scoutexample.webp|If you can't draw insights from this, you're just throwing cash out the door.|true %}
 
 Monitoring these metrics allows you to assess where you're at and to figure out what parts of the application have accrued performance debt. It also helps you to make decisions on the "cost/benefit" of future work.
 

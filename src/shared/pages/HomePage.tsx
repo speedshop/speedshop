@@ -113,7 +113,7 @@ export default function HomePage({ data }: { readonly data: HomeRouteData }) {
                   height: '128px',
                   width: 'auto',
                 }}
-                src="/assets/img/yuki.png"
+                src="/assets/img/yuki.webp"
                 width={128}
                 height={128}
                 loading="lazy"

@@ -36,17 +36,6 @@
   height: calc(var(--rhythm-main) * 4) !important;
 }
 
-video#logo-vid {
-  min-width: 640px;
-  position: absolute;
-  top: 0%;
-  left: -5%;
-  width: 70%;
-  z-index: -1;
-  overflow: hidden;
-  filter: contrast(150%) brightness(2) blur(2px) hue-rotate(90deg);
-}
-
 #big-black-bar {
   z-index: -100;
   background: black;
@@ -56,16 +45,6 @@ video#logo-vid {
   left: 50%;
   top: 0;
   overflow: hidden;
-
-  & img {
-    position: absolute;
-    top: 0;
-    left: 0;
-  }
-
-  & svg {
-    top: 0;
-  }
 }
 
 @media (max-height: 450px) {

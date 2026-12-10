@@ -1,3 +1,5 @@
+import { Fragment, h, options as preactOptions } from 'preact';
+import type { ComponentChildren, VNode } from 'preact';
 import { renderToString } from 'preact-render-to-string';
 import { DEV_CSS, ROUTE_CSS } from '../generated/route-css';
 import {
@@ -74,12 +76,43 @@ function getRouteScriptAsset(kind: RoutePayload['kind']): string | undefined {
   return undefined;
 }
 
+const commentNode: VNode = h(Fragment, null);
+Object.assign(commentNode.props, { UNSTABLE_comment: '' });
+
+function renderWithTextBoundaries(renderTree: () => VNode): string {
+  const prevVnode = preactOptions.vnode ? preactOptions.vnode.bind(preactOptions) : undefined;
+  preactOptions.vnode = (v: VNode<{ children?: ComponentChildren }>) => {
+    const { children } = v.props;
+    if (Array.isArray(children)) {
+      const next: Array<unknown> = [];
+      let prevPrim = false;
+      for (const child of children as ReadonlyArray<unknown>) {
+        const isPrim = typeof child === 'string' || typeof child === 'number';
+        if (isPrim && prevPrim) {
+          next.push(commentNode);
+        }
+        next.push(child);
+        prevPrim = isPrim;
+      }
+      if (next.length !== children.length) {
+        v.props.children = next as ComponentChildren;
+      }
+    }
+    prevVnode?.(v);
+  };
+  try {
+    return renderToString(renderTree());
+  } finally {
+    preactOptions.vnode = prevVnode;
+  }
+}
+
 export function renderDocumentHtml(
   pathname: string,
   data: RoutePayload,
   options?: { readonly includeVerticalDebug?: boolean }
 ): string {
-  const appHtml = renderToString(<AppShell>{renderRouteElement(data)}</AppShell>);
+  const appHtml = renderWithTextBoundaries(() => <AppShell>{renderRouteElement(data)}</AppShell>);
   const seoTags = buildSeoHeadTags(pathname, data);
   const scriptAsset = getRouteScriptAsset(data.kind);
 

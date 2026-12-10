@@ -64,7 +64,7 @@ First, let's talk about the **GC counts**:
 }
 ```
 
-{% marginnote_lazy rgengc.png|RGenGC, introduced in Ruby 2.1. [Slide from Koichi Sasada.](https://engineering.heroku.com/blogs/2015-02-04-incremental-gc/)|true %}
+{% marginnote_lazy rgengc.webp|RGenGC, introduced in Ruby 2.1. [Slide from Koichi Sasada.](https://engineering.heroku.com/blogs/2015-02-04-incremental-gc/)|true %}
 These are pretty straightforward. `minor_gc_count` and `major_gc_count` are just counts of each type of GC since the start of this Ruby process. In case you didn't know, since Ruby 2.1 there have been *two* types of garbage collections, major and minor. A minor GC will only attempt to garbage collect objects which are "new" - that is, they have survived 3 or less garbage collection cycles. A major GC will attempt to garbage collect *all* objects, even ones which have already survived more than 3 GC cycles. `count` will always equal `minor_gc_count` + `major_gc_count`. For more about this, see my talk at FOSDEM about [the history of Ruby Garbage Collection](https://www.youtube.com/watch?v=lcQ-hIfiljA).
 
 Tracking GC counts can be useful for a few reasons. We can figure out if a particular background job, for example, always triggers GCs (and how many it triggers). For example, here's a Rack middleware that logs the number of GCs that occurred while a web request was processing:

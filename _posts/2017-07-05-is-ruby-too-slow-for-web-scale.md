@@ -18,7 +18,7 @@ Well, you certainly don't want to pick a *slow* framework, do you? That wouldn't
 
 Well, we could look at some benchmarks to find out. Surely a "fast" and "lightweight" framework would do well on a benchmark, while a old, busted framework would do poorly.
 
-{% marginnote_lazy rails-sucks.png|Yeah! Rails sucks!|true %}
+{% marginnote_lazy rails-sucks.webp|Yeah! Rails sucks!|true %}
 You would be forgiven for thinking that Ruby on Rails was somehow irretrievably graveyard-bound if you looked at the benchmarks posted by sites such as [TechEmpower](https://www.techempower.com/benchmarks/). Sequel author Jeremy Evans recently pointed out that even [other Ruby frameworks can bury Rails](https://twitter.com/jeremyevans0/status/864212426618675200) in these comparisons. You look at those benchmarks at think: "Wow, Sequel is *ten times faster* than ActiveRecord and Rails!"
 
 And in a narrow sense, you'd be right. Benchmarks are like statistics - it's easy to give the right answer to the wrong question, and allow the reader to draw a conclusion which isn't supported by the data. If you looked at those benchmarks and thought: "If I take my Rails application and rewrite it in Sequel and Sinatra, it will be ten times faster than it is now!", you would be wrong.
@@ -41,7 +41,7 @@ In server application design, *latency* and *throughput* are king. Latency is th
 {% marginnote_lazy topfuel.jpg|TechEmpower's servers|true %}
 Let's take a look at the [TechEmpower web framework benchmarks](https://www.techempower.com/benchmarks/). TechEmpower measures latency and maximum throughput across six synthetic benches. These benchmarks are run on pretty fat servers - they've got 4 cpus with 10 cores and 20 threads *each* (so, 40 cores and 80 hyperthreads in total). Oh yeah, and 528 GB of RAM.
 
-{% marginnote_lazy multiquery.png|Rails implementation of the benchmark|true %}
+{% marginnote_lazy multiquery.webp|Rails implementation of the benchmark|true %}
 One of the more relevant benchmarks is the multiple-queries benchmark. It's pretty simple - it executes 20 queries, sequentially, against a SQL database, and then returns the result. This is a pretty common web application workload - most Rails applications I've worked on roughly look like this. As we render the template, we execute a few SQL queries to get the results to populate the template, and return it.
 
 In Round 14, the typical Rails setup (puma-mri-rails) clocks in at a measly ~531 requests per second. [Roda](https://github.com/jeremyevans/roda), an *extreme* lightweight Ruby web framework, when used with Sequel, clocks in at about 7000 requests/second, depending on the webserver used.
@@ -81,7 +81,7 @@ So, if we've already got ~40 milliseconds of round-trip network latency in the f
 
 ### Your Server is Just a Small Part of the User Experience
 
-{% marginnote_lazy modern-web.png|WELCOME TO THE MODERN WEB, BITCH.|false %}
+{% marginnote_lazy modern-web.webp|WELCOME TO THE MODERN WEB, BITCH.|false %}
 It's 2017 and web applications don't return flat HTML files anymore. Websites are gargantuan, with JavaScript bundles stretching into the size of megabytes and stylesheets that couldn't fit in ten Apollo Guidance Computers. So how much of a difference does a web application which responds in 1 millisecond or less make in this environment?
 
 Vanishingly little. Nowadays, the average webpage takes 5 seconds to render. Some JavaScript single-page-applications can take 12 seconds or more on initial render.
@@ -97,14 +97,14 @@ Web applications are not like this. Fundamentally, 90% of them are simple CRUD a
 
 ### Ruby is Slow, so More Ruby is Slower
 
-{% marginnote_lazy hashtables.png|[Mike Perham](https://web.archive.org/web/20190502061737/https://twitter.com/mperham/status/884126933255995392). And, ultimately, most of Ruby's internals boil down to hash tables, so...|true %}
+{% marginnote_lazy hashtables.webp|[Mike Perham](https://web.archive.org/web/20190502061737/https://twitter.com/mperham/status/884126933255995392). And, ultimately, most of Ruby's internals boil down to hash tables, so...|true %}
 Ruby isn't a fast language. So, if you execute less of it, you'll have a faster benchmark result.
 
 Feature-rich frameworks like Rails have a *lot* of code, and execute a lot more on each request because they are *doing more stuff*.
 
 This seems like 101-level stuff, but again, TechEmpower and other benchmarks typically do *not* make the difference in features obvious. On TechEmpower, all you get is this impossible-to-skim array of tags.
 
-{% marginnote_lazy techempower.png|Yes, this is is an easy-to-understand feature comparison which humans can read.|true %}
+{% marginnote_lazy techempower.webp|Yes, this is is an easy-to-understand feature comparison which humans can read.|true %}
 On throughput microbenchmarks like TechEmpower, where differences are measured in milliseconds (or even microseconds), what you're really measuring is how many *CPU instructions* a particular language runtime generates in response to a particular request. And since there's no real way to compare featuresets between frameworks on TechEmpower, all frameworks are placed on an "equal footing" and you'll think that Rails is the slowest web framework in the world.
 
 The truth is that Rails does *a lot* on every request. Just create a new Rails app and look at the middleware stack (`rake middleware`). There's a lot of work being done here that *every good web application should do* but many frameworks *do not do for you*, at least by default.

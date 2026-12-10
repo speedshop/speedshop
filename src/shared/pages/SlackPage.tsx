@@ -107,7 +107,7 @@ export default function SlackPage({ data: _data }: { readonly data: SlackRouteDa
           <div style={{ marginBottom: '2.5rem' }} className="row">
             <div className="column column-50 column-collapsible">
               <img
-                src="/assets/img/slack-general-march-2016.jpg"
+                src="/assets/img/slack-general-march-2016.webp"
                 alt="The first messages ever posted in the Rails Performance Slack's #general channel, March 2016"
                 width={1600}
                 height={1200}

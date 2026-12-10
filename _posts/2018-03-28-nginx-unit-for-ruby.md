@@ -18,7 +18,7 @@ Unfortunately, the "microservice" space is quite prone to buzzword-laden marketi
 
 Before I move on to more about NGINX Unit's architecture and what makes it unique, let's make sure we all understand the difference between an application server and a web server. A **web server** connects to clients over HTTP, and usually serves static files or **proxies** to other HTTP-enabled servers, and acts as a middleman. An **application server** is the thing which actually starts and runs the language runtime. In Ruby, these functions are sometimes combined. For example, all of the major Ruby application servers *also* are web servers. However, many web servers, such as Nginx and Apache, are *not* also application servers. Nginx UNIT is both a web *and* application server.
 
-{% marginnote_lazy nginx-unit.png||false %}
+{% marginnote_lazy nginx-unit.webp||false %}
 
 NGINX Unit runs four different types of processes: main, router, controller, and application. Application processes are the self-explanatory ones - this would just be the Ruby runtime running your Rails application. The router and controller processes, and how they interact with each other and the application processes, is what defines how NGINX Unit works.
 
@@ -80,7 +80,7 @@ In a [Puma phased restart](https://github.com/puma/puma/blob/master/docs/restart
 
 This functionality seems quite useful to those who are running their own Ruby applications on a service such as AWS, where you have to manage your own deployment. However, Heroku users won't find any of this useful, as you've already had this sort of "hot deploy" functionality using [Heroku's preboot system](https://devcenter.heroku.com/articles/preboot). However, these two features aren't doing exactly the same thing. Heroku creates an entirely new virtual server and hot-swaps the whole thing, whereas NGINX Unit is just changing processes on a single machine, but they're completely the same from a client perspective.
 
-{% marginnote_lazy nginx-unit-router.png||false %}
+{% marginnote_lazy nginx-unit-router.webp||false %}
 
 The router process is pretty much what it sounds like - the thing which turns HTTP connections from clients into requests to the web application processes. NGINX claims a single Unit router can handle thousands of simultaneous connections. The router works a lot like an NGINX web server, and has a number of worker threads to accept, buffer and parse incoming connections.
 

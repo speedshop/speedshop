@@ -80,7 +80,7 @@ You could _absolutely_ spray and pray to make any Ruby 4.0.9 process crash, but 
 
 If you think about my "infinite elite attention" lens from earlier, this makes sense. All of the obvious vulnerabilities in old software have already been noticed. What's left is all the weird edge cases.
 
-{% marginnote_lazy swiss_cheese_model.png|The Swiss cheese model of accident causation. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Swiss_cheese_model_of_accident_causation.png) (CC BY-SA 3.0)|true %}
+{% marginnote_lazy swiss_cheese_model.webp|The Swiss cheese model of accident causation. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Swiss_cheese_model_of_accident_causation.png) (CC BY-SA 3.0)|true %}
 
 However, the danger is still present, because all it takes is for the [swiss cheese to line up](https://en.wikipedia.org/wiki/Swiss_cheese_model) one time, and you've got a company-ending cybersecurity incident.
 
@@ -188,7 +188,7 @@ Here is my currently recommended cascade and where you should get each model:
 
 ### 60 minutes from CVE to Production
 
-{% marginnote_lazy rubywatch.png|[rubywatch.speedshop.co](https://rubywatch.speedshop.co) tracks how long Ruby installers, Docker images, and platforms take to ship security releases.|true %}
+{% marginnote_lazy rubywatch.webp|[rubywatch.speedshop.co](https://rubywatch.speedshop.co) tracks how long Ruby installers, Docker images, and platforms take to ship security releases.|true %}
 
 I have been banging on about this one for a very long time. When I first started saying it people said I was crazy or unrealistic. They have stopped saying that.
 

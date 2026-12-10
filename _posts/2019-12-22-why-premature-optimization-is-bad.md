@@ -47,7 +47,7 @@ followed a power law too.
 This became known as [Benford's Law](https://en.wikipedia.org/wiki/Benford%27s_law). Here are some other sets of numbers that
 conform to this power law:
 
-{% marginnote_lazy physicalconstants.png||false %}
+{% marginnote_lazy physicalconstants.webp||false %}
 
 * Physical constants of the universe (pi, the molar constant, etc.)
 * Surface areas of rivers
@@ -69,7 +69,7 @@ other to conform so perfectly to this non-random distribution?
 
 ## Zipf - the linguist
 
-{% marginnote_lazy zipf_wiki.png|A plot of
+{% marginnote_lazy zipf_wiki.webp|A plot of
 the rank versus frequency for the first 10 million words in 30 different
 languages of Wikipedia. Note the logarithmic scales. [Licensed CC-BY-SA by SergioJimenez.](https://commons.wikimedia.org/wiki/File:Zipf_30wiki_en_labels.png) |false %}
 
@@ -96,7 +96,7 @@ Pareto initially noticed a curious distribution when he was thinking about
 wealth in society - he noticed that 80% of the wealth and income came from 20%
 of the people in it.
 
-{% marginnote_lazy pareto.png||true %}
+{% marginnote_lazy pareto.webp||true %}
 
 The Pareto distribution, pictured, has been found to hold for a scary number of
 completely different and unrelated fields in the sciences. For example, here are
@@ -148,7 +148,7 @@ What the Pareto Principle reveals to us is that optimizing any random line of co
 unlikely to speed up our application at all! 80% of the "slowness" in any given
 app will be hidden away in a minority of the code.
 
-{% marginnote_lazy haskell.png||true %}
+{% marginnote_lazy haskell.webp||true %}
 
 So instead of optimizing
 blindly, applying principles at random that we read from blog posts, or engaging
@@ -289,7 +289,7 @@ simple "Hello World" response. Benchmarks put the competing alternatives on
 exactly equal footing by coming up with a contrived, simple, non-real-world
 example.
 
-{% marginnote_lazy rails-sucks.png|[I wrote a v v long post once about why this benchmark doesn't mean much for Rails](/blog/is-ruby-too-slow-for-web-scale/)|true %}
+{% marginnote_lazy rails-sucks.webp|[I wrote a v v long post once about why this benchmark doesn't mean much for Rails](/blog/is-ruby-too-slow-for-web-scale/)|true %}
 
 
 It's usually too difficult to benchmark real-world code because the

@@ -61,6 +61,29 @@ function readImageDimensions(filePath) {
       offset += 2 + len;
     }
   }
+  if (
+    buf.length >= 30 &&
+    buf.toString('ascii', 0, 4) === 'RIFF' &&
+    buf.toString('ascii', 8, 12) === 'WEBP'
+  ) {
+    const chunk = buf.toString('ascii', 12, 16);
+    if (chunk === 'VP8X') {
+      const width = 1 + (buf[24] | (buf[25] << 8) | (buf[26] << 16));
+      const height = 1 + (buf[27] | (buf[28] << 8) | (buf[29] << 16));
+      return { width, height, type: 'image/webp' };
+    }
+    if (chunk === 'VP8L' && buf[20] === 0x2f) {
+      const bits = buf.readUInt32LE(21);
+      const width = (bits & 16_383) + 1;
+      const height = ((bits >> 14) & 16_383) + 1;
+      return { width, height, type: 'image/webp' };
+    }
+    if (chunk === 'VP8 ' && buf[23] === 0x9d && buf[24] === 0x01 && buf[25] === 0x2a) {
+      const width = buf.readUInt16LE(26) & 16_383;
+      const height = buf.readUInt16LE(28) & 16_383;
+      return { width, height, type: 'image/webp' };
+    }
+  }
   // SVG: read width/height or viewBox attributes
   if (filePath.endsWith('.svg')) {
     const text = buf.toString('utf8', 0, Math.min(buf.length, 4096));
@@ -671,13 +694,24 @@ export const VERTICAL_DEBUG_OVERLAY_HTML = ${JSON.stringify(readDevHtml('vertica
 `
 );
 
-// 4. Copy viz/core.js into src/client/viz-core.js so Vite bundles it into entry.tsx (0 extra RTT)
-fs.copyFileSync(
-  path.join(repoRoot, 'assets/js/viz/core.js'),
-  path.join(repoRoot, 'src/client/viz-core.js')
-);
+function minifyGlslTemplates(source) {
+  return source.replaceAll(/`([^`]*)`/g, (_, body) => {
+    const compacted = body
+      .split(/\r?\n/)
+      .map((line) => line.replace(/\/\/.*$/, '').trim())
+      .filter(Boolean)
+      .join(' ')
+      .replaceAll(/\s*([{};,=()+\-*/<>?:])\s*/g, '$1');
+    return `\`${compacted}\``;
+  });
+}
 
-// 5. Copy static assets, business cards, holidays.ics, .well-known, robots.txt
+const coreSource = fs.readFileSync(path.join(repoRoot, 'assets/js/viz/core.js'), 'utf8');
+fs.writeFileSync(path.join(repoRoot, 'src/client/viz-core.js'), minifyGlslTemplates(coreSource));
+
+for (const sub of ['img', 'icons', 'posts']) {
+  fs.rmSync(path.join(publicAssetsDir, sub), { recursive: true, force: true });
+}
 copyDir(path.join(repoRoot, 'assets/img'), path.join(publicAssetsDir, 'img'));
 copyDir(path.join(repoRoot, 'assets/icons'), path.join(publicAssetsDir, 'icons'));
 copyDir(path.join(repoRoot, 'assets/posts'), path.join(publicAssetsDir, 'posts'));
@@ -698,6 +732,17 @@ await esbuild.build({
   sourcemap: 'linked',
   sourcesContent: true,
   target: cssTarget,
+  plugins: [
+    {
+      name: 'minify-glsl',
+      setup(build) {
+        build.onLoad({ filter: /\.js$/ }, (args) => ({
+          contents: minifyGlslTemplates(fs.readFileSync(args.path, 'utf8')),
+          loader: 'js',
+        }));
+      },
+    },
+  ],
 });
 
 copyDir(path.join(repoRoot, 'assets/generated'), path.join(publicAssetsDir, 'generated'));

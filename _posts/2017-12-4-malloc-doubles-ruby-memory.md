@@ -34,7 +34,7 @@ Memory fragmentation causes logarithmic growth in memory. It looks like a long c
 
 In particular, Ruby cannot *move* objects in memory. Doing so would potentially break any C language extensions which are holding raw pointers to a Ruby object. If we can't move objects in memory, fragmentation is an inevitable result. It's a fairly common issue in C programs, not just Ruby.
 
-{% marginnote_lazy malloc-arena-max.png|Actual client graph. This is what fragmentation looks like. Note the enormous drop after MALLOC_ARENA_MAX changed to 2.|false %}
+{% marginnote_lazy malloc-arena-max.webp|Actual client graph. This is what fragmentation looks like. Note the enormous drop after MALLOC_ARENA_MAX changed to 2.|false %}
 
 **However, fragmentation can sometimes cause Ruby programs to *twice* as much memory as they would otherwise, sometimes as much as four times more!**
 
