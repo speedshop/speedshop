@@ -53,16 +53,21 @@ function preloadChunk(pathname: string): Promise<unknown> {
 
 const prefetchCache = new Map<string, Promise<RoutePayload>>();
 
-function fetchRouteData(pathname: string): Promise<RoutePayload> {
+function fetchRouteData(pathname: string, lowPriority = false): Promise<RoutePayload> {
   const normalized = normalizePathname(pathname);
   const endpoint = toDataEndpoint(normalized);
   if (!endpoint) {
     return Promise.reject(new Error(`Unknown route: ${pathname}`));
   }
 
-  return fetch(endpoint, {
+  const init: RequestInit & { priority?: 'low' | 'high' | 'auto' } = {
     headers: { Accept: 'application/json' },
-  }).then(async (res) => {
+  };
+  if (lowPriority) {
+    init.priority = 'low';
+  }
+
+  return fetch(endpoint, init).then(async (res) => {
     if (!res.ok) {
       throw new Error(`Failed to fetch ${endpoint}: ${res.status}`);
     }
@@ -75,7 +80,7 @@ function prefetchRoute(pathname: string): void {
   if (prefetchCache.has(normalized)) return;
 
   void preloadChunk(normalized);
-  const promise = fetchRouteData(normalized).catch((err) => {
+  const promise = fetchRouteData(normalized, true).catch((err) => {
     prefetchCache.delete(normalized);
     throw err;
   });

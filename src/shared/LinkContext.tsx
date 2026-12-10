@@ -44,11 +44,26 @@ export function Link({
     const el = ref.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
 
+    let idleId: number | null = null;
+    const schedulePrefetch = () => {
+      if (typeof window.requestIdleCallback === 'function') {
+        idleId = window.requestIdleCallback(() => {
+          idleId = null;
+          prefetch(href);
+        }, { timeout: 2000 });
+      } else {
+        idleId = window.setTimeout(() => {
+          idleId = null;
+          prefetch(href);
+        }, 1);
+      }
+    };
+
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            prefetch(href);
+            schedulePrefetch();
             observer.disconnect();
             break;
           }
@@ -58,7 +73,16 @@ export function Link({
     );
 
     observer.observe(el);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      if (idleId !== null) {
+        if (typeof window.cancelIdleCallback === 'function') {
+          window.cancelIdleCallback(idleId);
+        } else {
+          window.clearTimeout(idleId);
+        }
+      }
+    };
   }, [href, isInternal, prefetch, prefetchMode]);
 
   return (
