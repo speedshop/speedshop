@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'preact/hooks';
 import type { FourLineRouteData } from '../routes';
 import { MailchimpForm } from '../components';
 
@@ -10,22 +9,6 @@ function formatIssueDate(isoDate: string): string {
 }
 
 export default function FourLineFridaysPage({ data }: { readonly data: FourLineRouteData }) {
-  const [query, setQuery] = useState('');
-  const [matchedCount, setMatchedCount] = useState(data.archive.lines.length);
-
-  useEffect(() => {
-    const q = query.toLowerCase().trim();
-    const items = document.querySelectorAll<HTMLLIElement>('.four-line-result');
-    let matched = 0;
-    items.forEach((item) => {
-      const search = item.dataset.search || '';
-      const hide = q.length > 0 && !search.includes(q);
-      item.hidden = hide;
-      if (!hide) {matched += 1;}
-    });
-    setMatchedCount(matched);
-  }, [query, data.archive.lines.length]);
-
   const lines = data.archive.lines;
 
   return (
@@ -47,28 +30,25 @@ export default function FourLineFridaysPage({ data }: { readonly data: FourLineR
               type="search"
               placeholder="Try: queue, Sidekiq, LLM, Puma"
               autoComplete="off"
-              value={query}
-              onInput={(e) => setQuery(e.currentTarget.value)}
             />
           </div>
 
           <p className="four-line-result-count" id="four-line-result-count">
-            {matchedCount} result{matchedCount === 1 ? '' : 's'}
+            {lines.length} result{lines.length === 1 ? '' : 's'}
           </p>
-          <p className="four-line-no-results" id="four-line-no-results" hidden={matchedCount > 0}>
+          <p className="four-line-no-results" id="four-line-no-results" hidden={lines.length > 0}>
             No matching lines.
           </p>
 
           <ul className="four-line-results" id="four-line-results">
             {lines.map((line) => {
               const issueDate = formatIssueDate(line.issue_date);
-              const searchKey = `${line.line_text} ${line.issue_date}`.toLowerCase();
               return (
                 <li
                   key={line.id}
                   className="four-line-result"
                   id={line.id}
-                  data-search={searchKey}
+                  data-date={line.issue_date}
                 >
                   <p className="four-line-meta">{issueDate}</p>
                   <p className="four-line-text">

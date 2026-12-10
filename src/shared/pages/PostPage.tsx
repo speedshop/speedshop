@@ -1,33 +1,9 @@
-import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import type { PostRouteData } from '../routes';
 import { Link } from '../LinkContext';
 import { Cgrp, MailchimpForm, Mailing, WordmarkSvg } from '../components';
-import { POST_CSS } from '../../generated/post-css';
 
 export default function PostPage({ data }: { readonly data: PostRouteData }) {
   const { post, morePosts } = data;
-  const [popupVisible, setPopupVisible] = useState(false);
-
-  // Inject post-only CSS on soft nav from non-post pages if not already inlined in <head>
-  useLayoutEffect(() => {
-    if (typeof document === 'undefined' || document.getElementById('post-css')) {return;}
-    const style = document.createElement('style');
-    style.id = 'post-css';
-    style.textContent = POST_CSS;
-    document.head.appendChild(style);
-  }, []);
-
-  useEffect(() => {
-    setPopupVisible(false);
-    const cookieRegex = /(?:(?:^|.*;\s*)nateberkopecShowSignup\s*=\s*([^;]*).*$)|^.*$/;
-    const id = window.setTimeout(() => {
-      const match = document.cookie.match(cookieRegex);
-      if (!match || match[1] !== 'true') {
-        setPopupVisible(true);
-      }
-    }, 60_000);
-    return () => window.clearTimeout(id);
-  }, [post.slug]);
 
   const moreRows: Array<typeof morePosts> = [];
   for (let i = 0; i < morePosts.length; i += 2) {
@@ -103,20 +79,8 @@ export default function PostPage({ data }: { readonly data: PostRouteData }) {
         </div>
       </div>
 
-      <div
-        id="innocuous"
-        className="fader-fast innocuous"
-        style={popupVisible ? { display: 'block' } : undefined}
-      >
-        <a
-          id="innocuous-close"
-          className="innocuous-close"
-          onClick={() => {
-            setPopupVisible(false);
-            document.cookie =
-              'nateberkopecShowSignup=true; expires=Fri, 31 Dec 9999 23:59:59 GMT;SameSite=Strict';
-          }}
-        >
+      <div id="innocuous" className="fader-fast innocuous">
+        <a id="innocuous-close" className="innocuous-close">
           Close
         </a>
         <h4>Get notified on new posts.</h4>

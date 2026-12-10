@@ -506,7 +506,9 @@ if (!includeDrafts) {
   const sharedFiles = collectFilesByExt(path.join(repoRoot, 'src/shared'), ['.ts', '.tsx']);
   const vizFiles = collectFilesByExt(path.join(repoRoot, 'assets/js/viz'), ['.js']);
   const commonShellFiles = [
-    path.join(repoRoot, 'src/client/entry.tsx'),
+    path.join(repoRoot, 'src/client/viz.ts'),
+    path.join(repoRoot, 'src/client/post.ts'),
+    path.join(repoRoot, 'src/client/four-line.ts'),
     path.join(repoRoot, 'src/worker/ssr.tsx'),
   ];
   const allPostHtml = posts.map((p) => p.html);
