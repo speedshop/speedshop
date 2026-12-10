@@ -83,6 +83,7 @@ test.describe('Built-output link, anchor, and feed integrity', () => {
   test('every internal href, fragment anchor, and image src resolves cleanly', async ({
     request,
   }) => {
+    test.setTimeout(60000);
     const blogRes = await request.get('/_data/blog');
     expect(blogRes.status()).toBe(200);
     const blogData = await blogRes.json();
@@ -107,7 +108,10 @@ test.describe('Built-output link, anchor, and feed integrity', () => {
       if (statusCache.has(pathname)) {
         return statusCache.get(pathname);
       }
-      const res = await request.get(pathname);
+      let res = await request.head(pathname);
+      if (res.status() === 405) {
+        res = await request.get(pathname);
+      }
       statusCache.set(pathname, res.status());
       return res.status();
     }

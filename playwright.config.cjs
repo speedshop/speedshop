@@ -2,8 +2,9 @@
 const path = require('node:path');
 const { defineConfig } = require('@playwright/test');
 
+const EXTERNAL_BASE_URL = process.env.BASE_URL;
 const TEST_SERVER_PORT = Number(process.env.TEST_SERVER_PORT) || 4174;
-const TEST_SERVER_URL = `http://127.0.0.1:${TEST_SERVER_PORT}`;
+const TEST_SERVER_URL = EXTERNAL_BASE_URL || `http://127.0.0.1:${TEST_SERVER_PORT}`;
 
 module.exports = defineConfig({
   fullyParallel: true,
@@ -49,10 +50,14 @@ module.exports = defineConfig({
     },
   ],
 
-  webServer: {
-    command: `npx wrangler dev --port ${TEST_SERVER_PORT}`,
-    url: `${TEST_SERVER_URL}/card?format=help`,
-    reuseExistingServer: false,
-    timeout: 60000,
-  },
+  ...(EXTERNAL_BASE_URL
+    ? {}
+    : {
+        webServer: {
+          command: `npx wrangler dev --port ${TEST_SERVER_PORT}`,
+          url: `${TEST_SERVER_URL}/card?format=help`,
+          reuseExistingServer: false,
+          timeout: 60000,
+        },
+      }),
 });

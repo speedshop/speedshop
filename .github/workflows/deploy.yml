@@ -76,15 +76,43 @@ jobs:
         with:
           name: src-generated
           path: src/generated
-      - name: Deploy to Cloudflare Workers
+      - name: Upload Cloudflare Workers preview version
+        id: upload_preview
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CLOUDFLARE_TOKEN }}
-        run: aube exec wrangler deploy
+        run: |
+          mkdir -p tmp
+          WRANGLER_OUTPUT_FILE_PATH=tmp/wrangler-upload.jsonl aube exec -- wrangler versions upload
+          VERSION_ID=$(node -e "const lines = require('node:fs').readFileSync('tmp/wrangler-upload.jsonl', 'utf8').trim().split('\n').map((l) => JSON.parse(l)); const entry = lines.find((e) => e.type === 'version-upload'); console.log(entry?.version_id || '');")
+          PREVIEW_URL=$(node -e "const lines = require('node:fs').readFileSync('tmp/wrangler-upload.jsonl', 'utf8').trim().split('\n').map((l) => JSON.parse(l)); const entry = lines.find((e) => e.type === 'version-upload'); console.log(entry?.preview_url || '');")
+          test -n "$VERSION_ID"
+          test -n "$PREVIEW_URL"
+          echo "version_id=$VERSION_ID" >> "$GITHUB_OUTPUT"
+          echo "preview_url=$PREVIEW_URL" >> "$GITHUB_OUTPUT"
+      - name: Install Playwright Chromium
+        run: ./node_modules/.bin/playwright install --with-deps chromium
+      - name: Verify preview version with existing Playwright tests
+        env:
+          BASE_URL: ${{ steps.upload_preview.outputs.preview_url }}
+          CI: true
+        run: |
+          aube exec -- playwright test --config playwright.config.cjs \
+            test/worker/worker-e2e.spec.cjs \
+            test/worker/link-and-feed-integrity.spec.cjs \
+            test/no-js/graceful-degradation.spec.cjs
+      - name: Promote preview version to 100% production traffic
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CLOUDFLARE_TOKEN }}
+        run: aube exec -- wrangler versions deploy "${{ steps.upload_preview.outputs.version_id }}@100%" --yes
       - name: Cloudflare Purge Cache
         uses: jakejarvis/cloudflare-purge-action@eee6dba0236093358f25bb1581bd615dc8b3d8e3
         env:
           CLOUDFLARE_ZONE: ${{ secrets.CLOUDFLARE_ZONE }}
           CLOUDFLARE_TOKEN: ${{ secrets.CLOUDFLARE_TOKEN }}
+      - name: Verify production Markdown zone rules
+        env:
+          BASE_URL: https://www.speedshop.co
+        run: aube run test:prod
 
   report:
     needs: [build, deploy]
