@@ -38,6 +38,15 @@ module.exports = defineConfig({
         ...(process.env.CI ? {} : { channel: 'chrome' }),
       },
     },
+    {
+      name: 'no-js',
+      testDir: path.resolve(__dirname, 'test/no-js'),
+      use: {
+        browserName: 'chromium',
+        javaScriptEnabled: false,
+        ...(process.env.CI ? {} : { channel: 'chrome' }),
+      },
+    },
   ],
 
   webServer: {
