@@ -36,7 +36,11 @@ t+=clamp(d,.04,.4);
 if(r<.02||t>5.)break;}
 return clamp(r,0.,1.);}`;
 
+const sdfCache = new Map();
+
 const buildSDF = (spread) => {
+  const cached = sdfCache.get(spread);
+  if (cached) return cached;
   const c = document.createElement('canvas');
   c.width = c.height = N;
   const x = c.getContext('2d');
@@ -77,6 +81,7 @@ const buildSDF = (spread) => {
   for (let i = 0; i < N * N; i++) {
     sdf[i] = 255 * (0.5 + Math.max(-1, Math.min(1, (dout[i] - din[i]) / spread)) / 2);
   }
+  sdfCache.set(spread, sdf);
   return sdf;
 };
 

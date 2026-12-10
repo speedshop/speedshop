@@ -149,23 +149,38 @@ function mountViz(): () => void {
   });
   observer.observe(canvas);
 
-  void (vizBoot(
-    canvas,
-    moduleP,
-    () => {
-      canvas.style.opacity = '1';
-    },
-    () => !cancelled
-  ) as Promise<VizEngine | null>)
-    .then((inst) => {
-      if (cancelled || !inst) {
-        inst?.stop();
-        return;
-      }
-      engine = inst;
-      update();
-    })
-    .catch(() => {});
+  let raf1: number | null = null;
+  let raf2: number | null = null;
+
+  const startBoot = () => {
+    void (vizBoot(
+      canvas,
+      moduleP,
+      () => {
+        canvas.style.opacity = '1';
+      },
+      () => !cancelled
+    ) as Promise<VizEngine | null>)
+      .then((inst) => {
+        if (cancelled || !inst) {
+          inst?.stop();
+          return;
+        }
+        engine = inst;
+        update();
+      })
+      .catch(() => {});
+  };
+
+  // Defer heavy WebGL/2D canvas boot past the next paint so clicks finish painting first (INP)
+  raf1 = window.requestAnimationFrame(() => {
+    raf1 = null;
+    if (cancelled) return;
+    raf2 = window.requestAnimationFrame(() => {
+      raf2 = null;
+      if (!cancelled) startBoot();
+    });
+  });
 
   reduced.addEventListener?.('change', update);
   document.addEventListener('visibilitychange', update);
@@ -173,6 +188,8 @@ function mountViz(): () => void {
 
   return () => {
     cancelled = true;
+    if (raf1 !== null) window.cancelAnimationFrame(raf1);
+    if (raf2 !== null) window.cancelAnimationFrame(raf2);
     observer.disconnect();
     reduced.removeEventListener?.('change', update);
     document.removeEventListener('visibilitychange', update);
