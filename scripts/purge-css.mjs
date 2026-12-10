@@ -1,5 +1,5 @@
-import * as fs from 'node:fs';
-import * as path from 'node:path';
+import fs from 'node:fs';
+import path from 'node:path';
 import { PurgeCSS } from 'purgecss';
 
 export const RUNTIME_CSS_SAFELIST = {
@@ -24,7 +24,7 @@ export const RUNTIME_CSS_SAFELIST = {
 };
 
 export function collectFilesByExt(dir, extensions) {
-  if (!fs.existsSync(dir)) return [];
+  if (!fs.existsSync(dir)) {return [];}
   const results = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
@@ -34,7 +34,7 @@ export function collectFilesByExt(dir, extensions) {
       results.push(full);
     }
   }
-  return results.sort();
+  return results.sort((a, b) => a.localeCompare(b));
 }
 
 export async function purgeCssBundle({

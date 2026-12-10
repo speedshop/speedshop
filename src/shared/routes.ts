@@ -144,7 +144,7 @@ for (const def of STATIC_ROUTES) {
 
 export function normalizePathname(pathname: string): string {
   const staticMatch = ROUTE_BY_ALIAS.get(pathname);
-  if (staticMatch) return staticMatch.canonicalPath;
+  if (staticMatch) {return staticMatch.canonicalPath;}
   if (pathname.startsWith('/blog/') && pathname !== '/blog/' && !pathname.endsWith('/')) {
     return `${pathname}/`;
   }
@@ -154,10 +154,10 @@ export function normalizePathname(pathname: string): string {
 export function kindFromPath(pathname: string): RouteKind | null {
   const normalized = normalizePathname(pathname);
   const staticMatch = ROUTE_BY_ALIAS.get(normalized);
-  if (staticMatch) return staticMatch.kind;
+  if (staticMatch) {return staticMatch.kind;}
   if (normalized.startsWith('/blog/') && normalized.endsWith('/')) {
     const slug = normalized.slice('/blog/'.length, -1);
-    if (slug && !slug.includes('/')) return 'post';
+    if (slug && !slug.includes('/')) {return 'post';}
   }
   return null;
 }
@@ -165,7 +165,7 @@ export function kindFromPath(pathname: string): RouteKind | null {
 export function toDataEndpoint(pathname: string): string | null {
   const normalized = normalizePathname(pathname);
   const staticMatch = ROUTE_BY_ALIAS.get(normalized);
-  if (staticMatch) return staticMatch.dataEndpoint;
+  if (staticMatch) {return staticMatch.dataEndpoint;}
   if (normalized.startsWith('/blog/') && normalized.endsWith('/')) {
     const slug = normalized.slice('/blog/'.length, -1);
     if (slug && !slug.includes('/')) {

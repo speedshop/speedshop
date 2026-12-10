@@ -1,7 +1,7 @@
 // Business card content negotiation ported from workers/worker.js,
 // served directly from Workers Static Assets (/_card/...) with zero S3 dependency.
 
-const FORMATS: Record<string, { ext: string | null; type: string }> = {
+const FORMATS = {
   json: { ext: 'json', type: 'application/json' },
   html: { ext: 'html', type: 'text/html' },
   vcard: { ext: 'vcf', type: 'text/vcard' },
@@ -12,9 +12,11 @@ const FORMATS: Record<string, { ext: string | null; type: string }> = {
   wav: { ext: 'wav', type: 'audio/wav' },
   help: { ext: null, type: 'text/plain' },
   default: { ext: 'txt', type: 'text/plain' },
-};
+} as const satisfies Record<string, { ext: string | null; type: string }>;
 
-const EXTENSION_FORMATS: Record<string, string> = {
+type FormatKey = keyof typeof FORMATS;
+
+const EXTENSION_FORMATS = {
   json: 'json',
   html: 'html',
   vcf: 'vcard',
@@ -26,56 +28,73 @@ const EXTENSION_FORMATS: Record<string, string> = {
   jpg: 'jpeg',
   wav: 'wav',
   txt: 'default',
-};
+} as const satisfies Record<string, FormatKey>;
 
-const PEOPLE: Record<string, { name: string; path: string }> = {
+const PEOPLE = {
   nate: { name: 'Nate', path: '_card' },
   yuki: { name: 'Yuki', path: '_card/yuki' },
-};
+} as const satisfies Record<string, { name: string; path: string }>;
 
-const DEFAULT_PERSON = 'nate';
-const COMMON_HEADERS: Record<string, string> = {
+type PersonKey = keyof typeof PEOPLE;
+
+const DEFAULT_PERSON: PersonKey = 'nate';
+const COMMON_HEADERS = {
   'Cache-Control': 'public, max-age=3600',
   Vary: 'Accept',
-};
+} as const;
 
-function parseCardRoute(pathname: string) {
+function isPersonKey(value: string): value is PersonKey {
+  return Object.hasOwn(PEOPLE, value);
+}
+
+function isFormatKey(value: string): value is FormatKey {
+  return Object.hasOwn(FORMATS, value);
+}
+
+function isExtensionKey(value: string): value is keyof typeof EXTENSION_FORMATS {
+  return Object.hasOwn(EXTENSION_FORMATS, value);
+}
+
+function parseCardRoute(pathname: string):
+  | { person: PersonKey; formatFromExtension: FormatKey | null; validPerson: true }
+  | { person: string; formatFromExtension: null; validPerson: false }
+  | null {
   const match = pathname.match(/^\/card(?:\/([^/.]+))?(?:\.([a-z0-9]+))?\/?$/i);
-  if (!match) return null;
+  if (!match) {return null;}
 
   let person = (match[1] || DEFAULT_PERSON).toLowerCase();
   const extension = match[2]?.toLowerCase();
-  if (person === 'card' && extension) person = DEFAULT_PERSON;
-  if (!PEOPLE[person]) return { person, formatFromExtension: null, validPerson: false };
+  if (person === 'card' && extension) {person = DEFAULT_PERSON;}
+  if (!isPersonKey(person)) {return { person, formatFromExtension: null, validPerson: false };}
 
   return {
     person,
-    formatFromExtension: extension ? EXTENSION_FORMATS[extension] ?? null : null,
+    formatFromExtension: extension && isExtensionKey(extension) ? EXTENSION_FORMATS[extension] : null,
     validPerson: true,
   };
 }
 
-function determineFormat(request: Request, formatFromExtension: string | null): string {
+function determineFormat(request: Request, formatFromExtension: FormatKey | null): FormatKey {
   const formatParam = new URL(request.url).searchParams.get('format');
   const accept = request.headers.get('Accept') || '';
 
-  if (formatParam && FORMATS[formatParam]) return formatParam;
-  if (formatFromExtension) return formatFromExtension;
-  if (accept.includes('application/json')) return 'json';
-  if (accept.includes('text/html')) return 'html';
-  if (accept.includes('text/vcard') || accept.includes('text/x-vcard')) return 'vcard';
-  if (accept.includes('application/xml')) return 'xml';
-  if (accept.includes('application/x-yaml') || accept.includes('text/yaml')) return 'yaml';
-  if (accept.includes('image/svg+xml')) return 'qrcode';
-  if (accept.includes('image/jpeg')) return 'jpeg';
-  if (accept.includes('audio/wav')) return 'wav';
+  if (formatParam && isFormatKey(formatParam)) {return formatParam;}
+  if (formatFromExtension) {return formatFromExtension;}
+  if (accept.includes('application/json')) {return 'json';}
+  if (accept.includes('text/html')) {return 'html';}
+  if (accept.includes('text/vcard') || accept.includes('text/x-vcard')) {return 'vcard';}
+  if (accept.includes('application/xml')) {return 'xml';}
+  if (accept.includes('application/x-yaml') || accept.includes('text/yaml')) {return 'yaml';}
+  if (accept.includes('image/svg+xml')) {return 'qrcode';}
+  if (accept.includes('image/jpeg')) {return 'jpeg';}
+  if (accept.includes('audio/wav')) {return 'wav';}
   return 'default';
 }
 
 export async function handleCardRoute(request: Request, assets: Fetcher): Promise<Response | null> {
   const url = new URL(request.url);
   const route = parseCardRoute(url.pathname);
-  if (!route) return null;
+  if (!route) {return null;}
 
   if (!route.validPerson) {
     return new Response(`Unknown business card: ${route.person}`, {
@@ -116,13 +135,13 @@ export async function handleCardRoute(request: Request, assets: Fetcher): Promis
     );
   }
 
-  const headers: Record<string, string> = {
+  const headers = new Headers({
     ...COMMON_HEADERS,
     'Content-Type': type,
-  };
+  });
   if (format === 'wav') {
-    headers['Content-Encoding'] = 'identity';
-    headers['Accept-Ranges'] = 'bytes';
+    headers.set('Content-Encoding', 'identity');
+    headers.set('Accept-Ranges', 'bytes');
   }
 
   return new Response(assetRes.body, { headers });

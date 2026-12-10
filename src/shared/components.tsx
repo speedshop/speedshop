@@ -1,4 +1,5 @@
-import { WORDMARK_SVG, type TrackRecordWork } from '../generated/site-data';
+import { WORDMARK_SVG } from '../generated/site-data';
+import type { TrackRecordWork } from '../generated/site-data';
 
 export function WordmarkSvg() {
   return <span dangerouslySetInnerHTML={{ __html: WORDMARK_SVG }} />;

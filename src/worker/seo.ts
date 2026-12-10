@@ -11,16 +11,114 @@ const PERSON_IMAGE = '/assets/img/new_headshot_sm.jpg';
 
 function escapeHtml(input: string): string {
   return input
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
 }
 
 function truncate(input: string, max: number): string {
-  const clean = input.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  const clean = input.replaceAll(/<[^>]+>/g, '').replaceAll(/\s+/g, ' ').trim();
   return clean.length > max ? `${clean.slice(0, max - 3)}...` : clean;
 }
+
+interface ImageObjectNode {
+  '@type': 'ImageObject';
+  '@id': string;
+  url: string;
+  caption: string;
+  contentUrl?: string;
+  width?: number;
+  height?: number;
+}
+
+interface IdRef {
+  '@id': string;
+}
+
+interface PersonNode {
+  '@type': 'Person';
+  '@id': string;
+  url: string;
+  name: string;
+  givenName: string;
+  familyName: string;
+  alternateName: string;
+  jobTitle: string;
+  description: string;
+  knowsLanguage: string;
+  knowsAbout: Array<string>;
+  image: ImageObjectNode;
+  sameAs: Array<string>;
+}
+
+interface OrganizationNode {
+  '@type': 'Organization';
+  '@id': string;
+  name: string;
+  url: string;
+  logo: ImageObjectNode;
+  founder: IdRef;
+}
+
+interface WebSiteNode {
+  '@type': 'WebSite';
+  '@id': string;
+  url: string;
+  name: string;
+  alternateName: string;
+  publisher: IdRef;
+  image: IdRef;
+  inLanguage: string;
+}
+
+interface WebPageNode {
+  '@type': 'CollectionPage' | 'WebPage';
+  '@id': string;
+  url: string;
+  name: string;
+  description: string;
+  isPartOf: IdRef;
+  primaryImageOfPage: IdRef;
+  inLanguage: string;
+}
+
+interface BlogPostingNode {
+  '@type': 'BlogPosting';
+  '@id': string;
+  headline: string;
+  description: string;
+  datePublished: string;
+  dateModified: string;
+  author: IdRef;
+  publisher: IdRef;
+  mainEntityOfPage: IdRef;
+  image: IdRef;
+  inLanguage: string;
+  wordCount?: number;
+}
+
+interface ServiceNode {
+  '@type': 'Service';
+  '@id': string;
+  name: string;
+  description: string;
+  provider: IdRef;
+  offers: {
+    '@type': 'Offer';
+    price: number;
+    priceCurrency: string;
+  };
+}
+
+type JsonLdNode =
+  | ImageObjectNode
+  | PersonNode
+  | OrganizationNode
+  | WebSiteNode
+  | WebPageNode
+  | BlogPostingNode
+  | ServiceNode;
 
 function buildImageObject(
   id: string,
@@ -28,14 +126,14 @@ function buildImageObject(
   caption: string,
   meta?: { readonly width: number; readonly height: number },
   includeContentUrl = false
-): Record<string, unknown> {
-  const node: Record<string, unknown> = {
+): ImageObjectNode {
+  const node: ImageObjectNode = {
     '@type': 'ImageObject',
     '@id': id,
     url,
     caption,
   };
-  if (includeContentUrl) node.contentUrl = url;
+  if (includeContentUrl) {node.contentUrl = url;}
   if (meta) {
     node.width = meta.width;
     node.height = meta.height;
@@ -61,7 +159,7 @@ export function buildSeoHeadTags(pathname: string, data: RoutePayload): string {
   const isBlog = data.kind === 'blog';
   const isService = data.kind === 'retainer';
 
-  const graph: Array<Record<string, unknown>> = [
+  const graph: Array<JsonLdNode> = [
     {
       '@type': 'Person',
       '@id': `${SITE_URL}/#person`,
@@ -129,7 +227,7 @@ export function buildSeoHeadTags(pathname: string, data: RoutePayload): string {
   ];
 
   if (isPost) {
-    const posting: Record<string, unknown> = {
+    const posting: BlogPostingNode = {
       '@type': 'BlogPosting',
       '@id': `${canonicalUrl}#article`,
       headline: data.post.title,
@@ -142,7 +240,7 @@ export function buildSeoHeadTags(pathname: string, data: RoutePayload): string {
       image: { '@id': `${canonicalUrl}#primaryimage` },
       inLanguage: 'en',
     };
-    if (data.post.wordcount) posting.wordCount = data.post.wordcount;
+    if (data.post.wordcount) {posting.wordCount = data.post.wordcount;}
     graph.push(posting);
   }
 
@@ -161,9 +259,9 @@ export function buildSeoHeadTags(pathname: string, data: RoutePayload): string {
     });
   }
 
-  const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(
-    /<\//g,
-    '<\\/'
+  const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replaceAll(
+    '</',
+    String.raw`<\/`
   );
 
   const postOgTags = isPost

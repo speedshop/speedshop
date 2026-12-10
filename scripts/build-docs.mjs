@@ -6,8 +6,8 @@
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import * as fs from 'node:fs';
-import * as path from 'node:path';
+import fs from 'node:fs';
+import path from 'node:path';
 import { marked } from 'marked';
 
 if (process.env.SKIP_DOCS === '1' || process.env.SKIP_PANDOC === '1') {
@@ -36,9 +36,9 @@ function resolveTypst() {
       const versions = fs.readdirSync(miseBase).sort().reverse();
       for (const ver of versions) {
         const candidate = path.join(miseBase, ver, 'typst');
-        if (fs.existsSync(candidate)) return candidate;
+        if (fs.existsSync(candidate)) {return candidate;}
         const nested = path.join(miseBase, ver, 'bin', 'typst');
-        if (fs.existsSync(nested)) return nested;
+        if (fs.existsSync(nested)) {return nested;}
       }
     }
     throw new Error('typst not found on PATH or in mise installs (run `mise install typst`)');
@@ -64,26 +64,26 @@ const metaBySlug = new Map(generatedPosts.map((p) => [p.slug, p]));
 // HTML entity decoder for text inside Markdown/HTML
 function decodeEntities(str) {
   return str
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&mdash;/g, '—')
-    .replace(/&ndash;/g, '–')
-    .replace(/&hellip;/g, '…')
-    .replace(/&rsquo;/g, '\u2019')
-    .replace(/&lsquo;/g, '\u2018')
-    .replace(/&rdquo;/g, '\u201D')
-    .replace(/&ldquo;/g, '\u201C')
-    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number(dec)))
-    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)));
+    .replaceAll('&amp;', '&')
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll(/&#39;|&apos;/g, "'")
+    .replaceAll('&nbsp;', ' ')
+    .replaceAll('&mdash;', '—')
+    .replaceAll('&ndash;', '–')
+    .replaceAll('&hellip;', '…')
+    .replaceAll('&rsquo;', '\u2019')
+    .replaceAll('&lsquo;', '\u2018')
+    .replaceAll('&rdquo;', '\u201D')
+    .replaceAll('&ldquo;', '\u201C')
+    .replaceAll(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number(dec)))
+    .replaceAll(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(Number.parseInt(hex, 16)));
 }
 
 // Escape plain text for Typst markup mode
 function escapeTypst(text) {
-  return decodeEntities(text).replace(/([\\#$*_`<>@[\]~])/g, '\\$1');
+  return decodeEntities(text).replaceAll(/([\\#$*_`<>@[\]~])/g, String.raw`\$1`);
 }
 
 // Escape string literal for Typst "..."
@@ -93,7 +93,7 @@ function typstStr(text) {
 
 // Resolve a local image URL to a root-relative path if the file exists in repoRoot
 function resolveLocalImage(rawSrc) {
-  if (!rawSrc) return null;
+  if (!rawSrc) {return null;}
   let src = rawSrc.trim();
   if (/^https?:\/\//i.test(src)) {
     if (/^https?:\/\/(?:localhost:\d+|(?:www\.)?speedshop\.co)\//i.test(src)) {
@@ -136,7 +136,7 @@ function preprocessLiquid(body) {
     return `TYPSTSENTINEL${id}END`;
   };
 
-  let out = body.replace(/\{%\s*marginnote_lazy\s+([\s\S]*?)\s*%\}/g, (_, rawArgs) => {
+  let out = body.replaceAll(/\{%\s*marginnote_lazy\s+([\s\S]*?)\s*%\}/g, (_, rawArgs) => {
     const [rawImg, caption] = rawArgs.split('|').map((s) => s.trim());
     const src =
       rawImg.startsWith('http://') || rawImg.startsWith('https://') || rawImg.startsWith('/')
@@ -146,34 +146,34 @@ function preprocessLiquid(body) {
     return `\n\n${stash(renderFigure(src, captionTypst, caption || rawImg))}\n\n`;
   });
 
-  out = out.replace(/\{%\s*sidenote\s+([\s\S]*?)\s*%\}/g, (_, rawArgs) => {
+  out = out.replaceAll(/\{%\s*sidenote\s+([\s\S]*?)\s*%\}/g, (_, rawArgs) => {
     const tokens = [];
     const re = /"((?:\\.|[^"\\])*)"|'([^']*)'|(\S+)/g;
     let m;
     while ((m = re.exec(rawArgs)) !== null) {
-      tokens.push(m[1] !== undefined ? m[1].replace(/\\(.)/g, '$1') : (m[2] ?? m[3]));
+      tokens.push(m[1] !== undefined ? m[1].replaceAll(/\\(.)/g, '$1') : (m[2] ?? m[3]));
     }
     const text = tokens.length >= 2 && /^\d+$/.test(tokens[0]) ? tokens[1] : (tokens[0] || rawArgs.trim());
     const inner = renderInlineTokens(marked.Lexer.lexInline(text), sentinels);
     return stash(`#footnote[${inner}]`);
   });
 
-  out = out.replace(/\{\{\s*["']([^"']+)["']\s*\|\s*image_dimensions\s*\}\}/g, '');
+  out = out.replaceAll(/\{\{\s*["']([^"']+)["']\s*\|\s*image_dimensions\s*\}\}/g, '');
   return { text: out, sentinels };
 }
 
 function restoreSentinels(str, sentinels) {
-  return str.replace(/TYPSTSENTINEL(\d+)END/g, (_, idx) => sentinels[Number(idx)] ?? '');
+  return str.replaceAll(/TYPSTSENTINEL(\d+)END/g, (_, idx) => sentinels[Number(idx)] ?? '');
 }
 
 // Convert simple inline/block HTML snippets found in posts to Typst
 function htmlSnippetToTypst(html, sentinels) {
   const cleaned = html
-    .replace(/<script[\s\S]*?<\/script>/gi, '')
-    .replace(/<style[\s\S]*?<\/style>/gi, '')
-    .replace(/<!--[\s\S]*?-->/g, '')
+    .replaceAll(/<script[\s\S]*?<\/script>/gi, '')
+    .replaceAll(/<style[\s\S]*?<\/style>/gi, '')
+    .replaceAll(/<!--[\s\S]*?-->/g, '')
     .trim();
-  if (!cleaned) return '';
+  if (!cleaned) {return '';}
 
   // Image tag
   const imgMatch = cleaned.match(/<img\b[^>]*>/i);
@@ -195,34 +195,34 @@ function htmlSnippetToTypst(html, sentinels) {
 
   // Replace known HTML elements with stashed Typst expressions, then escape all remaining plain text
   let s = cleaned;
-  s = s.replace(/<br\s*\/?>/gi, () => stashLocal('#linebreak()'));
-  s = s.replace(/<\/p>\s*<p\b[^>]*>/gi, () => stashLocal('\n\n'));
-  s = s.replace(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_, href, label) => {
-    const plain = label.replace(/<[^>]+>/g, '').trim() || href;
+  s = s.replaceAll(/<br\s*\/?>/gi, () => stashLocal('#linebreak()'));
+  s = s.replaceAll(/<\/p>\s*<p\b[^>]*>/gi, () => stashLocal('\n\n'));
+  s = s.replaceAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_, href, label) => {
+    const plain = label.replaceAll(/<[^>]+>/g, '').trim() || href;
     const absHref = href.startsWith('/') ? `https://www.speedshop.co${href}` : href;
     return stashLocal(`#link(${typstStr(absHref)})[${escapeTypst(plain)}]`);
   });
-  s = s.replace(/<(?:strong|b)\b[^>]*>([\s\S]*?)<\/(?:strong|b)>/gi, (_, inner) => {
-    return stashLocal(`#strong[${escapeTypst(inner.replace(/<[^>]+>/g, ''))}]`);
+  s = s.replaceAll(/<(?:strong|b)\b[^>]*>([\s\S]*?)<\/(?:strong|b)>/gi, (_, inner) => {
+    return stashLocal(`#strong[${escapeTypst(inner.replaceAll(/<[^>]+>/g, ''))}]`);
   });
-  s = s.replace(/<(?:em|i)\b[^>]*>([\s\S]*?)<\/(?:em|i)>/gi, (_, inner) => {
-    return stashLocal(`#emph[${escapeTypst(inner.replace(/<[^>]+>/g, ''))}]`);
+  s = s.replaceAll(/<(?:em|i)\b[^>]*>([\s\S]*?)<\/(?:em|i)>/gi, (_, inner) => {
+    return stashLocal(`#emph[${escapeTypst(inner.replaceAll(/<[^>]+>/g, ''))}]`);
   });
-  s = s.replace(/<code\b[^>]*>([\s\S]*?)<\/code>/gi, (_, inner) => {
-    return stashLocal(`#raw(${typstStr(decodeEntities(inner.replace(/<[^>]+>/g, '')))})`);
+  s = s.replaceAll(/<code\b[^>]*>([\s\S]*?)<\/code>/gi, (_, inner) => {
+    return stashLocal(`#raw(${typstStr(decodeEntities(inner.replaceAll(/<[^>]+>/g, '')))})`);
   });
-  s = s.replace(/<[^>]+>/g, '');
+  s = s.replaceAll(/<[^>]+>/g, '');
   const trimmed = s.trim();
-  if (!trimmed) return '';
+  if (!trimmed) {return '';}
 
   let rendered = escapeTypst(trimmed);
-  rendered = rendered.replace(/HTMLSENTINEL(\d+)END/g, (_, idx) => localSentinels[Number(idx)] ?? '');
+  rendered = rendered.replaceAll(/HTMLSENTINEL(\d+)END/g, (_, idx) => localSentinels[Number(idx)] ?? '');
   rendered = restoreSentinels(rendered, sentinels);
   return isBlockquote ? `#quote(block: true)[\n${rendered}\n]` : rendered;
 }
 
 function renderInlineTokens(tokens, sentinels) {
-  if (!tokens || tokens.length === 0) return '';
+  if (!tokens || tokens.length === 0) {return '';}
   let out = '';
   for (const tok of tokens) {
     switch (tok.type) {
@@ -269,7 +269,7 @@ function renderInlineTokens(tokens, sentinels) {
         out += htmlSnippetToTypst(tok.text, sentinels);
         break;
       default:
-        if (tok.raw) out += restoreSentinels(escapeTypst(tok.raw), sentinels);
+        if (tok.raw) {out += restoreSentinels(escapeTypst(tok.raw), sentinels);}
         break;
     }
   }
@@ -290,14 +290,14 @@ function renderBlockTokens(tokens, sentinels) {
       }
       case 'paragraph': {
         const inner = renderInlineTokens(tok.tokens, sentinels).trim();
-        if (inner) out += `${inner}\n\n`;
+        if (inner) {out += `${inner}\n\n`;}
         break;
       }
       case 'text': {
         const inner = tok.tokens
           ? renderInlineTokens(tok.tokens, sentinels).trim()
           : restoreSentinels(escapeTypst(tok.text), sentinels).trim();
-        if (inner) out += `${inner}\n\n`;
+        if (inner) {out += `${inner}\n\n`;}
         break;
       }
       case 'code': {
@@ -308,14 +308,14 @@ function renderBlockTokens(tokens, sentinels) {
       }
       case 'blockquote': {
         const inner = renderBlockTokens(tok.tokens, sentinels).trim();
-        if (inner) out += `#quote(block: true)[\n${inner}\n]\n\n`;
+        if (inner) {out += `#quote(block: true)[\n${inner}\n]\n\n`;}
         break;
       }
       case 'list': {
         const marker = tok.ordered ? '+' : '-';
         for (const item of tok.items) {
           const inner = renderBlockTokens(item.tokens, sentinels).trim();
-          const indented = inner.replace(/\n/g, '\n  ');
+          const indented = inner.replaceAll('\n', '\n  ');
           out += `${marker} ${indented}\n`;
         }
         out += '\n';
@@ -339,7 +339,7 @@ function renderBlockTokens(tokens, sentinels) {
         break;
       case 'html': {
         const snippet = htmlSnippetToTypst(tok.text, sentinels);
-        if (snippet) out += `${snippet}\n\n`;
+        if (snippet) {out += `${snippet}\n\n`;}
         break;
       }
       default:
@@ -366,10 +366,10 @@ const errors = [];
 
 for (const file of postFiles) {
   const m = file.match(/^(\d{4}-\d{1,2}-\d{1,2})-(.+)\.(?:md|markdown)$/);
-  if (!m) continue;
+  if (!m) {continue;}
   const [, fileDate, slug] = m;
   const meta = metaBySlug.get(slug);
-  if (!meta) continue;
+  if (!meta) {continue;}
 
   const rawMd = fs.readFileSync(path.join(postsDir, file), 'utf8');
   const bodyMd = parseFrontMatterBody(rawMd);
@@ -420,8 +420,8 @@ ${bodyTypst}
     fs.copyFileSync(cachePdf, outPrimary);
     fs.copyFileSync(cachePdf, outAlias);
     generated += 1;
-  } catch (err) {
-    errors.push(`PDF ${slug}: ${err.stderr?.toString() || err.message}`);
+  } catch (error) {
+    errors.push(`PDF ${slug}: ${error.stderr?.toString() || error.message}`);
   }
 }
 
@@ -429,6 +429,6 @@ console.log(
   `build-docs complete (${typstVersion}): ${postFiles.length} posts (pdf) -> generated=${generated}, cached=${cached}, errors=${errors.length}`
 );
 if (errors.length > 0) {
-  for (const e of errors) console.error('  ERROR:', e);
+  for (const e of errors) {console.error('  ERROR:', e);}
   process.exit(1);
 }

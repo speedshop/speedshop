@@ -1,43 +1,82 @@
-import { hydrate, type FunctionComponent } from 'preact';
+import { hydrate } from 'preact';
+import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { AppShell } from '../shared/AppShell';
 import { RouterContext } from '../shared/LinkContext';
-import { kindFromPath, normalizePathname, toDataEndpoint, type RoutePayload } from '../shared/routes';
-// Bundled directly into entry.tsx so cold load has 0 extra RTT for viz/core.js
-// @ts-expect-error plain JS module copied from assets/js/viz/core.js
+import { kindFromPath, normalizePathname, toDataEndpoint } from '../shared/routes';
+import type { RoutePayload } from '../shared/routes';
 import { boot as vizBoot } from './viz-core.js';
+import type { VizEngine, VizModule } from './viz-core.js';
 
-type PageComponent = FunctionComponent<{ readonly data: any }>;
+type PageRenderer = (data: RoutePayload) => ComponentChildren;
 
-const chunkLoaders: Record<RoutePayload['kind'], () => Promise<{ default: PageComponent }>> = {
-  home: () => import('../shared/pages/HomePage'),
-  retainer: () => import('../shared/pages/RetainerPage'),
-  blog: () => import('../shared/pages/BlogIndexPage'),
-  post: () => import('../shared/pages/PostPage'),
-  slack: () => import('../shared/pages/SlackPage'),
-  status: () => import('../shared/pages/StatusPage'),
-  'four-line': () => import('../shared/pages/FourLineFridaysPage'),
-  threadpilot: () => import('../shared/pages/ThreadpilotPage'),
-  'rpw-success': () => import('../shared/pages/RpwSuccessPage'),
+const chunkLoaders: Record<RoutePayload['kind'], () => Promise<PageRenderer>> = {
+  home: () =>
+    import('../shared/pages/HomePage').then(
+      (mod) => (data) => (data.kind === 'home' ? <mod.default data={data} /> : null)
+    ),
+  retainer: () =>
+    import('../shared/pages/RetainerPage').then(
+      (mod) => (data) => (data.kind === 'retainer' ? <mod.default data={data} /> : null)
+    ),
+  blog: () =>
+    import('../shared/pages/BlogIndexPage').then(
+      (mod) => (data) => (data.kind === 'blog' ? <mod.default data={data} /> : null)
+    ),
+  post: () =>
+    import('../shared/pages/PostPage').then(
+      (mod) => (data) => (data.kind === 'post' ? <mod.default data={data} /> : null)
+    ),
+  slack: () =>
+    import('../shared/pages/SlackPage').then(
+      (mod) => (data) => (data.kind === 'slack' ? <mod.default data={data} /> : null)
+    ),
+  status: () =>
+    import('../shared/pages/StatusPage').then(
+      (mod) => (data) => (data.kind === 'status' ? <mod.default data={data} /> : null)
+    ),
+  'four-line': () =>
+    import('../shared/pages/FourLineFridaysPage').then(
+      (mod) => (data) => (data.kind === 'four-line' ? <mod.default data={data} /> : null)
+    ),
+  threadpilot: () =>
+    import('../shared/pages/ThreadpilotPage').then(
+      (mod) => (data) => (data.kind === 'threadpilot' ? <mod.default data={data} /> : null)
+    ),
+  'rpw-success': () =>
+    import('../shared/pages/RpwSuccessPage').then(
+      (mod) => (data) => (data.kind === 'rpw-success' ? <mod.default data={data} /> : null)
+    ),
 };
 
-const loadedPages = new Map<RoutePayload['kind'], PageComponent>();
+const loadedPages = new Map<RoutePayload['kind'], PageRenderer>();
 
-function loadPageChunk(kind: RoutePayload['kind']): Promise<PageComponent> {
+function loadPageChunk(kind: RoutePayload['kind']): Promise<PageRenderer> {
   const existing = loadedPages.get(kind);
-  if (existing) return Promise.resolve(existing);
-  return chunkLoaders[kind]().then((mod) => {
-    loadedPages.set(kind, mod.default);
-    return mod.default;
+  if (existing) {return Promise.resolve(existing);}
+  return chunkLoaders[kind]().then((renderer) => {
+    loadedPages.set(kind, renderer);
+    return renderer;
   });
 }
 
-function preloadChunk(pathname: string): Promise<unknown> {
+function preloadChunk(pathname: string): Promise<PageRenderer | null> {
   const kind = kindFromPath(pathname);
-  return kind ? loadPageChunk(kind) : Promise.resolve();
+  return kind ? loadPageChunk(kind) : Promise.resolve(null);
 }
 
 const prefetchCache = new Map<string, Promise<RoutePayload>>();
+
+function isRoutePayload(value: unknown): value is RoutePayload {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    'kind' in value &&
+    typeof value.kind === 'string' &&
+    'title' in value &&
+    typeof value.title === 'string'
+  );
+}
 
 function fetchRouteData(pathname: string, lowPriority = false): Promise<RoutePayload> {
   const normalized = normalizePathname(pathname);
@@ -57,14 +96,18 @@ function fetchRouteData(pathname: string, lowPriority = false): Promise<RoutePay
     if (!res.ok) {
       throw new Error(`Failed to fetch ${endpoint}: ${res.status}`);
     }
-    return (await res.json()) as RoutePayload;
+    const parsed: unknown = await res.json();
+    if (!isRoutePayload(parsed)) {
+      throw new Error(`Invalid route payload from ${endpoint}`);
+    }
+    return parsed;
   });
 }
 
-const vizModuleCache = new Map<string, Promise<unknown>>();
+const vizModuleCache = new Map<string, Promise<VizModule>>();
 
-function loadVizModule(name?: string): Promise<unknown> | null {
-  if (!window.vizLoad) return null;
+function loadVizModule(name?: string): Promise<VizModule> | null {
+  if (!window.vizLoad) {return null;}
   if (!name) {
     const existing = window.vizP;
     if (existing) {
@@ -74,7 +117,7 @@ function loadVizModule(name?: string): Promise<unknown> | null {
     return window.vizLoad();
   }
   const cached = vizModuleCache.get(name);
-  if (cached) return cached;
+  if (cached) {return cached;}
   const p = window.vizLoad(name);
   vizModuleCache.set(name, p);
   return p;
@@ -82,37 +125,30 @@ function loadVizModule(name?: string): Promise<unknown> | null {
 
 function prefetchRoute(pathname: string): void {
   const normalized = normalizePathname(pathname);
-  if (prefetchCache.has(normalized)) return;
+  if (prefetchCache.has(normalized)) {return;}
 
   void preloadChunk(normalized);
   if (normalized === '/retainer.html') {
     void loadVizModule('signal');
   }
-  const promise = fetchRouteData(normalized, true).catch((err) => {
+  const promise = fetchRouteData(normalized, true).catch((error: unknown) => {
     prefetchCache.delete(normalized);
-    throw err;
+    throw error;
   });
   prefetchCache.set(normalized, promise);
 }
 
-type VizEngine = {
-  resize: () => void;
-  start: (asStill?: boolean) => void;
-  stop: () => void;
-  destroy?: () => void;
-};
-
 declare global {
   interface Window {
-    vizLoad?: (name?: string) => Promise<unknown>;
-    vizP?: Promise<unknown> | null;
+    vizLoad?: (name?: string) => Promise<VizModule>;
+    vizP?: Promise<VizModule> | null;
   }
 }
 
 function placeHomeCta() {
   const content = document.querySelector('.home-content');
   const cta = document.querySelector('.home-page .contact-cta');
-  if (!content || !cta) return;
+  if (!content || !cta) {return;}
   const mobileLayout = window.matchMedia(
     '(max-width: 768px), (max-width: 940px) and (orientation: landscape)'
   );
@@ -125,7 +161,7 @@ function placeHomeCta() {
 
 function mountViz(): () => void {
   placeHomeCta();
-  const canvas = document.getElementById('sslogocanvas') as HTMLCanvasElement | null;
+  const canvas = document.querySelector<HTMLCanvasElement>('#sslogocanvas');
   if (!canvas || !window.vizLoad) {
     window.addEventListener('resize', placeHomeCta);
     return () => window.removeEventListener('resize', placeHomeCta);
@@ -137,13 +173,13 @@ function mountViz(): () => void {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const vizName = canvas.dataset.vizName;
   const moduleP = loadVizModule(vizName);
-  if (!moduleP) return () => {};
+  if (!moduleP) {return () => {};}
 
   canvas.dataset.viz = '1';
 
   const update = () => {
     placeHomeCta();
-    if (!engine) return;
+    if (!engine) {return;}
     if (
       !inView ||
       document.hidden ||
@@ -171,19 +207,19 @@ function mountViz(): () => void {
   let raf2: number | null = null;
 
   const startBoot = () => {
-    void (vizBoot(
+    void vizBoot(
       canvas,
       moduleP,
       () => {
         canvas.style.opacity = '1';
       },
       () => !cancelled
-    ) as Promise<VizEngine | null>)
+    )
       .then((inst) => {
         if (cancelled || !inst) {
           if (inst) {
-            if (inst.destroy) inst.destroy();
-            else inst.stop();
+            if (inst.destroy) {inst.destroy();}
+            else {inst.stop();}
           }
           return;
         }
@@ -196,10 +232,10 @@ function mountViz(): () => void {
   // Defer heavy WebGL/2D canvas boot past the next paint so clicks finish painting first (INP)
   raf1 = window.requestAnimationFrame(() => {
     raf1 = null;
-    if (cancelled) return;
+    if (cancelled) {return;}
     raf2 = window.requestAnimationFrame(() => {
       raf2 = null;
-      if (!cancelled) startBoot();
+      if (!cancelled) {startBoot();}
     });
   });
 
@@ -209,16 +245,16 @@ function mountViz(): () => void {
 
   return () => {
     cancelled = true;
-    if (raf1 !== null) window.cancelAnimationFrame(raf1);
-    if (raf2 !== null) window.cancelAnimationFrame(raf2);
+    if (raf1 !== null) {window.cancelAnimationFrame(raf1);}
+    if (raf2 !== null) {window.cancelAnimationFrame(raf2);}
     observer.disconnect();
     reduced.removeEventListener?.('change', update);
     document.removeEventListener('visibilitychange', update);
     window.removeEventListener('resize', update);
     delete canvas.dataset.viz;
     if (engine) {
-      if (engine.destroy) engine.destroy();
-      else engine.stop();
+      if (engine.destroy) {engine.destroy();}
+      else {engine.stop();}
       engine = null;
     }
   };
@@ -227,7 +263,7 @@ function mountViz(): () => void {
 function initMobileSidenotes() {
   const sidenotes = document.querySelectorAll<HTMLElement>('.post .sidenote');
   sidenotes.forEach((sn, idx) => {
-    if (sn.dataset.sidenoteBound || sn.querySelector('img')) return;
+    if (sn.dataset.sidenoteBound || sn.querySelector('img')) {return;}
     sn.dataset.sidenoteBound = '1';
 
     const numEl = sn.querySelector('.sidenote-number');
@@ -259,20 +295,20 @@ function initMobileSidenotes() {
 function ClientApp({
   initialData,
   initialPath,
-  initialPage,
+  initialRenderPage,
 }: {
   readonly initialData: RoutePayload;
   readonly initialPath: string;
-  readonly initialPage: PageComponent;
+  readonly initialRenderPage: PageRenderer;
 }) {
   const [routeState, setRouteState] = useState<{
     path: string;
     data: RoutePayload;
-    Page: PageComponent;
+    renderPage: PageRenderer;
   }>({
     path: initialPath,
     data: initialData,
-    Page: initialPage,
+    renderPage: initialRenderPage,
   });
 
   useEffect(() => {
@@ -283,26 +319,24 @@ function ClientApp({
   const navigateInternal = useCallback(
     (to: string, pushHistory: boolean) => {
       const normalized = normalizePathname(to);
-      if (normalized === routeState.path) return;
+      if (normalized === routeState.path) {return;}
       const kind = kindFromPath(normalized);
       if (!kind) {
         window.location.href = normalized;
         return;
       }
 
-      const dataPromise = prefetchCache.has(normalized)
-        ? prefetchCache.get(normalized)!
-        : fetchRouteData(normalized);
+      const dataPromise = prefetchCache.get(normalized) ?? fetchRouteData(normalized);
       const pagePromise = loadPageChunk(kind);
 
       Promise.all([dataPromise, pagePromise])
-        .then(([data, Page]) => {
+        .then(([data, renderPage]) => {
           if (pushHistory) {
             window.history.pushState({ path: normalized }, '', normalized);
           }
           document.title = data.title;
           window.scrollTo(0, 0);
-          setRouteState({ path: normalized, data, Page });
+          setRouteState({ path: normalized, data, renderPage });
         })
         .catch(() => {
           window.location.href = normalized;
@@ -321,8 +355,6 @@ function ClientApp({
     return () => window.removeEventListener('popstate', onPopState);
   }, [navigateInternal]);
 
-  const ActivePage = routeState.Page;
-
   return (
     <RouterContext.Provider
       value={{
@@ -331,18 +363,20 @@ function ClientApp({
         prefetch: prefetchRoute,
       }}
     >
-      <AppShell>
-        <ActivePage data={routeState.data} />
-      </AppShell>
+      <AppShell>{routeState.renderPage(routeState.data)}</AppShell>
     </RouterContext.Provider>
   );
 }
 
-const rootEl = document.getElementById('root');
-const dataEl = document.getElementById('__ROUTE_DATA__');
+async function hydrateApp() {
+  const rootEl = document.getElementById('root');
+  const dataEl = document.getElementById('__ROUTE_DATA__');
+  if (!rootEl || !dataEl?.textContent) {return;}
 
-if (rootEl && dataEl?.textContent) {
-  let initialData = JSON.parse(dataEl.textContent) as RoutePayload;
+  const parsed: unknown = JSON.parse(dataEl.textContent);
+  if (!isRoutePayload(parsed)) {return;}
+
+  let initialData = parsed;
   if (initialData.kind === 'post' && !initialData.post.html) {
     const bodyEl = rootEl.querySelector('[data-post-body]');
     if (bodyEl) {
@@ -353,15 +387,15 @@ if (rootEl && dataEl?.textContent) {
     }
   }
   const initialPath = normalizePathname(window.location.pathname);
-
-  void loadPageChunk(initialData.kind).then((InitialPage) => {
-    hydrate(
-      <ClientApp
-        initialData={initialData}
-        initialPath={initialPath}
-        initialPage={InitialPage}
-      />,
-      rootEl
-    );
-  });
+  const initialRenderPage = await loadPageChunk(initialData.kind);
+  hydrate(
+    <ClientApp
+      initialData={initialData}
+      initialPath={initialPath}
+      initialRenderPage={initialRenderPage}
+    />,
+    rootEl
+  );
 }
+
+void hydrateApp();

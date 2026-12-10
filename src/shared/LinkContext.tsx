@@ -1,4 +1,5 @@
-import { createContext, type ComponentChildren, type JSX } from 'preact';
+import { createContext } from 'preact';
+import type { ComponentChildren, JSX } from 'preact';
 import { useContext, useEffect, useRef } from 'preact/hooks';
 import { toDataEndpoint } from './routes';
 
@@ -40,9 +41,9 @@ export function Link({
   const isInternal = href.startsWith('/') && toDataEndpoint(href) !== null;
 
   useEffect(() => {
-    if (!isInternal || prefetchMode !== 'viewport') return;
+    if (!isInternal || prefetchMode !== 'viewport') {return;}
     const el = ref.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
+    if (!el || typeof IntersectionObserver === 'undefined') {return;}
 
     let idleId: number | null = null;
     const schedulePrefetch = () => {
@@ -90,15 +91,15 @@ export function Link({
       ref={ref}
       href={href}
       onMouseEnter={(e) => {
-        if (typeof onMouseEnter === 'function') onMouseEnter(e);
-        if (isInternal && prefetchMode !== 'none') prefetch(href);
+        if (typeof onMouseEnter === 'function') {onMouseEnter(e);}
+        if (isInternal && prefetchMode !== 'none') {prefetch(href);}
       }}
       onFocus={(e) => {
-        if (typeof onFocus === 'function') onFocus(e);
-        if (isInternal && prefetchMode !== 'none') prefetch(href);
+        if (typeof onFocus === 'function') {onFocus(e);}
+        if (isInternal && prefetchMode !== 'none') {prefetch(href);}
       }}
       onClick={(e) => {
-        if (typeof onClick === 'function') onClick(e);
+        if (typeof onClick === 'function') {onClick(e);}
         if (
           e.defaultPrevented ||
           !isInternal ||

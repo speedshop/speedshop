@@ -140,7 +140,7 @@ export function buildDataFromSnapshot(rawSnapshot, options = {}) {
   const lines = snapshot.archive.map((item) => {
     const md = item.markdown;
     const html = String(marked.parseInline(md));
-    const text = html.replace(/<[^>]+>/g, '').trim();
+    const text = html.replaceAll(/<[^>]+>/g, '').trim();
     const id = `${item.issue_date}-${createHash('sha1').update(md).digest('hex').slice(0, 12)}`;
     return {
       id,
