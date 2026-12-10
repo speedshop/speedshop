@@ -48,7 +48,7 @@ run = "npm run build && npm test"
 
 [tasks."test:integration:prod"]
 description = "Run production Markdown system tests"
-run = "BASE_URL=https://www.speedshop.co bundle exec ruby test/system/markdown_test.rb"
+run = "npm run test:prod"
 
 [tasks.deploy]
 description = "Build client, generate Pandoc docs, and deploy to Cloudflare Workers"

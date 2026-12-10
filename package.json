@@ -11,7 +11,8 @@
     "deploy": "npm run build && npm run build:docs && wrangler deploy",
     "typecheck": "tsc --noEmit",
     "test": "playwright test --config playwright.config.cjs",
-    "test:worker": "playwright test --config playwright.config.cjs --project=worker-e2e"
+    "test:worker": "playwright test --config playwright.config.cjs --project=worker-e2e",
+    "test:prod": "node --test test/system/markdown.test.mjs"
   },
   "dependencies": {
     "@effect/platform": "^0.97.1",
