@@ -13,6 +13,7 @@
     "lint": "oxlint src/ scripts/",
     "typecheck": "tsc --noEmit",
     "test": "playwright test --config playwright.config.cjs",
+    "test:unit": "node --test test/worker/snapshot-contract.test.mjs",
     "test:worker": "playwright test --config playwright.config.cjs --project=worker-e2e",
     "test:prod": "node --test test/system/markdown.test.mjs"
   },

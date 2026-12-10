@@ -2,12 +2,12 @@
 // Prepares real Speedshop CSS, data, SVGs, image dimensions, static assets,
 // feeds (feed.xml, sitemap.xml, llms.txt), business card assets, and all blog posts.
 
-import { createHash } from 'node:crypto';
 import { Schema } from 'effect';
 import * as esbuild from 'esbuild';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { marked } from 'marked';
+import { buildDataFromSnapshot } from './snapshot-schema.mjs';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
 const genDir = path.join(repoRoot, 'src/generated');
@@ -105,16 +105,6 @@ fs.writeFileSync(
 );
 
 // 2. Read site data from WEBSITE_SNAPSHOT_PATH / GENERATED_DATA_FIXTURES_PATH (or local _data/ fallback)
-const MONTH_FULL = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
-
-function formatMonthLabel(ym) {
-  const [y, m] = String(ym).split('-').map(Number);
-  return `${MONTH_FULL[(m || 1) - 1]} ${y}`;
-}
-
 function renderHolidaysIcs(holidays) {
   const lines = [
     'BEGIN:VCALENDAR',
@@ -145,33 +135,6 @@ function renderHolidaysIcs(holidays) {
   return `${lines.join('\r\n')}\r\n`;
 }
 
-const SnapshotSchema = Schema.Struct({
-  generated_at: Schema.optional(Schema.String),
-  availability: Schema.optional(Schema.Unknown),
-  clients: Schema.optional(Schema.Array(Schema.Unknown)),
-  retainer_clients: Schema.optional(Schema.Number),
-  work_last_12_months: Schema.optional(Schema.Array(Schema.Unknown)),
-  sla: Schema.optional(Schema.Struct({
-    start_date: Schema.String,
-    end_date: Schema.String,
-    days: Schema.Record({ key: Schema.String, value: Schema.String }),
-    performance: Schema.optional(Schema.Struct({
-      last_30_days: Schema.Number,
-      last_90_days: Schema.Number,
-      last_6_months: Schema.optional(Schema.Number),
-    })),
-  })),
-  holidays: Schema.optional(Schema.Array(Schema.Struct({
-    date: Schema.String,
-    name: Schema.String,
-  }))),
-  archive: Schema.optional(Schema.Array(Schema.Struct({
-    issue_date: Schema.String,
-    markdown: Schema.String,
-  }))),
-  reply_histogram: Schema.optional(Schema.Unknown),
-});
-
 const PostFrontMatterSchema = Schema.Struct({
   title: Schema.String.pipe(Schema.minLength(1)),
   date: Schema.optional(Schema.String),
@@ -181,87 +144,15 @@ const PostFrontMatterSchema = Schema.Struct({
   image: Schema.optional(Schema.String),
 });
 
-const decodeSnapshot = Schema.decodeUnknownSync(SnapshotSchema);
 const decodeFrontMatter = Schema.decodeUnknownSync(PostFrontMatterSchema);
-
-function buildDataFromSnapshot(rawSnapshot) {
-  const snapshot = decodeSnapshot(rawSnapshot);
-  const rawAvail = Array.isArray(snapshot.availability)
-    ? snapshot.availability
-    : snapshot.availability?.months || [];
-  const availability = {
-    months: rawAvail.map((m) => ({
-      label: m.label || formatMonthLabel(m.month),
-      status: m.status,
-    })),
-  };
-
-  const workItems = (snapshot.work_last_12_months || [])
-    .filter((w) => (w.count || 0) > 0)
-    .sort((a, b) => b.count - a.count);
-  const maxWork = workItems.reduce((mx, w) => Math.max(mx, w.count), 1);
-  const workTotal = workItems.reduce((sum, w) => sum + w.count, 0);
-
-  const trackRecord = {
-    clients: (snapshot.clients || []).map((c) => (typeof c === 'string' ? c : c.name)),
-    retainer_clients: snapshot.retainer_clients || 0,
-    work_total: workTotal,
-    work_last_12_months: workItems.map((w) => ({
-      name: w.name,
-      description: w.description,
-      count: w.count,
-      percent: Math.round((w.count / maxWork) * 1000) / 10,
-      types: (w.types || []).map((t) => ({
-        label: t.label,
-        description: t.description,
-        phrase: t.phrase || (t.label ? t.label.charAt(0).toLowerCase() + t.label.slice(1) : ''),
-      })),
-    })),
-  };
-
-  const slaDays = snapshot.sla?.days || {};
-  const slaStatus = {
-    start_date: snapshot.sla?.start_date || '2026-01-01',
-    end_date: snapshot.sla?.end_date || '2026-04-30',
-    days: slaDays,
-    generated_at: snapshot.generated_at || new Date().toISOString(),
-    sla_policy: 'Respond within 2 business days (Mon-Fri, excluding Japanese holidays)',
-    holidays: snapshot.holidays || [],
-    reply_histogram: snapshot.reply_histogram || null,
-    performance: snapshot.sla?.performance || { last_30_days: 100, last_90_days: 100, last_6_months: 100 },
-  };
-
-  const rawArchive = snapshot.archive || snapshot.four_line_archive?.lines || [];
-  const lines = rawArchive.map((item) => {
-    const md = item.markdown || item.line_markdown || '';
-    const html = item.line_html || String(marked.parseInline(md));
-    const text = item.line_text || html.replace(/<[^>]+>/g, '').trim();
-    const id =
-      item.id ||
-      `${item.issue_date}-${createHash('sha1').update(md).digest('hex').slice(0, 12)}`;
-    return {
-      id,
-      issue_date: item.issue_date,
-      line_markdown: md,
-      line_html: html,
-      line_text: text,
-    };
-  });
-  const fourLineArchive = {
-    generated_at: snapshot.generated_at || new Date().toISOString(),
-    issue_count: new Set(lines.map((l) => l.issue_date)).size,
-    line_count: lines.length,
-    lines,
-  };
-
-  return { availability, trackRecord, slaStatus, fourLineArchive, holidays: snapshot.holidays || [] };
-}
 
 const explicitSnapshot =
   process.env.WEBSITE_SNAPSHOT_PATH ||
   (process.env.GENERATED_DATA_FIXTURES_PATH
     ? path.join(repoRoot, process.env.GENERATED_DATA_FIXTURES_PATH, 'snapshot.json')
     : null);
+const checkFreshness =
+  Boolean(process.env.WEBSITE_SNAPSHOT_PATH) && process.env.SPEEDSHOP_ALLOW_STALE_SNAPSHOT !== '1';
 const fallbackFixture = path.join(repoRoot, 'test/fixtures/generated_data/snapshot.json');
 const localDataAvail = path.join(repoRoot, '_data/availability.json');
 
@@ -272,7 +163,9 @@ let fourLineArchive;
 let snapshotHolidays = null;
 
 if (explicitSnapshot && fs.existsSync(explicitSnapshot)) {
-  const built = buildDataFromSnapshot(JSON.parse(fs.readFileSync(explicitSnapshot, 'utf8')));
+  const built = buildDataFromSnapshot(JSON.parse(fs.readFileSync(explicitSnapshot, 'utf8')), {
+    checkFreshness,
+  });
   ({ availability, trackRecord, slaStatus, fourLineArchive, holidays: snapshotHolidays } = built);
 } else if (fs.existsSync(localDataAvail)) {
   availability = JSON.parse(fs.readFileSync(path.join(repoRoot, '_data/availability.json'), 'utf8'));
