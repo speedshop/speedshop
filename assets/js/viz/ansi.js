@@ -16,14 +16,14 @@ vec3 ega(float idx){
   if(idx<5.5) return vec3(1.,.67,0.);
   return vec3(1.,1.,1.);
 }
-// Procedural 8x14 DOS shade-block glyph (empty, light ░, med ▒, dark ▓, solid █, box line)
+// Procedural 4x6 DOS shade-block glyph (empty, light ░, med ▒, dark ▓, box, solid █)
 float glyph(vec2 c, float level){
-  vec2 p=floor(c*vec2(8.,14.));
+  vec2 p=floor(c*vec2(4.,6.));
   if(level<.15) return 0.;
   if(level<.35) return step(.5,mod(p.x+p.y*2.,4.)<.5?1.:0.)*step(.5,mod(p.y,2.)<.5?1.:0.);
   if(level<.55) return mod(p.x+p.y,2.);
   if(level<.78) return 1.-step(.5,mod(p.x+p.y*2.,4.)<.5?1.:0.)*step(.5,mod(p.y,2.)<.5?1.:0.);
-  if(level<.92) return step(1.,p.x)*step(p.x,6.)*step(1.,p.y)*step(p.y,12.);
+  if(level<.92) return step(.5,p.x)*step(p.x,2.5)*step(.5,p.y)*step(p.y,4.5);
   return 1.;
 }
 void main(){
@@ -53,9 +53,10 @@ void main(){
     bgCol=band<.5?ega(1.):(band<1.5?ega(2.):ega(4.));
   }else{
     // Abstract concentric DOS box-frame wave field
-    float d=sd2(uv*1.12);
+    float r=length(uv);
+    float d=mix(sd2(uv*1.12),r*.85,smoothstep(.2,1.,r));
     float w=.5+.5*sin(d*14.-T*2.2+cell.x*.15);
-    float ring=smoothstep(.15,.85,w)*exp(-max(0.,d)*1.4);
+    float ring=smoothstep(.15,.85,w)*(.55+.45*exp(-max(0.,d)*1.1));
     lum=ring*.52;
     fgCol=mod(floor(d*6.-T),2.)<.5?ega(2.):ega(1.);
     bgCol=ega(0.);
