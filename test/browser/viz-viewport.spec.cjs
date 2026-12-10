@@ -1,7 +1,15 @@
 // @ts-check
+const fs = require('node:fs');
+const path = require('node:path');
 const { test, expect } = require('@playwright/test');
 
-const VISUALIZATIONS = ['dazzle', 'xerox', 'copper', 'ansi', 'rave'];
+// Discover active homepage visualizations from src/worker/ssr.tsx so future vizzes are tested automatically.
+const ssrSource = fs.readFileSync(path.resolve(__dirname, '../../src/worker/ssr.tsx'), 'utf8');
+const vizMatch = ssrSource.match(/var\s+vizOptions\s*=\s*name\s*\?\s*\[name\]\s*:\s*\[([^\]]+)\]/);
+if (!vizMatch) {
+  throw new Error('Could not discover vizOptions list from src/worker/ssr.tsx');
+}
+const VISUALIZATIONS = Array.from(vizMatch[1].matchAll(/'([^']+)'/g), (m) => m[1]);
 
 const VIEWPORTS = [
   { name: 'tall-desktop', width: 1000, height: 1400 },
@@ -119,6 +127,49 @@ test.describe('Visualization viewport framing', () => {
               }
             }
 
+            // Measure edge-band visual activity on the normal render so no viz leaves
+            // dead/unfilled bands at the top, bottom, left, or right of any viewport shape.
+            const bandActiveRatio = (x0, y0, x1, y1) => {
+              const bw = Math.max(1, x1 - x0);
+              const bh = Math.max(1, y1 - y0);
+              const total = bw * bh;
+              let sumR = 0,
+                sumG = 0,
+                sumB = 0;
+              for (let y = y0; y < y1; y++) {
+                for (let x = x0; x < x1; x++) {
+                  const i = (y * a.width + x) * 4;
+                  sumR += a.data[i];
+                  sumG += a.data[i + 1];
+                  sumB += a.data[i + 2];
+                }
+              }
+              const meanR = sumR / total;
+              const meanG = sumG / total;
+              const meanB = sumB / total;
+              let active = 0;
+              for (let y = y0; y < y1; y++) {
+                for (let x = x0; x < x1; x++) {
+                  const i = (y * a.width + x) * 4;
+                  const diff =
+                    Math.abs(a.data[i] - meanR) +
+                    Math.abs(a.data[i + 1] - meanG) +
+                    Math.abs(a.data[i + 2] - meanB);
+                  if (diff > 24) active++;
+                }
+              }
+              return active / total;
+            };
+
+            const stripH = Math.max(1, Math.floor(h * 0.15));
+            const stripW = Math.max(1, Math.floor(w * 0.15));
+            const edgeActivity = {
+              top: bandActiveRatio(0, 0, w, stripH),
+              bottom: bandActiveRatio(0, h - stripH, w, h),
+              left: bandActiveRatio(0, 0, stripW, h),
+              right: bandActiveRatio(w - stripW, 0, w, h),
+            };
+
             out.push({
               viewport: vp.name,
               width: w,
@@ -128,6 +179,7 @@ test.describe('Visualization viewport framing', () => {
               minY,
               maxY,
               count,
+              edgeActivity,
             });
           }
           return out;
@@ -163,6 +215,14 @@ test.describe('Visualization viewport framing', () => {
           Math.abs(centerX - r.width / 2) / r.width,
           `${label}: horizontal centering`
         ).toBeLessThanOrEqual(0.15);
+
+        // Must fill the entire canvas edge-to-edge (no dead/flat unfilled bands)
+        for (const [edge, ratio] of Object.entries(r.edgeActivity)) {
+          expect(
+            ratio,
+            `${label}: ${edge} 15% edge band appears blank/unfilled (active pixel ratio=${ratio.toFixed(4)})`
+          ).toBeGreaterThanOrEqual(0.02);
+        }
       }
     });
   }
