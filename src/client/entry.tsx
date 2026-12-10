@@ -405,6 +405,25 @@ async function hydrateApp() {
         post: { ...initialData.post, html: bodyEl.innerHTML },
       };
     }
+  } else if (
+    initialData.kind === 'four-line' &&
+    !initialData.partial &&
+    initialData.archive.lines.length === 0
+  ) {
+    const items = rootEl.querySelectorAll<HTMLLIElement>('li.four-line-result');
+    const reconstructed = Array.from(items, (item) => {
+      const bodyEl = item.querySelector('.four-line-body');
+      return {
+        id: item.id,
+        issue_date: item.dataset.issueDate ?? '',
+        line_html: bodyEl?.innerHTML ?? '',
+        line_text: bodyEl?.textContent?.trim() ?? '',
+      };
+    });
+    initialData = {
+      ...initialData,
+      archive: { ...initialData.archive, lines: reconstructed },
+    };
   }
   const initialPath = normalizePathname(window.location.pathname);
   prefetchCache.set(initialPath, Promise.resolve(initialData));

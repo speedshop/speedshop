@@ -145,7 +145,6 @@ export function buildDataFromSnapshot(rawSnapshot, options = {}) {
     return {
       id,
       issue_date: item.issue_date,
-      line_markdown: md,
       line_html: html,
       line_text: text,
     };

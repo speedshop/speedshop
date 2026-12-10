@@ -1,4 +1,4 @@
-import { HttpApp, HttpRouter, HttpServerResponse } from '@effect/platform';
+import { HttpApp, HttpRouter, HttpServerRequest, HttpServerResponse } from '@effect/platform';
 import { Effect, ManagedRuntime } from 'effect';
 import { ContentService, ContentServiceLive } from './services/content';
 import { BUILD_ID, renderDevToolHtml, renderDocumentHtml } from './ssr';
@@ -29,7 +29,7 @@ function renderJsonResponse(data: RoutePayload, startedAt: number) {
 
 const ssrRoute = (
   canonicalPath: string,
-  loader: Effect.Effect<RoutePayload, never, ContentService>
+  loader: Effect.Effect<RoutePayload, never, ContentService | HttpServerRequest.HttpServerRequest>
 ) =>
   Effect.gen(function* () {
     const t0 = performance.now();
@@ -37,7 +37,9 @@ const ssrRoute = (
     return renderSsrResponse(canonicalPath, data, t0);
   });
 
-const jsonRoute = (loader: Effect.Effect<RoutePayload, never, ContentService>) =>
+const jsonRoute = (
+  loader: Effect.Effect<RoutePayload, never, ContentService | HttpServerRequest.HttpServerRequest>
+) =>
   Effect.gen(function* () {
     const t0 = performance.now();
     const data = yield* loader;
@@ -49,7 +51,12 @@ const retainerLoader = Effect.flatMap(ContentService, (c) => c.getRetainerData);
 const blogLoader = Effect.flatMap(ContentService, (c) => c.getBlogIndexData);
 const slackLoader = Effect.flatMap(ContentService, (c) => c.getSlackData);
 const statusLoader = Effect.flatMap(ContentService, (c) => c.getStatusData);
-const fourLineLoader = Effect.flatMap(ContentService, (c) => c.getFourLineData);
+const fourLineLoader = Effect.gen(function* () {
+  const req = yield* HttpServerRequest.HttpServerRequest;
+  const content = yield* ContentService;
+  const query = new URL(req.url, 'https://www.speedshop.co').searchParams.get('q') ?? '';
+  return yield* content.getFourLineData(query);
+});
 const threadpilotLoader = Effect.flatMap(ContentService, (c) => c.getThreadpilotData);
 const rpwSuccessLoader = Effect.flatMap(ContentService, (c) => c.getRpwSuccessData);
 

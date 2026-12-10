@@ -55,6 +55,8 @@ export interface FourLineRouteData {
   readonly title: string;
   readonly description: string;
   readonly archive: FourLineArchive;
+  readonly initialQuery: string;
+  readonly partial?: boolean;
 }
 
 export interface ThreadpilotRouteData {

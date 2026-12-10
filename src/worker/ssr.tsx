@@ -148,7 +148,9 @@ export function renderDocumentHtml(
   const dehydratedData =
     data.kind === 'post'
       ? { ...data, post: { ...data.post, html: '' } }
-      : data;
+      : data.kind === 'four-line' && !data.partial
+        ? { ...data, archive: { ...data.archive, lines: [] } }
+        : data;
 
   const postCssTag = data.kind === 'post' ? `<style id="post-css">${POST_CSS}</style>` : '';
 

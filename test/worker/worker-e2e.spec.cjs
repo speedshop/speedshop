@@ -233,4 +233,63 @@ test.describe('Workers + Effect + Preact E2E', () => {
     const coreRes = await request.get('/assets/js/viz/core.js');
     expect(coreRes.status()).toBe(404);
   });
+
+  test('Four Line Fridays deduplicates cold SSR payload, syncs ?q= URL, highlights multi-term matches, and hydrates from filtered SSR', async ({
+    request,
+    page,
+  }) => {
+    // 1. Cold unfiltered SSR omits archive.lines from __ROUTE_DATA__ and /_data omits unused line_markdown
+    const ssrRes = await request.get('/four-line-fridays.html');
+    expect(ssrRes.status()).toBe(200);
+    const ssrHtml = await ssrRes.text();
+    const routeDataMatch = ssrHtml.match(
+      /<script id="__ROUTE_DATA__" type="application\/json">([\s\S]*?)<\/script>/
+    );
+    expect(routeDataMatch).not.toBeNull();
+    const dehydrated = JSON.parse(routeDataMatch[1]);
+    expect(dehydrated.kind).toBe('four-line');
+    expect(dehydrated.archive.lines).toEqual([]);
+
+    const dataRes = await request.get('/_data/four-line-fridays');
+    expect(dataRes.status()).toBe(200);
+    const dataJson = await dataRes.json();
+    expect(dataJson.archive.lines.length).toBeGreaterThan(0);
+    expect('line_markdown' in dataJson.archive.lines[0]).toBe(false);
+
+    // 2. Client search hydrates from DOM, matches multi-term queries out of order, highlights, and syncs ?q=
+    const errors = [];
+    page.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text());
+    });
+    page.on('pageerror', (e) => errors.push(String(e)));
+
+    await page.goto('/four-line-fridays.html', { waitUntil: 'networkidle' });
+    const totalCount = await page.locator('.four-line-result').count();
+    expect(totalCount).toBeGreaterThan(1);
+
+    // Pick two distinct words from the last entry in reverse order so the test works with any archive
+    const sampleText = await page.locator('.four-line-result .four-line-body').last().innerText();
+    const sampleWords = [...new Set(sampleText.toLowerCase().match(/[a-z]{4,}/g) || [])];
+    expect(sampleWords.length).toBeGreaterThanOrEqual(2);
+    const multiTermQuery = `${sampleWords.at(-1)} ${sampleWords[0]}`;
+
+    await page.locator('#four-line-search').fill(multiTermQuery);
+    await expect(page).toHaveURL(
+      new RegExp(`/four-line-fridays\\.html\\?q=${sampleWords.at(-1)}\\+${sampleWords[0]}$`)
+    );
+    const matchedCount = await page.locator('.four-line-result').count();
+    expect(matchedCount).toBeGreaterThan(0);
+    expect(matchedCount).toBeLessThanOrEqual(totalCount);
+    expect(await page.locator('.four-line-highlight').count()).toBeGreaterThanOrEqual(2);
+
+    // 3. Reloading filtered ?q= URL renders filtered SSR and background-fetches full archive so clearing restores all rows
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect(page.locator('#four-line-search')).toHaveValue(multiTermQuery);
+    await expect(page.locator('.four-line-result')).toHaveCount(matchedCount);
+
+    await page.locator('.four-line-clear').click();
+    await expect(page).toHaveURL(/\/four-line-fridays\.html$/);
+    await expect(page.locator('.four-line-result')).toHaveCount(totalCount);
+    expect(errors).toEqual([]);
+  });
 });

@@ -10,6 +10,7 @@ export const RUNTIME_CSS_SAFELIST = {
     // Dynamic state classes applied via template literals in Preact components
     'stat-bad',
     'work-categories-expanded',
+    'four-line-highlight',
     'green',
     'red',
     'holiday',
