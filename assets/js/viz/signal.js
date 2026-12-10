@@ -31,9 +31,10 @@ float r=floor(yy);
 float u=p.x/640.+(mod(r,2.)*2.-1.)*T*-.04+hs(vec2(r,7.));
 return step(.5,texture2D(X,vec2(u,1.-fract(yy))).r);}
 float field(vec2 p){
-vec2 uv=(2.*p-R)/R.y;
+float m=min(R.x,R.y);
+vec2 uv=(2.*p-R)/m;
 float d=sw(uv*1.08);
-float dp=d*R.y/2.16;
+float dp=d*m/2.16;
 if(dp<0.){
 if(dp>-3.)return 1.;
 return 1.-tx(vec2(p.x,p.y-R.y*.03*sin(uv.x*2.1-T*1.3)));}

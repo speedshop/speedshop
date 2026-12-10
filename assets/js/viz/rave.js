@@ -7,10 +7,10 @@ float sw(vec2 q){
   return (texture2D(W,clamp(q*vec2(.3846,-.3846)+.5,0.,1.)).r-.5)*1.625+length(max(b,0.));
 }
 void main(){
-  vec2 uv=(2.*gl_FragCoord.xy-R)/R.y;
+  vec2 uv=(2.*gl_FragCoord.xy-R)/min(R.x,R.y);
   // Two focal nodes aligned roughly with the S-logo's two circular dots
-  vec2 n1=vec2(-.58,-.42);
-  vec2 n2=vec2(.58,.42);
+  vec2 n1=vec2(-.37,-.27);
+  vec2 n2=vec2(.37,.27);
   float a1=atan(uv.y-n1.y,uv.x-n1.x);
   float a2=atan(uv.y-n2.y,uv.x-n2.x);
   float r1=length(uv-n1);
@@ -22,10 +22,10 @@ void main(){
   float bgPat=abs(rays-rings);
 
   // Diagonal flyer slice warp
-  vec2 suv=uv+vec2(.025*sin(uv.y*14.+T*2.4),0.)*step(.5,fract(uv.y*4.-T*.3));
-  float d=sw(suv*1.06);
+  vec2 suv=uv+vec2(.02*sin(uv.y*14.+T*2.4),0.)*step(.5,fract(uv.y*4.-T*.3));
+  float d=sw(suv*1.55);
   float inside=smoothstep(.008,-.008,d);
-  float outline=smoothstep(.045,.038,abs(d))-inside;
+  float outline=smoothstep(.05,.042,abs(d))-inside;
 
   // Acid palette: pitch black, acid lime, electric magenta, ultraviolet
   vec3 black=vec3(.04,.02,.06);

@@ -6,7 +6,7 @@ float h=hs(floor(p)+seed);
 float a=h*6.2832;
 return step(.5,fract(dot(p,vec2(cos(a),sin(a)))*(2.+5.*fract(h*7.3))));}
 void main(){
-vec2 uv=(2.*gl_FragCoord.xy-R)/R.y;
+vec2 uv=(2.*gl_FragCoord.xy-R)/min(R.x,R.y);
 vec3 ro=vec3(0.,0.,3.4);
 vec3 rd=normalize(vec3(uv,-1.8));
 float b=dot(ro,rd);

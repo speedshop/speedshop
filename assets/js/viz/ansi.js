@@ -31,7 +31,7 @@ void main(){
   vec2 cell=floor(gl_FragCoord.xy/cellSz);
   vec2 sub=fract(gl_FragCoord.xy/cellSz);
   vec2 center=(cell+.5)*cellSz;
-  vec2 uv=(2.*center-R)/R.y;
+  vec2 uv=(2.*center-R)/min(R.x,R.y);
 
   vec3 ro=vec3(0.,0.,2.85);
   vec3 rd=normalize(vec3(uv,-1.8));
