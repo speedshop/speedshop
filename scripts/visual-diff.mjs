@@ -62,12 +62,18 @@ async function waitForServer(url, timeoutMs = 60_000) {
 
 function startWrangler(cwd, port) {
   const wranglerBin = path.join(cwd, 'node_modules/.bin/wrangler');
-  const child = spawn(wranglerBin, ['dev', '--port', String(port)], {
+  const child = spawn(wranglerBin, ['dev', '--port', String(port), '--inspector-port', '0'], {
     cwd,
     stdio: 'pipe',
     env: { ...process.env, CI: 'true' },
   });
-  return child;
+  let output = '';
+  const append = (chunk) => {
+    output = (output + String(chunk)).slice(-4000);
+  };
+  child.stdout?.on('data', append);
+  child.stderr?.on('data', append);
+  return { child, getOutput: () => output };
 }
 
 async function stopProcess(child) {
@@ -238,31 +244,31 @@ async function main() {
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
 
-  const basePort = 4185;
-  const headPort = 4186;
-  const baseProc = startWrangler(baseDir, basePort);
-  const headProc = startWrangler(headDir, headPort);
-
+  const port = 4185;
   let browser;
+  let activeChild = null;
   try {
-    await Promise.all([
-      waitForServer(`http://127.0.0.1:${basePort}/card?format=help`),
-      waitForServer(`http://127.0.0.1:${headPort}/card?format=help`),
-    ]);
-
     browser = await chromium.launch();
-    const baseShots = await captureAll(
-      browser,
-      `http://127.0.0.1:${basePort}`,
-      routes,
-      path.join(outDir, 'base')
-    );
-    const headShots = await captureAll(
-      browser,
-      `http://127.0.0.1:${headPort}`,
-      routes,
-      path.join(outDir, 'head')
-    );
+
+    async function captureTarget(dir, targetOutDir) {
+      const { child, getOutput } = startWrangler(dir, port);
+      activeChild = child;
+      try {
+        await waitForServer(`http://127.0.0.1:${port}/card?format=help`);
+      } catch (error) {
+        throw new Error(
+          `${error instanceof Error ? error.message : String(error)}\n${getOutput()}`,
+          { cause: error }
+        );
+      }
+      const shots = await captureAll(browser, `http://127.0.0.1:${port}`, routes, targetOutDir);
+      await stopProcess(child);
+      activeChild = null;
+      return shots;
+    }
+
+    const baseShots = await captureTarget(baseDir, path.join(outDir, 'base'));
+    const headShots = await captureTarget(headDir, path.join(outDir, 'head'));
 
     const diffPage = await browser.newPage();
     const diffs = [];
@@ -327,7 +333,7 @@ async function main() {
     if (browser) {
       await browser.close();
     }
-    await Promise.all([stopProcess(baseProc), stopProcess(headProc)]);
+    await stopProcess(activeChild);
   }
 }
 
