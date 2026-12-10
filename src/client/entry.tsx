@@ -2,7 +2,7 @@ import { hydrate, type FunctionComponent } from 'preact';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { AppShell } from '../shared/AppShell';
 import { RouterContext } from '../shared/LinkContext';
-import { normalizePathname, toDataEndpoint, type RoutePayload } from '../shared/routes';
+import { kindFromPath, normalizePathname, toDataEndpoint, type RoutePayload } from '../shared/routes';
 // Bundled directly into entry.tsx so cold load has 0 extra RTT for viz/core.js
 // @ts-expect-error plain JS module copied from assets/js/viz/core.js
 import { boot as vizBoot } from './viz-core.js';
@@ -22,20 +22,6 @@ const chunkLoaders: Record<RoutePayload['kind'], () => Promise<{ default: PageCo
 };
 
 const loadedPages = new Map<RoutePayload['kind'], PageComponent>();
-
-function kindFromPath(pathname: string): RoutePayload['kind'] | null {
-  const normalized = normalizePathname(pathname);
-  if (normalized === '/') return 'home';
-  if (normalized === '/retainer.html') return 'retainer';
-  if (normalized === '/slack.html') return 'slack';
-  if (normalized === '/status.html') return 'status';
-  if (normalized === '/four-line-fridays.html') return 'four-line';
-  if (normalized === '/threadpilot.html') return 'threadpilot';
-  if (normalized === '/rpw_checkout_success.html') return 'rpw-success';
-  if (normalized === '/blog/') return 'blog';
-  if (normalized.startsWith('/blog/') && normalized.endsWith('/')) return 'post';
-  return null;
-}
 
 function loadPageChunk(kind: RoutePayload['kind']): Promise<PageComponent> {
   const existing = loadedPages.get(kind);

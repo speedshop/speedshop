@@ -3,6 +3,7 @@
 // feeds (feed.xml, sitemap.xml, llms.txt), business card assets, and all blog posts.
 
 import { createHash } from 'node:crypto';
+import { Schema } from 'effect';
 import * as esbuild from 'esbuild';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -144,7 +145,47 @@ function renderHolidaysIcs(holidays) {
   return `${lines.join('\r\n')}\r\n`;
 }
 
-function buildDataFromSnapshot(snapshot) {
+const SnapshotSchema = Schema.Struct({
+  generated_at: Schema.optional(Schema.String),
+  availability: Schema.optional(Schema.Unknown),
+  clients: Schema.optional(Schema.Array(Schema.Unknown)),
+  retainer_clients: Schema.optional(Schema.Number),
+  work_last_12_months: Schema.optional(Schema.Array(Schema.Unknown)),
+  sla: Schema.optional(Schema.Struct({
+    start_date: Schema.String,
+    end_date: Schema.String,
+    days: Schema.Record({ key: Schema.String, value: Schema.String }),
+    performance: Schema.optional(Schema.Struct({
+      last_30_days: Schema.Number,
+      last_90_days: Schema.Number,
+      last_6_months: Schema.optional(Schema.Number),
+    })),
+  })),
+  holidays: Schema.optional(Schema.Array(Schema.Struct({
+    date: Schema.String,
+    name: Schema.String,
+  }))),
+  archive: Schema.optional(Schema.Array(Schema.Struct({
+    issue_date: Schema.String,
+    markdown: Schema.String,
+  }))),
+  reply_histogram: Schema.optional(Schema.Unknown),
+});
+
+const PostFrontMatterSchema = Schema.Struct({
+  title: Schema.String.pipe(Schema.minLength(1)),
+  date: Schema.optional(Schema.String),
+  summary: Schema.optional(Schema.String),
+  readtime: Schema.optional(Schema.String),
+  wordcount: Schema.optional(Schema.String),
+  image: Schema.optional(Schema.String),
+});
+
+const decodeSnapshot = Schema.decodeUnknownSync(SnapshotSchema);
+const decodeFrontMatter = Schema.decodeUnknownSync(PostFrontMatterSchema);
+
+function buildDataFromSnapshot(rawSnapshot) {
+  const snapshot = decodeSnapshot(rawSnapshot);
   const rawAvail = Array.isArray(snapshot.availability)
     ? snapshot.availability
     : snapshot.availability?.months || [];
@@ -402,7 +443,14 @@ for (const file of postFiles) {
   if (!match) continue;
   const [, fileDate, slug] = match;
   const rawPost = fs.readFileSync(path.join(postsDir, file), 'utf8');
-  const { meta, body } = parseFrontMatter(rawPost);
+  const { meta: rawMeta, body } = parseFrontMatter(rawPost);
+  const meta = decodeFrontMatter(rawMeta);
+  if (meta.image && meta.image.startsWith('/assets/')) {
+    const imgFile = path.join(repoRoot, meta.image.slice(1));
+    if (!fs.existsSync(imgFile)) {
+      throw new Error(`Post ${file} references missing image: ${meta.image}`);
+    }
+  }
 
   let processed = body.replace(
     /\{%\s*marginnote_lazy\s+([\s\S]*?)\s*%\}/g,

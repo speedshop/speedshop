@@ -80,34 +80,92 @@ export type RoutePayload =
   | ThreadpilotRouteData
   | RpwSuccessRouteData;
 
+export type RouteKind = RoutePayload['kind'];
+
+export interface StaticRouteDef {
+  readonly kind: Exclude<RouteKind, 'post'>;
+  readonly canonicalPath: string;
+  readonly aliases: ReadonlyArray<string>;
+  readonly dataEndpoint: string;
+}
+
+export const STATIC_ROUTES: ReadonlyArray<StaticRouteDef> = [
+  { kind: 'home', canonicalPath: '/', aliases: ['/'], dataEndpoint: '/_data/home' },
+  {
+    kind: 'retainer',
+    canonicalPath: '/retainer.html',
+    aliases: ['/retainer', '/retainer/', '/retainer.html'],
+    dataEndpoint: '/_data/retainer',
+  },
+  {
+    kind: 'slack',
+    canonicalPath: '/slack.html',
+    aliases: ['/slack', '/slack/', '/slack.html'],
+    dataEndpoint: '/_data/slack',
+  },
+  {
+    kind: 'status',
+    canonicalPath: '/status.html',
+    aliases: ['/status', '/status/', '/status.html'],
+    dataEndpoint: '/_data/status',
+  },
+  {
+    kind: 'four-line',
+    canonicalPath: '/four-line-fridays.html',
+    aliases: ['/four-line-fridays', '/four-line-fridays/', '/four-line-fridays.html'],
+    dataEndpoint: '/_data/four-line-fridays',
+  },
+  {
+    kind: 'threadpilot',
+    canonicalPath: '/threadpilot.html',
+    aliases: ['/threadpilot', '/threadpilot/', '/threadpilot.html'],
+    dataEndpoint: '/_data/threadpilot',
+  },
+  {
+    kind: 'rpw-success',
+    canonicalPath: '/rpw_checkout_success.html',
+    aliases: ['/rpw_checkout_success', '/rpw_checkout_success/', '/rpw_checkout_success.html'],
+    dataEndpoint: '/_data/rpw-checkout-success',
+  },
+  {
+    kind: 'blog',
+    canonicalPath: '/blog/',
+    aliases: ['/blog', '/blog/'],
+    dataEndpoint: '/_data/blog',
+  },
+];
+
+const ROUTE_BY_ALIAS = new Map<string, StaticRouteDef>();
+for (const def of STATIC_ROUTES) {
+  for (const alias of def.aliases) {
+    ROUTE_BY_ALIAS.set(alias, def);
+  }
+}
+
 export function normalizePathname(pathname: string): string {
-  if (pathname === '/retainer' || pathname === '/retainer/') return '/retainer.html';
-  if (pathname === '/slack' || pathname === '/slack/') return '/slack.html';
-  if (pathname === '/status' || pathname === '/status/') return '/status.html';
-  if (pathname === '/four-line-fridays' || pathname === '/four-line-fridays/') {
-    return '/four-line-fridays.html';
-  }
-  if (pathname === '/threadpilot' || pathname === '/threadpilot/') return '/threadpilot.html';
-  if (pathname === '/rpw_checkout_success' || pathname === '/rpw_checkout_success/') {
-    return '/rpw_checkout_success.html';
-  }
-  if (pathname === '/blog') return '/blog/';
+  const staticMatch = ROUTE_BY_ALIAS.get(pathname);
+  if (staticMatch) return staticMatch.canonicalPath;
   if (pathname.startsWith('/blog/') && pathname !== '/blog/' && !pathname.endsWith('/')) {
     return `${pathname}/`;
   }
   return pathname;
 }
 
+export function kindFromPath(pathname: string): RouteKind | null {
+  const normalized = normalizePathname(pathname);
+  const staticMatch = ROUTE_BY_ALIAS.get(normalized);
+  if (staticMatch) return staticMatch.kind;
+  if (normalized.startsWith('/blog/') && normalized.endsWith('/')) {
+    const slug = normalized.slice('/blog/'.length, -1);
+    if (slug && !slug.includes('/')) return 'post';
+  }
+  return null;
+}
+
 export function toDataEndpoint(pathname: string): string | null {
   const normalized = normalizePathname(pathname);
-  if (normalized === '/') return '/_data/home';
-  if (normalized === '/retainer.html') return '/_data/retainer';
-  if (normalized === '/slack.html') return '/_data/slack';
-  if (normalized === '/status.html') return '/_data/status';
-  if (normalized === '/four-line-fridays.html') return '/_data/four-line-fridays';
-  if (normalized === '/threadpilot.html') return '/_data/threadpilot';
-  if (normalized === '/rpw_checkout_success.html') return '/_data/rpw-checkout-success';
-  if (normalized === '/blog/') return '/_data/blog';
+  const staticMatch = ROUTE_BY_ALIAS.get(normalized);
+  if (staticMatch) return staticMatch.dataEndpoint;
   if (normalized.startsWith('/blog/') && normalized.endsWith('/')) {
     const slug = normalized.slice('/blog/'.length, -1);
     if (slug && !slug.includes('/')) {
