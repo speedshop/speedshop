@@ -2,6 +2,7 @@ name: Build
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
 
 permissions:
   contents: read
@@ -52,3 +53,53 @@ jobs:
         env:
           CI: true
         run: aube run test
+
+  visual-diff:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .base-checkout
+          persist-credentials: false
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          minimum_release_age: 3d
+      - name: Detect posts-only PR
+        id: changes
+        run: |
+          git fetch --no-tags --depth=1 origin "${{ github.event.pull_request.base.sha }}"
+          FILES=$(git diff --name-only "${{ github.event.pull_request.base.sha }}" HEAD)
+          if [ -n "$FILES" ] && ! echo "$FILES" | grep -vq '^_posts/'; then
+            echo "exclude_blog_index=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "exclude_blog_index=0" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install dependencies (PR and base)
+        run: |
+          aube ci
+          (cd .base-checkout && aube ci)
+      - name: Build PR and base client bundles
+        env:
+          GENERATED_DATA_FIXTURES_PATH: test/fixtures/generated_data
+        run: |
+          aube run build
+          (cd .base-checkout && aube run build)
+      - name: Install Playwright Chromium
+        run: ./node_modules/.bin/playwright install --with-deps chromium
+      - name: Run fail-closed visual diff check
+        env:
+          ALLOW_VISUAL_CHANGE: ${{ contains(github.event.pull_request.labels.*.name, 'visual-change') && '1' || '0' }}
+          EXCLUDE_BLOG_INDEX: ${{ steps.changes.outputs.exclude_blog_index }}
+        run: node scripts/visual-diff.mjs --base-dir .base-checkout --head-dir . --out-dir tmp/visual-diff
+      - name: Upload visual diff artifacts
+        if: ${{ always() && hashFiles('tmp/visual-diff/diffs/*.png') != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: visual-diff
+          path: tmp/visual-diff/
+          retention-days: 7
