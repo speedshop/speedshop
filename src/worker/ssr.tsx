@@ -1,6 +1,5 @@
 import { renderToString } from 'preact-render-to-string';
-import { APP_CSS } from '../generated/app-css';
-import { POST_CSS } from '../generated/post-css';
+import { DEV_CSS, ROUTE_CSS } from '../generated/route-css';
 import {
   TYPE_SPECIMEN_HTML,
   VERTICAL_DEBUG_HTML,
@@ -65,7 +64,7 @@ function renderRouteElement(data: RoutePayload) {
 export function renderDevToolHtml(tool: 'type_specimen' | 'vertical_debug'): string {
   const title = tool === 'type_specimen' ? 'Type Specimen | Speedshop' : 'Vertical Rhythm Debug | Speedshop';
   const bodyHtml = tool === 'type_specimen' ? TYPE_SPECIMEN_HTML : VERTICAL_DEBUG_HTML;
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title><style id="inline-css">${APP_CSS}</style><style id="post-css">${POST_CSS}</style></head><body><main aria-label="Content">${bodyHtml}</main>${VERTICAL_DEBUG_OVERLAY_HTML}</body></html>`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title><style id="inline-css">${DEV_CSS}</style></head><body><main aria-label="Content">${bodyHtml}</main>${VERTICAL_DEBUG_OVERLAY_HTML}</body></html>`;
 }
 
 function getRouteScriptAsset(kind: RoutePayload['kind']): string | undefined {
@@ -82,7 +81,6 @@ export function renderDocumentHtml(
 ): string {
   const appHtml = renderToString(<AppShell>{renderRouteElement(data)}</AppShell>);
   const seoTags = buildSeoHeadTags(pathname, data);
-  const postCssTag = data.kind === 'post' ? `<style id="post-css">${POST_CSS}</style>` : '';
   const scriptAsset = getRouteScriptAsset(data.kind);
 
   const preloadTags = [
@@ -102,5 +100,5 @@ export function renderDocumentHtml(
   const scriptTag = scriptAsset ? `<script type="module" src="/${scriptAsset}"></script>` : '';
   const debugHtml = options?.includeVerticalDebug ? VERTICAL_DEBUG_OVERLAY_HTML : '';
 
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${seoTags}<style id="inline-css">${APP_CSS}</style>${postCssTag}${preloadTags}${vizHeadScript}${SPECULATION_RULES}</head><body>${appHtml}${scriptTag}${debugHtml}</body></html>`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${seoTags}<style id="inline-css">${ROUTE_CSS[data.kind]}</style>${preloadTags}${vizHeadScript}${SPECULATION_RULES}</head><body>${appHtml}${scriptTag}${debugHtml}</body></html>`;
 }

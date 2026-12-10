@@ -265,44 +265,12 @@ export function buildSeoHeadTags(pathname: string, data: RoutePayload): string {
   );
 
   const postOgTags = isPost
-    ? `
-  <meta property="article:author" content="${AUTHOR_URL}">
-  <meta property="article:published_time" content="${escapeHtml(data.post.date)}">
-  <meta property="article:section" content="Ruby on Rails Performance">`
+    ? `<meta property="article:author" content="${AUTHOR_URL}"><meta property="article:published_time" content="${escapeHtml(data.post.date)}"><meta property="article:section" content="Ruby on Rails Performance">`
     : '';
 
-  return `<title>${escapeHtml(titleTag)}</title>
-  <meta name="description" content="${escapeHtml(description)}">
-  <meta name="author" content="${AUTHOR_NAME}">
-  <link rel="canonical" href="${canonicalUrl}">
-  <link rel="alternate" type="application/rss+xml" title="Speedshop - Ruby on Rails performance consulting" href="${SITE_URL}/feed.xml">
-  <link rel="icon" type="image/svg+xml" href="/assets/icons/speedshop_s.svg" sizes="any">
-  <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-icon-180x180.png">
-  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/android-icon-192x192.png">
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:site" content="${TWITTER_HANDLE}">
-  <meta name="twitter:creator" content="${TWITTER_HANDLE}">
-  <meta name="twitter:title" content="${escapeHtml(rawTitle)}">
-  <meta name="twitter:description" content="${escapeHtml(socialDesc)}">
-  <meta name="twitter:image" content="${imageUrl}">
-  <meta name="twitter:image:alt" content="${escapeHtml(rawTitle)}">
-  <meta property="og:site_name" content="${SITE_NAME}">
-  <meta property="og:locale" content="en_US">
-  <meta property="og:type" content="${isPost ? 'article' : 'website'}">
-  <meta property="og:url" content="${canonicalUrl}">
-  <meta property="og:title" content="${escapeHtml(rawTitle)}">
-  <meta property="og:description" content="${escapeHtml(socialDesc)}">
-  <meta property="og:image" content="${imageUrl}">
-  <meta property="og:image:secure_url" content="${imageUrl}">${
+  return `<title>${escapeHtml(titleTag)}</title><meta name="description" content="${escapeHtml(description)}"><meta name="author" content="${AUTHOR_NAME}"><link rel="canonical" href="${canonicalUrl}"><link rel="alternate" type="application/rss+xml" title="Speedshop - Ruby on Rails performance consulting" href="${SITE_URL}/feed.xml"><link rel="icon" type="image/svg+xml" href="/assets/icons/speedshop_s.svg" sizes="any"><link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-icon-180x180.png"><link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/android-icon-192x192.png"><meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="${TWITTER_HANDLE}"><meta name="twitter:creator" content="${TWITTER_HANDLE}"><meta name="twitter:title" content="${escapeHtml(rawTitle)}"><meta name="twitter:description" content="${escapeHtml(socialDesc)}"><meta name="twitter:image" content="${imageUrl}"><meta name="twitter:image:alt" content="${escapeHtml(rawTitle)}"><meta property="og:site_name" content="${SITE_NAME}"><meta property="og:locale" content="en_US"><meta property="og:type" content="${isPost ? 'article' : 'website'}"><meta property="og:url" content="${canonicalUrl}"><meta property="og:title" content="${escapeHtml(rawTitle)}"><meta property="og:description" content="${escapeHtml(socialDesc)}"><meta property="og:image" content="${imageUrl}"><meta property="og:image:secure_url" content="${imageUrl}">${
     imgMeta
-      ? `
-  <meta property="og:image:type" content="${imgMeta.type}">
-  <meta property="og:image:width" content="${imgMeta.width}">
-  <meta property="og:image:height" content="${imgMeta.height}">`
+      ? `<meta property="og:image:type" content="${imgMeta.type}"><meta property="og:image:width" content="${imgMeta.width}"><meta property="og:image:height" content="${imgMeta.height}">`
       : ''
-  }
-  <meta property="og:image:alt" content="${escapeHtml(rawTitle)}">${postOgTags}
-  <script type="application/ld+json">${jsonLd}</script>`;
+  }<meta property="og:image:alt" content="${escapeHtml(rawTitle)}">${postOgTags}<script type="application/ld+json">${jsonLd}</script>`;
 }

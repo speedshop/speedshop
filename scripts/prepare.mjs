@@ -7,7 +7,7 @@ import esbuild from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
 import { marked } from 'marked';
-import { collectFilesByExt, purgeCssBundle } from './purge-css.mjs';
+import { purgeCssBundle } from './purge-css.mjs';
 import { buildDataFromSnapshot } from './snapshot-schema.mjs';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
@@ -464,7 +464,6 @@ export const POSTS: ReadonlyArray<BlogPost> = ${JSON.stringify(posts)};
 `
 );
 
-// 4a. Bundle, purge globally unused selectors (in non-dev builds), and minify CSS
 const cssTarget = ['chrome100', 'firefox100', 'safari15'];
 const appCssSource = fs.readFileSync(path.join(repoRoot, 'assets/css/app.css'), 'utf8');
 const postOnlyImports = new Set(['partials/post_specific.css', 'partials/syntax_highlighting.css']);
@@ -472,9 +471,8 @@ const baseCssSource = appCssSource
   .split(/\r?\n/)
   .filter((line) => !Array.from(postOnlyImports).some((p) => line.includes(p)))
   .join('\n');
-const postCssSource = `@import "partials/post_specific.css";\n@import "partials/syntax_highlighting.css";\n`;
 
-const [rawBaseCssResult, rawPostCssResult] = await Promise.all([
+const [rawBaseCssResult, rawFullCssResult] = await Promise.all([
   esbuild.build({
     stdin: {
       contents: baseCssSource,
@@ -488,7 +486,7 @@ const [rawBaseCssResult, rawPostCssResult] = await Promise.all([
   }),
   esbuild.build({
     stdin: {
-      contents: postCssSource,
+      contents: appCssSource,
       resolveDir: path.join(repoRoot, 'assets/css'),
       loader: 'css',
     },
@@ -499,75 +497,162 @@ const [rawBaseCssResult, rawPostCssResult] = await Promise.all([
   }),
 ]);
 
-let baseCssToMinify = rawBaseCssResult.outputFiles[0].text;
-let postCssToMinify = rawPostCssResult.outputFiles[0].text;
+const rawBaseCss = rawBaseCssResult.outputFiles[0].text;
+const rawFullCss = rawFullCssResult.outputFiles[0].text;
 
-if (!includeDrafts) {
-  const sharedFiles = collectFilesByExt(path.join(repoRoot, 'src/shared'), ['.ts', '.tsx']);
-  const vizFiles = collectFilesByExt(path.join(repoRoot, 'assets/js/viz'), ['.js']);
-  const commonShellFiles = [
-    path.join(repoRoot, 'src/client/viz.ts'),
-    path.join(repoRoot, 'src/client/post.ts'),
-    path.join(repoRoot, 'src/client/four-line.ts'),
-    path.join(repoRoot, 'src/worker/ssr.tsx'),
-  ];
-  const allPostHtml = posts.map((p) => p.html);
-  const archiveHtml = (fourLineArchive.lines || []).map((l) => l.line_html);
+const ROUTE_KINDS = [
+  'home',
+  'retainer',
+  'blog',
+  'post',
+  'slack',
+  'status',
+  'four-line',
+  'threadpilot',
+  'rpw-success',
+];
 
-  const [purgedBase, purgedPost] = await Promise.all([
-    purgeCssBundle({
-      css: baseCssToMinify,
-      files: [...sharedFiles, ...commonShellFiles, ...vizFiles],
-      rawHtml: [wordmarkSvg, wordmarkBlogSvg, ...archiveHtml, ...allPostHtml],
-    }),
-    purgeCssBundle({
-      css: postCssToMinify,
-      files: [
-        path.join(repoRoot, 'src/shared/pages/PostPage.tsx'),
-        path.join(repoRoot, 'src/shared/components.tsx'),
-        ...commonShellFiles,
-      ],
-      rawHtml: [wordmarkSvg, ...allPostHtml],
-    }),
-  ]);
+async function renderRouteHtmlByKind() {
+  const rendererSource = `
+import { renderToString } from 'preact-render-to-string';
+import { AppShell } from './src/shared/AppShell';
+import HomePage from './src/shared/pages/HomePage';
+import RetainerPage from './src/shared/pages/RetainerPage';
+import BlogIndexPage from './src/shared/pages/BlogIndexPage';
+import PostPage from './src/shared/pages/PostPage';
+import SlackPage from './src/shared/pages/SlackPage';
+import StatusPage from './src/shared/pages/StatusPage';
+import FourLineFridaysPage from './src/shared/pages/FourLineFridaysPage';
+import ThreadpilotPage from './src/shared/pages/ThreadpilotPage';
+import RpwSuccessPage from './src/shared/pages/RpwSuccessPage';
+import { AVAILABILITY, FOUR_LINE_ARCHIVE, SLA_STATUS, TRACK_RECORD } from './src/generated/site-data';
+import { POSTS, POST_SUMMARIES } from './src/generated/posts';
 
-  baseCssToMinify = purgedBase.css;
-  postCssToMinify = purgedPost.css;
+export function renderAll() {
+  const samplePost = POSTS[0];
+  return {
+    home: renderToString(<AppShell><HomePage data={{ kind: 'home', title: '', description: '', clients: TRACK_RECORD.clients }} /></AppShell>),
+    retainer: renderToString(<AppShell><RetainerPage data={{ kind: 'retainer', title: '', description: '', trackRecord: TRACK_RECORD, availability: AVAILABILITY.months }} /></AppShell>),
+    blog: renderToString(<AppShell><BlogIndexPage data={{ kind: 'blog', title: '', description: '', posts: POST_SUMMARIES }} /></AppShell>),
+    post: [
+      samplePost ? renderToString(<AppShell><PostPage data={{ kind: 'post', title: '', description: '', post: samplePost, morePosts: POST_SUMMARIES.slice(0, 4) }} /></AppShell>) : '',
+      ...POSTS.map((p) => p.html),
+    ].join('\\n'),
+    slack: renderToString(<AppShell><SlackPage data={{ kind: 'slack', title: '', description: '' }} /></AppShell>),
+    status: renderToString(<AppShell><StatusPage data={{ kind: 'status', title: '', description: '', slaStatus: SLA_STATUS, trackRecord: TRACK_RECORD }} /></AppShell>),
+    'four-line': renderToString(<AppShell><FourLineFridaysPage data={{ kind: 'four-line', title: '', description: '', archive: FOUR_LINE_ARCHIVE }} /></AppShell>),
+    threadpilot: renderToString(<AppShell><ThreadpilotPage data={{ kind: 'threadpilot', title: '', description: '' }} /></AppShell>),
+    'rpw-success': renderToString(<AppShell><RpwSuccessPage data={{ kind: 'rpw-success', title: '', description: '' }} /></AppShell>),
+  };
+}
+`;
+  const built = await esbuild.build({
+    stdin: {
+      contents: rendererSource,
+      resolveDir: repoRoot,
+      loader: 'tsx',
+    },
+    bundle: true,
+    format: 'esm',
+    platform: 'node',
+    jsx: 'automatic',
+    jsxImportSource: 'preact',
+    packages: 'external',
+    write: false,
+  });
+  const tmpRenderer = path.join(genDir, '.route-renderer.mjs');
+  fs.writeFileSync(tmpRenderer, built.outputFiles[0].text);
+  try {
+    const mod = await import(`${tmpRenderer}?t=${Date.now()}`);
+    return mod.renderAll();
+  } finally {
+    fs.rmSync(tmpRenderer, { force: true });
+  }
 }
 
-const [minBaseCss, minPostCss] = await Promise.all([
-  esbuild.transform(baseCssToMinify, {
-    loader: 'css',
-    minify: true,
-    sourcemap: true,
-    sourcesContent: true,
-    sourcefile: 'app.css',
-    target: cssTarget,
-  }),
-  esbuild.transform(postCssToMinify, {
-    loader: 'css',
-    minify: true,
-    sourcemap: true,
-    sourcesContent: true,
-    sourcefile: 'post.css',
-    target: cssTarget,
-  }),
-]);
+const ROUTE_SAFELIST = {
+  home: { standard: ['html', 'body'] },
+  retainer: { standard: ['html', 'body', 'work-categories-expanded'], greedy: [/^img$/] },
+  blog: { standard: ['html', 'body'] },
+  post: { standard: ['html', 'body', 'sidenote-toggle', 'is-open'] },
+  slack: { standard: ['html', 'body'], greedy: [/^img$/] },
+  status: {
+    standard: ['html', 'body', 'stat-bad', 'green', 'red', 'holiday', 'weekend', 'future', 'unknown'],
+  },
+  'four-line': { standard: ['html', 'body'] },
+  threadpilot: { standard: ['html', 'body'] },
+  'rpw-success': { standard: ['html', 'body'] },
+};
 
-fs.mkdirSync(publicAssetsDir, { recursive: true });
-fs.writeFileSync(path.join(publicAssetsDir, 'app.css.map'), minBaseCss.map);
-fs.writeFileSync(path.join(publicAssetsDir, 'post.css.map'), minPostCss.map);
+const cssOutDir = path.join(publicAssetsDir, 'css');
+fs.rmSync(cssOutDir, { recursive: true, force: true });
+fs.mkdirSync(cssOutDir, { recursive: true });
 
-const bundledCss = `${minBaseCss.code}/*# sourceMappingURL=/assets/app.css.map */`;
-const bundledPostCss = `${minPostCss.code}/*# sourceMappingURL=/assets/post.css.map */`;
+const routeCss = {};
+if (includeDrafts) {
+  const [minBase, minFull] = await Promise.all([
+    esbuild.transform(rawBaseCss, {
+      loader: 'css',
+      minify: true,
+      sourcemap: true,
+      sourcesContent: true,
+      sourcefile: 'app.css',
+      target: cssTarget,
+    }),
+    esbuild.transform(rawFullCss, {
+      loader: 'css',
+      minify: true,
+      sourcemap: true,
+      sourcesContent: true,
+      sourcefile: 'post.css',
+      target: cssTarget,
+    }),
+  ]);
+  for (const kind of ROUTE_KINDS) {
+    const min = kind === 'post' ? minFull : minBase;
+    fs.writeFileSync(path.join(cssOutDir, `${kind}.css.map`), min.map);
+    routeCss[kind] = `${min.code}/*# sourceMappingURL=/assets/css/${kind}.css.map */`;
+  }
+} else {
+  const routeHtml = await renderRouteHtmlByKind();
+  await Promise.all(
+    ROUTE_KINDS.map(async (kind) => {
+      const sourceCss = kind === 'post' ? rawFullCss : rawBaseCss;
+      const purged = await purgeCssBundle({
+        css: sourceCss,
+        rawHtml: [routeHtml[kind]],
+        safelist: ROUTE_SAFELIST[kind],
+        strictHtml: true,
+      });
+      const min = await esbuild.transform(purged.css, {
+        loader: 'css',
+        minify: true,
+        sourcemap: true,
+        sourcesContent: true,
+        sourcefile: `${kind}.css`,
+        target: cssTarget,
+      });
+      fs.writeFileSync(path.join(cssOutDir, `${kind}.css.map`), min.map);
+      routeCss[kind] = `${min.code}/*# sourceMappingURL=/assets/css/${kind}.css.map */`;
+    })
+  );
+}
+
+const minDevCss = await esbuild.transform(rawFullCss, {
+  loader: 'css',
+  minify: true,
+  target: cssTarget,
+});
+
 fs.writeFileSync(
-  path.join(genDir, 'app-css.ts'),
-  `// Auto-generated by scripts/prepare.mjs\nexport const APP_CSS = ${JSON.stringify(bundledCss)};\n`
+  path.join(genDir, 'route-css.ts'),
+  `import type { RouteKind } from '../shared/routes';
+export const ROUTE_CSS: Readonly<Record<RouteKind, string>> = ${JSON.stringify(routeCss)};
+export const DEV_CSS = ${JSON.stringify(minDevCss.code)};
+`
 );
-fs.writeFileSync(
-  path.join(genDir, 'post-css.ts'),
-  `// Auto-generated by scripts/prepare.mjs\nexport const POST_CSS = ${JSON.stringify(bundledPostCss)};\n`
-);
+fs.rmSync(path.join(genDir, 'app-css.ts'), { force: true });
+fs.rmSync(path.join(genDir, 'post-css.ts'), { force: true });
 
 // 4b. Export dev-only typography / vertical rhythm tools (only rendered on localhost)
 function readDevHtml(name) {
@@ -650,7 +735,7 @@ fs.writeFileSync(
 /assets/*.js.map
   Cache-Control: public, max-age=31536000, immutable
 
-/assets/*.css.map
+/assets/css/*.css.map
   Cache-Control: public, max-age=86400
 
 /assets/img/*
@@ -738,6 +823,7 @@ ${sitemapUrls.map((u) => `  <url><loc>${SITE_URL}${u}</loc></url>`).join('\n')}
 `
 );
 
+const cssSummary = ROUTE_KINDS.map((k) => `${k}=${(routeCss[k].length / 1024).toFixed(1)}KB`).join(', ');
 console.log(
-  `Prepared prototype assets: APP_CSS=${(bundledCss.length / 1024).toFixed(1)}KB, POST_CSS=${(bundledPostCss.length / 1024).toFixed(1)}KB, posts=${posts.length}, images=${Object.keys(imageInfo).length}`
+  `Prepared prototype assets: CSS(${cssSummary}), posts=${posts.length}, images=${Object.keys(imageInfo).length}`
 );
