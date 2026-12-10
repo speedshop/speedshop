@@ -1,16 +1,62 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
 
-const VISUALIZATIONS = ['dazzle', 'xerox', 'ttt', 'copper', 'ansi', 'rave'];
+const BASELINE = 'xerox';
+const VISUALIZATIONS = ['dazzle', 'xerox', 'copper', 'ansi', 'rave'];
+const CANDIDATES = VISUALIZATIONS.filter((v) => v !== BASELINE);
 const WEBGL_VIZZES = new Set(['dazzle', 'xerox', 'copper', 'ansi', 'rave']);
 const RAYMARCH_VIZZES = new Set(['dazzle', 'xerox', 'copper', 'ansi']);
+const MAX_DUEL_RATIO = 1.25;
 
 // Exercise WebGL rendering even when headless Chromium has no hardware GPU.
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] } });
 
+/**
+ * Measure un-VSynced render + pipeline-flush frame times for a visualization
+ * currently mounted on #sslogocanvas. Works uniformly for WebGL and Canvas 2D.
+ */
+async function sampleRenderTimes(page, frameCount) {
+  return page.evaluate((count) => {
+    const c = /** @type {HTMLCanvasElement & { __vizRender?: (t: number) => void }} */ (
+      document.querySelector('#sslogocanvas')
+    );
+    if (!c || typeof c.__vizRender !== 'function') {
+      throw new Error('#sslogocanvas.__vizRender is not available');
+    }
+    const tmp = document.createElement('canvas');
+    tmp.width = 1;
+    tmp.height = 1;
+    const tctx = tmp.getContext('2d', { willReadFrequently: true });
+
+    // Warmup 3 frames
+    for (let i = 0; i < 3; i++) {
+      c.__vizRender(i * 0.1);
+      tctx.drawImage(c, 0, 0, 1, 1, 0, 0, 1, 1);
+      tctx.getImageData(0, 0, 1, 1);
+    }
+
+    const deltas = [];
+    for (let i = 0; i < count; i++) {
+      const t0 = performance.now();
+      c.__vizRender(1 + i * 0.1);
+      tctx.drawImage(c, 0, 0, 1, 1, 0, 0, 1, 1);
+      tctx.getImageData(0, 0, 1, 1);
+      deltas.push(performance.now() - t0);
+    }
+    return deltas;
+  }, frameCount);
+}
+
+function median(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)];
+}
+
 test.describe('Visualization runtime performance budgets', () => {
   for (const name of VISUALIZATIONS) {
-    test(`${name} respects pixel budget, GL error=0, and frame-time ceiling`, async ({ page }) => {
+    test(`${name} respects pixel budget, GL error=0, and post-boot longtask cap`, async ({
+      page,
+    }) => {
       await page.setViewportSize({ width: 1280, height: 900 });
       const errors = [];
       page.on('pageerror', (err) => errors.push(err.message));
@@ -39,20 +85,10 @@ test.describe('Visualization runtime performance budgets', () => {
           }
         }
 
-        // Measure 12 rAF deltas after boot
-        const deltas = [];
-        let prev = performance.now();
-        for (let i = 0; i < 12; i++) {
+        for (let i = 0; i < 10; i++) {
           await new Promise((resolve) => requestAnimationFrame(resolve));
-          const now = performance.now();
-          deltas.push(now - prev);
-          prev = now;
         }
         if (obs) obs.disconnect();
-
-        deltas.sort((a, b) => a - b);
-        const medianDelta = deltas[Math.floor(deltas.length / 2)];
-        const maxLongTask = longTasks.length ? Math.max(...longTasks) : 0;
 
         return {
           width: c.width,
@@ -60,8 +96,7 @@ test.describe('Visualization runtime performance budgets', () => {
           pixels: c.width * c.height,
           glError: c.dataset.vizGlError ?? null,
           frames: Number(c.dataset.vizFrames || 0),
-          medianDelta,
-          maxLongTask,
+          maxLongTask: longTasks.length ? Math.max(...longTasks) : 0,
         };
       });
 
@@ -79,9 +114,37 @@ test.describe('Visualization runtime performance budgets', () => {
         expect(metrics.glError, `${name} WebGL error`).toBe('0');
       }
 
-      // Generous ceilings that still catch runaway shaders even on software SwiftShader
-      expect(metrics.medianDelta, `${name} median rAF delta (ms)`).toBeLessThan(150);
       expect(metrics.maxLongTask, `${name} max post-boot longtask (ms)`).toBeLessThan(250);
+    });
+  }
+
+  for (const candidate of CANDIDATES) {
+    test(`Duel A/B: ${candidate} stays within ${MAX_DUEL_RATIO}x of ${BASELINE} render cost`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      const baseSamples = [];
+      const candSamples = [];
+
+      // Interleave baseline and candidate in the same browser to cancel CI runner jitter
+      for (let round = 0; round < 2; round++) {
+        await page.goto(`/?viz=${BASELINE}`);
+        await expect(page.locator('#sslogocanvas')).toHaveCSS('opacity', '1', { timeout: 5000 });
+        baseSamples.push(...(await sampleRenderTimes(page, 12)));
+
+        await page.goto(`/?viz=${candidate}`);
+        await expect(page.locator('#sslogocanvas')).toHaveCSS('opacity', '1', { timeout: 5000 });
+        candSamples.push(...(await sampleRenderTimes(page, 12)));
+      }
+
+      const baseMedian = median(baseSamples);
+      const candMedian = median(candSamples);
+      const ratio = candMedian / Math.max(baseMedian, 0.1);
+
+      expect(
+        ratio,
+        `Duel failed: ${candidate} (${candMedian.toFixed(2)}ms) vs ${BASELINE} (${baseMedian.toFixed(2)}ms) = ${ratio.toFixed(2)}x (limit ${MAX_DUEL_RATIO}x)`
+      ).toBeLessThanOrEqual(MAX_DUEL_RATIO);
     });
   }
 

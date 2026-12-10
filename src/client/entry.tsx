@@ -100,7 +100,10 @@ type VizEngine = {
   start: (asStill?: boolean) => void;
   stop: () => void;
   destroy?: () => void;
+  render?: (t: number) => void;
 };
+
+type VizCanvas = HTMLCanvasElement & { __vizRender?: (t: number) => void };
 
 declare global {
   interface Window {
@@ -188,6 +191,7 @@ function mountViz(): () => void {
           return;
         }
         engine = inst;
+        (canvas as VizCanvas).__vizRender = inst.render;
         update();
       })
       .catch(() => {});
@@ -216,6 +220,7 @@ function mountViz(): () => void {
     document.removeEventListener('visibilitychange', update);
     window.removeEventListener('resize', update);
     delete canvas.dataset.viz;
+    delete (canvas as VizCanvas).__vizRender;
     if (engine) {
       if (engine.destroy) engine.destroy();
       else engine.stop();

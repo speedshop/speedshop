@@ -169,11 +169,15 @@ const runGL = (canvas, make, onFirstFrame) => {
     const ext = gl.getExtension('WEBGL_lose_context');
     if (ext) ext.loseContext();
   };
+  const render = (t) => {
+    viz.draw(t, false);
+    gl.finish();
+  };
   const start = (asStill) => {
     still = !!asStill;
     if (frameId === null) frameId = requestAnimationFrame(frame);
   };
-  return { resize, start, stop, destroy };
+  return { resize, start, stop, destroy, render };
 };
 
 const run2D = (canvas, make, onFirstFrame) => {
@@ -210,12 +214,15 @@ const run2D = (canvas, make, onFirstFrame) => {
     canvas.width = 0;
     canvas.height = 0;
   };
+  const render = (t) => {
+    viz.draw(t, false);
+  };
   const start = (asStill) => {
     still = !!asStill;
     if (!t0) t0 = performance.now();
     if (frameId === null) frameId = requestAnimationFrame(frame);
   };
-  return { resize, start, stop, destroy };
+  return { resize, start, stop, destroy, render };
 };
 
 export const boot = (canvas, moduleP, onFirstFrame, shouldBoot) =>
