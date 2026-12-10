@@ -479,3 +479,9 @@ div.innocuous input[type='submit'] {
   font-size: 2.2rem;
   line-height: 1.5;
 }
+
+@media (prefers-color-scheme: dark) {
+  .summary {
+    background: var(--color-quinary);
+  }
+}

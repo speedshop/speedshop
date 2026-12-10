@@ -24,6 +24,7 @@
     "preact-render-to-string": "^6.5.13"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@cloudflare/oxlint-config": "^0.2.0",
     "@cloudflare/workers-types": "^5.20261201.1",
     "@playwright/test": "^1.65.2",

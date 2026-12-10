@@ -68,4 +68,26 @@
   .four-line-result {
     border-top-color: var(--color-quinary);
   }
+
+  .threadpilot-coming-soon-hero {
+    background: var(--color-tertiary);
+  }
+
+  .threadpilot-wordmark {
+    color: var(--color-secondary);
+  }
+
+  .work-includes,
+  .work-description,
+  .work-types dd {
+    color: #bbb;
+  }
+
+  .stat-value {
+    color: #40c463;
+
+    &.stat-bad {
+      color: #f85149;
+    }
+  }
 }

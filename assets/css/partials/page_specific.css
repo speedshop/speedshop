@@ -709,10 +709,10 @@ button {
 .stat-value {
   font-size: 2rem;
   font-weight: bold;
-  color: #40c463;
+  color: #1b7f37;
 
   &.stat-bad {
-    color: #f85149;
+    color: #cf222e;
   }
 }
 

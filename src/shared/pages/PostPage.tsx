@@ -49,6 +49,7 @@ export default function PostPage({ data }: { readonly data: PostRouteData }) {
                 ) of{' '}
                 <Link
                   href="/"
+                  aria-label="Speedshop"
                   style={{ display: 'inline-block', width: '9rem', position: 'relative', top: '0.3rem' }}
                 >
                   <WordmarkSvg />
