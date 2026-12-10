@@ -3,9 +3,9 @@
 // feeds (feed.xml, sitemap.xml, llms.txt), business card assets, and all blog posts.
 
 import { Schema } from 'effect';
-import * as esbuild from 'esbuild';
-import * as fs from 'node:fs';
-import * as path from 'node:path';
+import esbuild from 'esbuild';
+import fs from 'node:fs';
+import path from 'node:path';
 import { marked } from 'marked';
 import { collectFilesByExt, purgeCssBundle } from './purge-css.mjs';
 import { buildDataFromSnapshot } from './snapshot-schema.mjs';
@@ -20,7 +20,7 @@ fs.mkdirSync(genDir, { recursive: true });
 fs.mkdirSync(publicDir, { recursive: true });
 
 function copyDir(srcDir, dstDir) {
-  if (!fs.existsSync(srcDir)) return;
+  if (!fs.existsSync(srcDir)) {return;}
   fs.mkdirSync(dstDir, { recursive: true });
   for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
     const src = path.join(srcDir, entry.name);
@@ -44,7 +44,7 @@ function readImageDimensions(filePath) {
   if (buf.length >= 4 && buf[0] === 0xff && buf[1] === 0xd8) {
     let offset = 2;
     while (offset + 9 < buf.length) {
-      if (buf[offset] !== 0xff) break;
+      if (buf[offset] !== 0xff) {break;}
       const marker = buf[offset + 1];
       const len = buf.readUInt16BE(offset + 2);
       if (marker >= 0xc0 && marker <= 0xc3) {
@@ -71,11 +71,11 @@ function renderHolidaysIcs(holidays) {
     'X-WR-CALNAME:Speedshop SLA Holidays',
   ];
   for (const h of holidays || []) {
-    const start = String(h.date).replace(/-/g, '');
+    const start = String(h.date).replaceAll('-', '');
     const nextDate = new Date(`${h.date}T00:00:00Z`);
     nextDate.setUTCDate(nextDate.getUTCDate() + 1);
-    const end = nextDate.toISOString().slice(0, 10).replace(/-/g, '');
-    const summary = String(h.name || 'Holiday').replace(/[\\\n,;]/g, (c) => (c === '\n' ? '\\n' : `\\${c}`));
+    const end = nextDate.toISOString().slice(0, 10).replaceAll('-', '');
+    const summary = String(h.name || 'Holiday').replaceAll(/[\\\n,;]/g, (c) => (c === '\n' ? String.raw`\n` : `\\${c}`));
     lines.push(
       'BEGIN:VEVENT',
       `DTSTART;VALUE=DATE:${start}`,
@@ -151,7 +151,7 @@ for (const [dirRel, urlPrefix] of [
   if (fs.existsSync(fullDir)) {
     for (const file of fs.readdirSync(fullDir)) {
       const full = path.join(fullDir, file);
-      if (!fs.statSync(full).isFile()) continue;
+      if (!fs.statSync(full).isFile()) {continue;}
       const dims = readImageDimensions(full);
       if (dims) {
         imageInfo[`${urlPrefix}${file}`] = dims;
@@ -240,11 +240,11 @@ fs.writeFileSync(
 // 3. Parse all real blog posts in _posts/
 function parseFrontMatter(raw) {
   const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
-  if (!match) return { meta: {}, body: raw };
+  if (!match) {return { meta: {}, body: raw };}
   const meta = {};
   for (const line of match[1].split(/\r?\n/)) {
     const idx = line.indexOf(':');
-    if (idx === -1) continue;
+    if (idx === -1) {continue;}
     const key = line.slice(0, idx).trim();
     let val = line.slice(idx + 1).trim();
     if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
@@ -258,24 +258,24 @@ function parseFrontMatter(raw) {
 function slugify(text) {
   return text
     .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, '')
+    .replaceAll(/[^a-z0-9\s-]/g, '')
     .trim()
-    .replace(/\s+/g, '-');
+    .replaceAll(/\s+/g, '-');
 }
 
 function truncateWords(text, count) {
-  const plain = text.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  const plain = text.replaceAll(/<[^>]+>/g, '').replaceAll(/\s+/g, ' ').trim();
   const words = plain.split(' ');
   return words.length > count ? `${words.slice(0, count).join(' ')}...` : plain;
 }
 
 function escapeXml(str) {
   return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('\'', '&apos;');
 }
 
 const postsDir = path.join(repoRoot, '_posts');
@@ -301,7 +301,7 @@ const posts = [];
 
 for (const { dir, file, isDraft } of postEntries) {
   const match = file.match(/^(\d{4}-\d{1,2}-\d{1,2})-(.+)\.(?:md|markdown)$/);
-  if (!match) continue;
+  if (!match) {continue;}
   const [, fileDate, slug] = match;
   const rawPost = fs.readFileSync(path.join(dir, file), 'utf8');
   const { meta: rawMeta, body } = parseFrontMatter(rawPost);
@@ -313,7 +313,7 @@ for (const { dir, file, isDraft } of postEntries) {
     }
   }
 
-  let processed = body.replace(
+  let processed = body.replaceAll(
     /\{%\s*marginnote_lazy\s+([\s\S]*?)\s*%\}/g,
     (_, args) => {
       const [rawImg, caption, noMobile] = args.split('|').map((s) => s.trim());
@@ -323,16 +323,16 @@ for (const { dir, file, isDraft } of postEntries) {
           : `/assets/posts/img/${rawImg}`;
       const cls = noMobile === 'true' ? 'marginnote no-mobile' : 'marginnote';
       const captionHtml = caption ? `<figcaption>${marked.parseInline(caption)}</figcaption>` : '';
-      return `<figure class="${cls}"><img src="${src}" loading="lazy" alt="${(caption || rawImg).replace(/"/g, '&quot;')}" />${captionHtml}</figure>`;
+      return `<figure class="${cls}"><img src="${src}" loading="lazy" alt="${(caption || rawImg).replaceAll('"', '&quot;')}" />${captionHtml}</figure>`;
     }
   );
-  processed = processed.replace(/\{%\s*sidenote\s+([\s\S]*?)\s*%\}/g, (_, rawArgs) => {
+  processed = processed.replaceAll(/\{%\s*sidenote\s+([\s\S]*?)\s*%\}/g, (_, rawArgs) => {
     // Match Ruby's shellsplit behavior for quoted/unquoted sidenote arguments
     const tokens = [];
     const re = /"((?:\\.|[^"\\])*)"|'([^']*)'|(\S+)/g;
     let m;
     while ((m = re.exec(rawArgs)) !== null) {
-      tokens.push(m[1] !== undefined ? m[1].replace(/\\(.)/g, '$1') : (m[2] ?? m[3]));
+      tokens.push(m[1] !== undefined ? m[1].replaceAll(/\\(.)/g, '$1') : (m[2] ?? m[3]));
     }
     if (tokens.length >= 2 && /^\d+$/.test(tokens[0])) {
       const [num, text] = tokens;
@@ -341,7 +341,7 @@ for (const { dir, file, isDraft } of postEntries) {
     const text = tokens[0] || rawArgs.trim();
     return `<span class="sidenote-parens"> (${text})</span><span class="sidenote">${text}</span>`;
   });
-  processed = processed.replace(
+  processed = processed.replaceAll(
     /\{\{\s*["']([^"']+)["']\s*\|\s*image_dimensions\s*\}\}/g,
     (_, imgPath) => {
       const dims = imageInfo[imgPath];
@@ -353,7 +353,7 @@ for (const { dir, file, isDraft } of postEntries) {
   const renderer = new marked.Renderer();
   renderer.heading = ({ tokens, depth }) => {
     const html = marked.Parser.parseInline(tokens);
-    const plain = html.replace(/<[^>]+>/g, '');
+    const plain = html.replaceAll(/<[^>]+>/g, '');
     const id = slugify(plain);
     if (depth === 2 || depth === 3) {
       headings.push({ id, text: plain, depth });
@@ -533,7 +533,7 @@ fs.writeFileSync(
 // 4b. Export dev-only typography / vertical rhythm tools (only rendered on localhost)
 function readDevHtml(name) {
   const p = path.join(repoRoot, 'dev-tools', name);
-  if (!fs.existsSync(p)) return '';
+  if (!fs.existsSync(p)) {return '';}
   const raw = fs.readFileSync(p, 'utf8');
   return raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '').trim();
 }

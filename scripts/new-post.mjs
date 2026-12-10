@@ -2,8 +2,8 @@
 // Scaffolds a new Speedshop blog post in _drafts/ (or _posts/ with --publish).
 // Usage: npm run new:post -- "My Post Title" [--publish]
 
-import * as fs from 'node:fs';
-import * as path from 'node:path';
+import fs from 'node:fs';
+import path from 'node:path';
 
 const args = process.argv.slice(2);
 const publish = args.includes('--publish');
@@ -16,9 +16,9 @@ if (!title) {
 
 const slug = title
   .toLowerCase()
-  .replace(/[^a-z0-9\s-]/g, '')
+  .replaceAll(/[^a-z0-9\s-]/g, '')
   .trim()
-  .replace(/\s+/g, '-');
+  .replaceAll(/\s+/g, '-');
 
 const today = new Date().toISOString().slice(0, 10);
 const repoRoot = path.resolve(import.meta.dirname, '..');
@@ -33,7 +33,7 @@ if (fs.existsSync(filePath)) {
 
 const content = `---
 layout: post
-title: "${title.replace(/"/g, '\\"')}"
+title: "${title.replaceAll('"', String.raw`\"`)}"
 date: ${today} 0:00:00
 summary: ""
 readtime: ""

@@ -26,7 +26,7 @@ export default function FourLineFridaysPage({ data }: { readonly data: FourLineR
       const search = item.dataset.search || '';
       const hide = q.length > 0 && !search.includes(q);
       item.hidden = hide;
-      if (!hide) matched += 1;
+      if (!hide) {matched += 1;}
     });
     setMatchedCount(matched);
   }, [query, data.archive.lines.length]);

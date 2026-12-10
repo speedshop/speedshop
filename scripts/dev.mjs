@@ -5,8 +5,8 @@
 // 3. Runs `wrangler dev --port 8788` (Miniflare auto-reloads Worker + static assets)
 
 import { execFileSync, spawn } from 'node:child_process';
-import * as fs from 'node:fs';
-import * as path from 'node:path';
+import fs from 'node:fs';
+import path from 'node:path';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
 const port = process.env.PORT || '8788';
@@ -20,8 +20,8 @@ function runPrepare() {
       env: { ...process.env, SPEEDSHOP_DEV: '1' },
     });
     console.log(`[dev] prepare.mjs done in ${(performance.now() - t0).toFixed(0)}ms`);
-  } catch (err) {
-    console.error('[dev] prepare.mjs failed:', err instanceof Error ? err.message : String(err));
+  } catch (error) {
+    console.error('[dev] prepare.mjs failed:', error instanceof Error ? error.message : String(error));
   }
 }
 
@@ -53,7 +53,7 @@ startChild('npx', ['wrangler', 'dev', '--port', port], 'wrangler');
 // Debounced watcher for content, CSS, and static assets
 let timer = null;
 function schedulePrepare(changedPath) {
-  if (timer) clearTimeout(timer);
+  if (timer) {clearTimeout(timer);}
   timer = setTimeout(() => {
     timer = null;
     console.log(`[dev] change detected (${changedPath}) — rebuilding content...`);
@@ -63,7 +63,7 @@ function schedulePrepare(changedPath) {
 
 for (const dirRel of ['_posts', '_drafts', 'assets/css', 'assets/js/viz', 'assets/img', 'assets/icons']) {
   const full = path.join(repoRoot, dirRel);
-  if (!fs.existsSync(full)) continue;
+  if (!fs.existsSync(full)) {continue;}
   try {
     const watcher = fs.watch(full, { recursive: true }, (_event, filename) => {
       schedulePrepare(filename ? `${dirRel}/${filename}` : dirRel);
@@ -75,7 +75,7 @@ for (const dirRel of ['_posts', '_drafts', 'assets/css', 'assets/js/viz', 'asset
 }
 
 function shutdown() {
-  for (const w of watchers) w.close();
+  for (const w of watchers) {w.close();}
   for (const child of children) {
     try {
       child.kill('SIGTERM');

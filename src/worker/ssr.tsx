@@ -26,8 +26,8 @@ type ViteManifest = Record<
   {
     file: string;
     isEntry?: boolean;
-    imports?: string[];
-    dynamicImports?: string[];
+    imports?: Array<string>;
+    dynamicImports?: Array<string>;
   }
 >;
 
@@ -49,7 +49,7 @@ const CHUNK_BY_KIND: Record<RoutePayload['kind'], string> = {
 
 function getPreloadFiles(kind: RoutePayload['kind']): ReadonlyArray<string> {
   const files = new Set<string>();
-  if (entryAsset) files.add(entryAsset);
+  if (entryAsset) {files.add(entryAsset);}
 
   const routeEntry = manifest[CHUNK_BY_KIND[kind]];
   if (routeEntry?.file) {
@@ -57,14 +57,14 @@ function getPreloadFiles(kind: RoutePayload['kind']): ReadonlyArray<string> {
     // Also preload shared imported chunks (e.g. components.js) to avoid 2nd-hop waterfall
     for (const imp of routeEntry.imports ?? []) {
       const impFile = manifest[imp]?.file;
-      if (impFile) files.add(impFile);
+      if (impFile) {files.add(impFile);}
     }
   }
   return Array.from(files);
 }
 
 function safeJsonForScript(data: unknown): string {
-  return JSON.stringify(data).replace(/</g, '\\u003c');
+  return JSON.stringify(data).replaceAll('<', String.raw`\u003c`);
 }
 
 function renderRouteElement(data: RoutePayload) {

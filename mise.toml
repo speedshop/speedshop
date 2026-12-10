@@ -31,7 +31,7 @@ description = "Serve local Miniflare behind Caddy with HTTP/2 + zstd/gzip on htt
 run = "caddy run --config Caddyfile"
 
 [tasks.lint]
-description = "Run Oxlint with vendored anti-slop rules"
+description = "Run Oxlint with @cloudflare/oxlint-config"
 run = "npm run lint"
 
 [tasks.typecheck]

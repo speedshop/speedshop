@@ -114,7 +114,12 @@ const dataRouter = HttpRouter.empty.pipe(
 const router = HttpRouter.concat(ssrRouter, dataRouter);
 
 const runtime = ManagedRuntime.make(ContentServiceLive);
-const handlerPromise = runtime.runtime().then((rt) => HttpApp.toWebHandlerRuntime(rt)(router));
+let handlerPromise: Promise<(request: Request) => Promise<Response>> | undefined;
+
+function getHandler() {
+  handlerPromise ??= runtime.runtime().then((rt) => HttpApp.toWebHandlerRuntime(rt)(router));
+  return handlerPromise;
+}
 
 export interface Env {
   readonly ASSETS: Fetcher;
@@ -122,7 +127,7 @@ export interface Env {
 
 function normalizeRequestPath(pathname: string): string {
   // Handle Cloudflare Markdown for Agents rewrite targets (/index.html, /blog/index.html, /blog/:slug/index.html)
-  if (pathname === '/index.html') return '/';
+  if (pathname === '/index.html') {return '/';}
   if (pathname.endsWith('/index.html')) {
     const stripped = pathname.slice(0, -'/index.html'.length);
     return stripped || '/';
@@ -133,10 +138,21 @@ function normalizeRequestPath(pathname: string): string {
   return pathname;
 }
 
+function isEdgeCache(value: unknown): value is Cache {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    'match' in value &&
+    typeof value.match === 'function' &&
+    'put' in value &&
+    typeof value.put === 'function'
+  );
+}
+
 function getDefaultEdgeCache(): Cache | null {
-  if (typeof caches === 'undefined') return null;
-  if ('default' in caches && caches.default && typeof caches.default === 'object') {
-    return caches.default as Cache;
+  if (typeof caches === 'undefined') {return null;}
+  if ('default' in caches && isEdgeCache(caches.default)) {
+    return caches.default;
   }
   return null;
 }
@@ -152,7 +168,7 @@ export default {
       url.pathname.startsWith('/card.')
     ) {
       const cardRes = await handleCardRoute(request, env.ASSETS);
-      if (cardRes) return cardRes;
+      if (cardRes) {return cardRes;}
     }
 
     const isLocal = url.hostname === '127.0.0.1' || url.hostname === 'localhost';
@@ -184,7 +200,7 @@ export default {
 
     if (isCacheable && edgeCache) {
       const cached = await edgeCache.match(cacheKey);
-      if (cached) return cached;
+      if (cached) {return cached;}
     }
 
     const normalizedPath = normalizeRequestPath(url.pathname);
@@ -193,7 +209,7 @@ export default {
         ? new Request(new URL(normalizedPath + url.search, url.origin), request)
         : request;
 
-    const handleRequest = await handlerPromise;
+    const handleRequest = await getHandler();
     let response = await handleRequest(normalizedRequest);
 
     if (

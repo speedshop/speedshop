@@ -10,7 +10,7 @@ export default function PostPage({ data }: { readonly data: PostRouteData }) {
 
   // Inject post-only CSS on soft nav from non-post pages if not already inlined in <head>
   useLayoutEffect(() => {
-    if (typeof document === 'undefined' || document.getElementById('post-css')) return;
+    if (typeof document === 'undefined' || document.getElementById('post-css')) {return;}
     const style = document.createElement('style');
     style.id = 'post-css';
     style.textContent = POST_CSS;
@@ -25,7 +25,7 @@ export default function PostPage({ data }: { readonly data: PostRouteData }) {
       if (!match || match[1] !== 'true') {
         setPopupVisible(true);
       }
-    }, 60000);
+    }, 60_000);
     return () => window.clearTimeout(id);
   }, [post.slug]);
 

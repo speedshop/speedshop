@@ -19,12 +19,12 @@ jobs:
           cache: 'npm'
       - name: Install dependencies
         run: npm ci
-      - name: Lint (Oxlint + anti-slop)
-        run: npm run lint
       - name: Build and typecheck
         env:
           GENERATED_DATA_FIXTURES_PATH: test/fixtures/generated_data
         run: npm run build
+      - name: Lint (Oxlint + @cloudflare/oxlint-config)
+        run: npm run lint
       - name: Install Typst and verify PDF docs build
         run: |
           mkdir -p "$HOME/.local/bin"
