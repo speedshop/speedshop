@@ -26,11 +26,11 @@ export default function BlogIndexPage({ data }: { readonly data: BlogIndexRouteD
           {pair.map((post) => (
             <div className="column column-50 column-collapsible" key={post.slug}>
               <h3>
-                <Link href={post.url}>{post.title}</Link>
+                <Link href={post.url} prefetchMode="intent">{post.title}</Link>
               </h3>
               <p>{post.shortSummary}</p>
               <p>
-                <Link href={post.url}>Read more</Link>
+                <Link href={post.url} prefetchMode="intent">Read more</Link>
               </p>
             </div>
           ))}
