@@ -1,11 +1,7 @@
-import { WORDMARK_BLOG_SVG, WORDMARK_SVG, type TrackRecordWork } from '../generated/site-data';
+import { WORDMARK_SVG, type TrackRecordWork } from '../generated/site-data';
 
 export function WordmarkSvg() {
   return <span dangerouslySetInnerHTML={{ __html: WORDMARK_SVG }} />;
-}
-
-export function WordmarkBlogSvg() {
-  return <span dangerouslySetInnerHTML={{ __html: WORDMARK_BLOG_SVG }} />;
 }
 
 export function ContactCta({

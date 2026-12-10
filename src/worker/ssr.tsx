@@ -1,5 +1,6 @@
 import { renderToString } from 'preact-render-to-string';
 import { APP_CSS } from '../generated/app-css';
+import { POST_CSS } from '../generated/post-css';
 import { AppShell } from '../shared/AppShell';
 import { RouterContext } from '../shared/LinkContext';
 import HomePage from '../shared/pages/HomePage';
@@ -109,6 +110,8 @@ export function renderDocumentHtml(pathname: string, data: RoutePayload): string
       ? { ...data, post: { ...data.post, html: '' } }
       : data;
 
+  const postCssTag = data.kind === 'post' ? `<style id="post-css">${POST_CSS}</style>` : '';
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -116,6 +119,7 @@ export function renderDocumentHtml(pathname: string, data: RoutePayload): string
   <meta name="viewport" content="width=device-width, initial-scale=1">
   ${seoTags}
   <style id="inline-css">${APP_CSS}</style>
+  ${postCssTag}
   ${preloadTags}
   <script>
     window.vizLoad = function (name) {
