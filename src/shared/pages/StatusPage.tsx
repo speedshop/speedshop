@@ -133,6 +133,10 @@ export default function StatusPage({ data }: { readonly data: StatusRouteData })
               <img
                 src="/assets/generated/sla-reply-histogram.svg"
                 alt="Histogram of business hours until reply with p50, p75, p95, p99, and 24-hour SLA lines"
+                width={900}
+                height={420}
+                loading="lazy"
+                decoding="async"
               />
             </object>
           </div>

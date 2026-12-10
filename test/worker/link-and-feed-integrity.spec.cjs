@@ -183,4 +183,47 @@ test.describe('Built-output link, anchor, and feed integrity', () => {
     expect(brokenAnchors, 'broken fragment anchors').toEqual([]);
     expect(brokenImages, 'broken internal images').toEqual([]);
   });
+
+  test('every <img> across all routes declares explicit width, height, loading, and decoding', async ({
+    request,
+  }) => {
+    const blogRes = await request.get('/_data/blog');
+    expect(blogRes.status()).toBe(200);
+    const blogData = await blogRes.json();
+    const allRoutes = [...STATIC_ROUTES, ...blogData.posts.map((p) => p.url)];
+
+    const violations = [];
+    for (const route of allRoutes) {
+      const res = await request.get(route);
+      expect(res.status(), route).toBe(200);
+      const html = await res.text();
+
+      for (const match of html.matchAll(/<img\b[^>]*>/gi)) {
+        const tag = match[0];
+        const src = tag.match(/\bsrc="([^"]+)"/i)?.[1] || '<missing src>';
+        const missing = [];
+
+        if (!/\bloading="(lazy|eager)"/i.test(tag)) {
+          missing.push('loading="lazy|eager"');
+        }
+        if (!/\bdecoding="(async|sync)"/i.test(tag)) {
+          missing.push('decoding="async|sync"');
+        }
+        if (toLocalPath(src)) {
+          if (!/\bwidth="\d+"/i.test(tag)) {
+            missing.push('width');
+          }
+          if (!/\bheight="\d+"/i.test(tag)) {
+            missing.push('height');
+          }
+        }
+
+        if (missing.length > 0) {
+          violations.push(`${route} -> ${src} missing: ${missing.join(', ')}`);
+        }
+      }
+    }
+
+    expect(violations, 'images missing explicit performance attributes').toEqual([]);
+  });
 });

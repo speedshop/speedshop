@@ -33,12 +33,16 @@ function copyDir(srcDir, dstDir) {
   }
 }
 
-// Lightweight PNG/JPEG dimension reader (zero external dependencies)
+// Lightweight PNG/JPEG/GIF/SVG dimension reader (zero external dependencies)
 function readImageDimensions(filePath) {
   const buf = fs.readFileSync(filePath);
   // PNG: signature 89 50 4E 47, IHDR width at 16, height at 20
   if (buf.length >= 24 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) {
     return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20), type: 'image/png' };
+  }
+  // GIF: signature GIF87a or GIF89a, width at 6 (LE), height at 8 (LE)
+  if (buf.length >= 10 && buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46) {
+    return { width: buf.readUInt16LE(6), height: buf.readUInt16LE(8), type: 'image/gif' };
   }
   // JPEG: scan SOF0..SOF3 markers
   if (buf.length >= 4 && buf[0] === 0xff && buf[1] === 0xd8) {
@@ -55,6 +59,20 @@ function readImageDimensions(filePath) {
         };
       }
       offset += 2 + len;
+    }
+  }
+  // SVG: read width/height or viewBox attributes
+  if (filePath.endsWith('.svg')) {
+    const text = buf.toString('utf8', 0, Math.min(buf.length, 4096));
+    const svgTag = text.match(/<svg\b[^>]*>/i)?.[0] || '';
+    const wMatch = svgTag.match(/\bwidth=["']([\d.]+)(?:px)?["']/i);
+    const hMatch = svgTag.match(/\bheight=["']([\d.]+)(?:px)?["']/i);
+    if (wMatch && hMatch) {
+      return { width: Math.round(Number(wMatch[1])), height: Math.round(Number(hMatch[1])), type: 'image/svg+xml' };
+    }
+    const vbMatch = svgTag.match(/\bviewBox=["'][\d.-]+\s+[\d.-]+\s+([\d.]+)\s+([\d.]+)["']/i);
+    if (vbMatch) {
+      return { width: Math.round(Number(vbMatch[1])), height: Math.round(Number(vbMatch[2])), type: 'image/svg+xml' };
     }
   }
   return null;
@@ -361,7 +379,26 @@ for (const { dir, file, isDraft } of postEntries) {
     return `<h${depth} id="${id}">${html}</h${depth}>\n`;
   };
 
-  const postHtml = await marked.parse(processed, { renderer });
+  const rawPostHtml = await marked.parse(processed, { renderer });
+  // Ensure every <img> in generated post HTML declares explicit loading, decoding, and (for local images) width/height
+  const postHtml = rawPostHtml.replaceAll(/<img\b[^>]*>/gi, (tag) => {
+    let updated = tag;
+    const srcMatch = updated.match(/\bsrc="([^"]+)"/i);
+    const src = srcMatch?.[1];
+    if (src && !/\bwidth=/i.test(updated) && !/\bheight=/i.test(updated)) {
+      const dims = imageInfo[src];
+      if (dims) {
+        updated = updated.replace(/\/?>$/, (end) => ` width="${dims.width}" height="${dims.height}"${end}`);
+      }
+    }
+    if (!/\bloading=/i.test(updated)) {
+      updated = updated.replace(/\/?>$/, (end) => ` loading="lazy"${end}`);
+    }
+    if (!/\bdecoding=/i.test(updated)) {
+      updated = updated.replace(/\/?>$/, (end) => ` decoding="async"${end}`);
+    }
+    return updated;
+  });
   const dateStr = (meta.date || fileDate).split(' ')[0];
 
   posts.push({

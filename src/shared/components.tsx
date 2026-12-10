@@ -190,7 +190,10 @@ export function Cgrp() {
           <img
             src="/assets/img/coursestuff.jpg"
             alt="The Complete Guide to Rails Performance course materials"
+            width={550}
+            height={200}
             loading="lazy"
+            decoding="async"
           />
         </div>
       </div>
