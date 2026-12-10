@@ -87,6 +87,8 @@ export default function HomePage({ data }: { readonly data: HomeRouteData }) {
                 src="/assets/img/nate.png"
                 width={128}
                 height={128}
+                loading="lazy"
+                decoding="async"
               />
               <a href="https://www.nateberkopec.com/">
                 <b>Nate Berkopec</b>
@@ -114,6 +116,8 @@ export default function HomePage({ data }: { readonly data: HomeRouteData }) {
                 src="/assets/img/yuki.png"
                 width={128}
                 height={128}
+                loading="lazy"
+                decoding="async"
               />
               <a href="https://github.com/yuki24">
                 <b>Yuki Nishijima</b>

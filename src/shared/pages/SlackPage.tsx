@@ -6,7 +6,14 @@ export default function SlackPage({ data: _data }: { readonly data: SlackRouteDa
     <div className="container">
       <div className="row" style={{ marginTop: '3.5rem' }}>
         <div className="hero-content">
-          <img src="/assets/icons/speedshop_s.svg" alt="Speedshop" width={72} height={60} />
+          <img
+            src="/assets/icons/speedshop_s.svg"
+            alt="Speedshop"
+            width={72}
+            height={60}
+            loading="eager"
+            decoding="async"
+          />
           <h2>
             6,000 experienced Rails devs, gathered together.
             <br />
@@ -87,6 +94,10 @@ export default function SlackPage({ data: _data }: { readonly data: SlackRouteDa
               <img
                 src="/assets/img/slack-announcements.jpg"
                 alt="The #announcements channel of the Rails Performance Slack"
+                width={1348}
+                height={1011}
+                loading="lazy"
+                decoding="async"
               />
             </div>
           </div>
@@ -98,6 +109,10 @@ export default function SlackPage({ data: _data }: { readonly data: SlackRouteDa
               <img
                 src="/assets/img/slack-general-march-2016.jpg"
                 alt="The first messages ever posted in the Rails Performance Slack's #general channel, March 2016"
+                width={1600}
+                height={1200}
+                loading="lazy"
+                decoding="async"
               />
             </div>
             <div className="column column-50 column-collapsible">
@@ -202,7 +217,14 @@ export default function SlackPage({ data: _data }: { readonly data: SlackRouteDa
               </p>
             </div>
             <div className="column column-25">
-              <img src="/assets/img/nate.jpg" alt="Nate Berkopec" />
+              <img
+                src="/assets/img/nate.jpg"
+                alt="Nate Berkopec"
+                width={400}
+                height={400}
+                loading="lazy"
+                decoding="async"
+              />
             </div>
           </div>
         </div>

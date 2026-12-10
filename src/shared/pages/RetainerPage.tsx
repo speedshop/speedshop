@@ -5,7 +5,14 @@ export default function RetainerPage({ data }: { readonly data: RetainerRouteDat
   return (
     <>
       <div className="retainer-logo-viz">
-        <img src="/assets/icons/speedshop_s.svg" alt="Speedshop" width={72} height={60} />
+        <img
+          src="/assets/icons/speedshop_s.svg"
+          alt="Speedshop"
+          width={72}
+          height={60}
+          loading="eager"
+          decoding="async"
+        />
         <canvas id="sslogocanvas" data-viz-name="signal" aria-hidden="true" />
       </div>
 
@@ -231,7 +238,14 @@ export default function RetainerPage({ data }: { readonly data: RetainerRouteDat
                 </p>
               </div>
               <div className="column column-25">
-                <img src="/assets/img/nate.jpg" alt="Nate Berkopec" />
+                <img
+                  src="/assets/img/nate.jpg"
+                  alt="Nate Berkopec"
+                  width={400}
+                  height={400}
+                  loading="lazy"
+                  decoding="async"
+                />
               </div>
             </div>
           </div>

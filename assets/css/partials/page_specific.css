@@ -750,6 +750,8 @@ button {
 .four-line-result {
   border-top: 1px solid #ececec;
   padding: 1rem 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 80px;
 }
 
 .four-line-meta {
