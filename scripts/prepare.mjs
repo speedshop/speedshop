@@ -521,7 +521,26 @@ if (fs.existsSync(archivesSrc)) {
   copyDir(archivesSrc, path.join(publicDir, 'archives'));
 }
 
-// 6. Generate robots.txt, llms.txt, feed.xml, sitemap.xml into public/
+// 6. Generate _headers (Workers Static Assets), robots.txt, llms.txt, feed.xml, sitemap.xml into public/
+fs.writeFileSync(
+  path.join(publicDir, '_headers'),
+  `/assets/*.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/img/*
+  Cache-Control: public, max-age=86400
+
+/assets/icons/*
+  Cache-Control: public, max-age=86400
+
+/assets/posts/*
+  Cache-Control: public, max-age=86400
+
+/assets/js/viz/*
+  Cache-Control: public, max-age=86400
+`
+);
+
 fs.writeFileSync(
   path.join(publicDir, 'robots.txt'),
   `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}/sitemap.xml\n`
