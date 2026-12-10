@@ -13,7 +13,7 @@
     "lint": "oxlint src/ scripts/",
     "typecheck": "tsc --noEmit",
     "test": "playwright test --config playwright.config.cjs",
-    "test:unit": "node --test test/worker/snapshot-contract.test.mjs",
+    "test:unit": "node --test test/worker/*.test.mjs",
     "test:worker": "playwright test --config playwright.config.cjs --project=worker-e2e",
     "test:prod": "node --test test/system/markdown.test.mjs"
   },
@@ -30,6 +30,7 @@
     "marked": "^15.0.0",
     "oxlint": "^1.96.0",
     "prettier": "^3.9.7",
+    "purgecss": "^9.1.0",
     "typescript": "^5.8.0",
     "vite": "^6.3.0",
     "wrangler": "^4.133.0"
