@@ -5,7 +5,13 @@
 
 https://localhost:4000, https://127.0.0.1:4000 {
 	tls internal
-	root * _site
 	encode zstd gzip
-	file_server
+	reverse_proxy 127.0.0.1:8788 {
+		header_down -Connection
+		transport http {
+			keepalive 90s
+			keepalive_idle_conns 32
+			keepalive_idle_conns_per_host 32
+		}
+	}
 }

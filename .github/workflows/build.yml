@@ -6,122 +6,26 @@ on:
 permissions:
   contents: read
 
-env:
-  DEVCONTAINER_IMAGE: speedshop-devcontainer
-  DEVCONTAINER_PLATFORM: linux/amd64
-  CANONICAL_ENV_HOME: ${{ github.workspace }}/.cache/canonical-home
-
 jobs:
-  lint:
+  build-and-test:
     runs-on: ubuntu-24.04
     steps:
-    - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
-      with:
-        persist-credentials: false
-    - name: Determine Ruby version
-      id: ruby
-      run: |
-        echo "version=$(awk -F'"' '/^ruby = / { print $2; exit }' mise.toml)" >> "$GITHUB_OUTPUT"
-    - uses: ./.github/actions/canonical-image
-      with:
-        ruby-version: ${{ steps.ruby.outputs.version }}
-    - uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5.0.4
-      with:
-        path: .cache/canonical-home
-        key: ${{ runner.os }}-canonical-home-v2-${{ hashFiles('mise.toml', '.devcontainer/Dockerfile') }}
-        restore-keys: |
-          ${{ runner.os }}-canonical-home-v2-
-    - uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5.0.4
-      with:
-        path: vendor/bundle
-        key: ${{ runner.os }}-website-gems-v2-${{ hashFiles('Gemfile.lock', 'mise.toml', '.devcontainer/Dockerfile') }}
-        restore-keys: |
-          ${{ runner.os }}-website-gems-v2-
-    - name: Run linter in canonical container
-      run: |
-        ./_scripts/canonical-env.sh '
-          set -euo pipefail
-          mise trust --yes /workspaces/speedshop/mise.toml
-          mise exec -- bundle config set --global path /workspaces/speedshop/vendor/bundle
-          mise exec -- bundle install --jobs 4 --retry 3
-          mise run lint
-        '
-
-  build:
-    runs-on: ubuntu-24.04
-    steps:
-    - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
-      with:
-        persist-credentials: false
-    - name: Determine Ruby version
-      id: ruby
-      run: |
-        echo "version=$(awk -F'"' '/^ruby = / { print $2; exit }' mise.toml)" >> "$GITHUB_OUTPUT"
-    - uses: ./.github/actions/canonical-image
-      with:
-        ruby-version: ${{ steps.ruby.outputs.version }}
-    - uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5.0.4
-      with:
-        path: .cache/canonical-home
-        key: ${{ runner.os }}-canonical-home-v2-${{ hashFiles('mise.toml', '.devcontainer/Dockerfile') }}
-        restore-keys: |
-          ${{ runner.os }}-canonical-home-v2-
-    - uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5.0.4
-      with:
-        path: vendor/bundle
-        key: ${{ runner.os }}-website-gems-v2-${{ hashFiles('Gemfile.lock', 'mise.toml', '.devcontainer/Dockerfile') }}
-        restore-keys: |
-          ${{ runner.os }}-website-gems-v2-
-    - name: Build and validate deployable site in canonical container
-      env:
-        GENERATED_DATA_FIXTURES_PATH: test/fixtures/generated_data
-      run: |
-        ./_scripts/canonical-env.sh --env GENERATED_DATA_FIXTURES_PATH '
-          set -euo pipefail
-          mise trust --yes /workspaces/speedshop/mise.toml
-          mise exec -- bundle config set --global path /workspaces/speedshop/vendor/bundle
-          mise install node pandoc
-          mise exec -- npm ci
-          mise exec -- bundle install --jobs 4 --retry 3
-          mise exec -- bundle exec rake site:build_and_validate
-        '
-
-  test:
-    runs-on: ubuntu-24.04
-    steps:
-    - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
-      with:
-        persist-credentials: false
-    - name: Determine Ruby version
-      id: ruby
-      run: |
-        echo "version=$(awk -F'"' '/^ruby = / { print $2; exit }' mise.toml)" >> "$GITHUB_OUTPUT"
-    - uses: ./.github/actions/canonical-image
-      with:
-        ruby-version: ${{ steps.ruby.outputs.version }}
-    - uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5.0.4
-      with:
-        path: .cache/canonical-home
-        key: ${{ runner.os }}-canonical-home-v2-${{ hashFiles('mise.toml', '.devcontainer/Dockerfile') }}
-        restore-keys: |
-          ${{ runner.os }}-canonical-home-v2-
-    - uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5.0.4
-      with:
-        path: vendor/bundle
-        key: ${{ runner.os }}-website-gems-v2-${{ hashFiles('Gemfile.lock', 'mise.toml', '.devcontainer/Dockerfile') }}
-        restore-keys: |
-          ${{ runner.os }}-website-gems-v2-
-    - name: Run CI test suite in canonical container
-      env:
-        CI: true
-      run: |
-        ./_scripts/canonical-env.sh --env CI '
-          set -euo pipefail
-          mise trust --yes /workspaces/speedshop/mise.toml
-          mise exec -- bundle config set --global path /workspaces/speedshop/vendor/bundle
-          mise install node pandoc
-          mise exec -- npm ci
-          mise exec -- bundle install --jobs 4 --retry 3
-          mise exec -- npx --no-install playwright install chromium
-          mise run test:ci
-        '
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
+      - name: Build and typecheck
+        env:
+          GENERATED_DATA_FIXTURES_PATH: test/fixtures/generated_data
+        run: npm run build
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run Playwright E2E tests against Miniflare
+        env:
+          CI: true
+        run: npm test

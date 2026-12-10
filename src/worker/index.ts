@@ -1,0 +1,181 @@
+import { HttpApp, HttpRouter, HttpServerResponse } from '@effect/platform';
+import { Effect, ManagedRuntime } from 'effect';
+import { ContentService, ContentServiceLive } from './services/content';
+import { renderDocumentHtml } from './ssr';
+import { handleCardRoute } from './card';
+import type { RoutePayload } from '../shared/routes';
+
+function renderSsrResponse(pathname: string, data: RoutePayload, startedAt: number) {
+  const html = renderDocumentHtml(pathname, data);
+  const dur = (performance.now() - startedAt).toFixed(2);
+  return HttpServerResponse.text(html, {
+    contentType: 'text/html; charset=utf-8',
+    headers: {
+      'cache-control': 'public, max-age=60, stale-while-revalidate=3600',
+      'server-timing': `ssr;dur=${dur}`,
+    },
+  });
+}
+
+function renderJsonResponse(data: RoutePayload, startedAt: number) {
+  const dur = (performance.now() - startedAt).toFixed(2);
+  return HttpServerResponse.unsafeJson(data, {
+    headers: {
+      'cache-control': 'public, max-age=60, stale-while-revalidate=3600',
+      'server-timing': `loader;dur=${dur}`,
+    },
+  });
+}
+
+const ssrRoute = (
+  canonicalPath: string,
+  loader: Effect.Effect<RoutePayload, never, ContentService>
+) =>
+  Effect.gen(function* () {
+    const t0 = performance.now();
+    const data = yield* loader;
+    return renderSsrResponse(canonicalPath, data, t0);
+  });
+
+const jsonRoute = (loader: Effect.Effect<RoutePayload, never, ContentService>) =>
+  Effect.gen(function* () {
+    const t0 = performance.now();
+    const data = yield* loader;
+    return renderJsonResponse(data, t0);
+  });
+
+const homeLoader = Effect.flatMap(ContentService, (c) => c.getHomeData);
+const retainerLoader = Effect.flatMap(ContentService, (c) => c.getRetainerData);
+const blogLoader = Effect.flatMap(ContentService, (c) => c.getBlogIndexData);
+const slackLoader = Effect.flatMap(ContentService, (c) => c.getSlackData);
+const statusLoader = Effect.flatMap(ContentService, (c) => c.getStatusData);
+const fourLineLoader = Effect.flatMap(ContentService, (c) => c.getFourLineData);
+const threadpilotLoader = Effect.flatMap(ContentService, (c) => c.getThreadpilotData);
+const rpwSuccessLoader = Effect.flatMap(ContentService, (c) => c.getRpwSuccessData);
+
+const renderPostSsr = Effect.gen(function* () {
+  const t0 = performance.now();
+  const { slug } = yield* HttpRouter.params;
+  const content = yield* ContentService;
+  const data = yield* content.getPostData(slug ?? '');
+  return renderSsrResponse(`/blog/${slug}/`, data, t0);
+}).pipe(
+  Effect.catchTag('PostNotFound', (err) =>
+    HttpServerResponse.text(`Post not found: ${err.slug}`, { status: 404 })
+  )
+);
+
+const ssrRouter = HttpRouter.empty.pipe(
+  HttpRouter.get('/', ssrRoute('/', homeLoader)),
+  HttpRouter.get('/retainer', ssrRoute('/retainer.html', retainerLoader)),
+  HttpRouter.get('/retainer.html', ssrRoute('/retainer.html', retainerLoader)),
+  HttpRouter.get('/slack', ssrRoute('/slack.html', slackLoader)),
+  HttpRouter.get('/slack.html', ssrRoute('/slack.html', slackLoader)),
+  HttpRouter.get('/status', ssrRoute('/status.html', statusLoader)),
+  HttpRouter.get('/status.html', ssrRoute('/status.html', statusLoader)),
+  HttpRouter.get('/four-line-fridays', ssrRoute('/four-line-fridays.html', fourLineLoader)),
+  HttpRouter.get('/four-line-fridays.html', ssrRoute('/four-line-fridays.html', fourLineLoader)),
+  HttpRouter.get('/threadpilot', ssrRoute('/threadpilot.html', threadpilotLoader)),
+  HttpRouter.get('/threadpilot.html', ssrRoute('/threadpilot.html', threadpilotLoader)),
+  HttpRouter.get('/rpw_checkout_success', ssrRoute('/rpw_checkout_success.html', rpwSuccessLoader)),
+  HttpRouter.get(
+    '/rpw_checkout_success.html',
+    ssrRoute('/rpw_checkout_success.html', rpwSuccessLoader)
+  ),
+  HttpRouter.get('/blog', ssrRoute('/blog/', blogLoader)),
+  HttpRouter.get('/blog/:slug', renderPostSsr)
+);
+
+const dataRouter = HttpRouter.empty.pipe(
+  HttpRouter.get('/_data/home', jsonRoute(homeLoader)),
+  HttpRouter.get('/_data/retainer', jsonRoute(retainerLoader)),
+  HttpRouter.get('/_data/slack', jsonRoute(slackLoader)),
+  HttpRouter.get('/_data/status', jsonRoute(statusLoader)),
+  HttpRouter.get('/_data/four-line-fridays', jsonRoute(fourLineLoader)),
+  HttpRouter.get('/_data/threadpilot', jsonRoute(threadpilotLoader)),
+  HttpRouter.get('/_data/rpw-checkout-success', jsonRoute(rpwSuccessLoader)),
+  HttpRouter.get('/_data/blog', jsonRoute(blogLoader)),
+  HttpRouter.get(
+    '/_data/blog/:slug',
+    Effect.gen(function* () {
+      const t0 = performance.now();
+      const { slug } = yield* HttpRouter.params;
+      const content = yield* ContentService;
+      const data = yield* content.getPostData(slug ?? '');
+      return renderJsonResponse(data, t0);
+    }).pipe(
+      Effect.catchTag('PostNotFound', (err) =>
+        HttpServerResponse.unsafeJson({ error: 'PostNotFound', slug: err.slug }, { status: 404 })
+      )
+    )
+  )
+);
+
+const router = HttpRouter.concat(ssrRouter, dataRouter);
+
+const runtime = ManagedRuntime.make(ContentServiceLive);
+const handlerPromise = runtime.runtime().then((rt) => HttpApp.toWebHandlerRuntime(rt)(router));
+
+export interface Env {
+  readonly ASSETS: Fetcher;
+}
+
+function normalizeRequestPath(pathname: string): string {
+  // Handle Cloudflare Markdown for Agents rewrite targets (/index.html, /blog/index.html, /blog/:slug/index.html)
+  if (pathname === '/index.html') return '/';
+  if (pathname.endsWith('/index.html')) {
+    const stripped = pathname.slice(0, -'/index.html'.length);
+    return stripped || '/';
+  }
+  if (pathname.length > 1 && pathname.endsWith('/')) {
+    return pathname.slice(0, -1);
+  }
+  return pathname;
+}
+
+export default {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const url = new URL(request.url);
+
+    // Business card content negotiation (/card, /card/yuki, /card.vcf, ?format=json, etc.)
+    if (
+      url.pathname === '/card' ||
+      url.pathname.startsWith('/card/') ||
+      url.pathname.startsWith('/card.')
+    ) {
+      const cardRes = await handleCardRoute(request, env.ASSETS);
+      if (cardRes) return cardRes;
+    }
+
+    // Edge cache lookup via Cloudflare Cache API for GET requests
+    const isCacheable =
+      request.method === 'GET' &&
+      !(request.headers.get('accept') || '').includes('text/markdown') &&
+      !(request.headers.get('cache-control') || '').includes('no-cache');
+
+    const edgeCache =
+      typeof caches !== 'undefined' && 'default' in caches
+        ? (caches as unknown as { default: Cache }).default
+        : null;
+
+    if (isCacheable && edgeCache) {
+      const cached = await edgeCache.match(request);
+      if (cached) return cached;
+    }
+
+    const normalizedPath = normalizeRequestPath(url.pathname);
+    const normalizedRequest =
+      normalizedPath !== url.pathname
+        ? new Request(new URL(normalizedPath + url.search, url.origin), request)
+        : request;
+
+    const handleRequest = await handlerPromise;
+    const response = await handleRequest(normalizedRequest);
+
+    if (isCacheable && edgeCache && response.status === 200) {
+      ctx.waitUntil(edgeCache.put(request, response.clone()));
+    }
+
+    return response;
+  },
+} satisfies ExportedHandler<Env>;

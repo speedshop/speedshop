@@ -1,0 +1,132 @@
+import { renderToString } from 'preact-render-to-string';
+import { APP_CSS } from '../generated/app-css';
+import { AppShell } from '../shared/AppShell';
+import { RouterContext } from '../shared/LinkContext';
+import HomePage from '../shared/pages/HomePage';
+import RetainerPage from '../shared/pages/RetainerPage';
+import BlogIndexPage from '../shared/pages/BlogIndexPage';
+import PostPage from '../shared/pages/PostPage';
+import SlackPage from '../shared/pages/SlackPage';
+import StatusPage from '../shared/pages/StatusPage';
+import FourLineFridaysPage from '../shared/pages/FourLineFridaysPage';
+import ThreadpilotPage from '../shared/pages/ThreadpilotPage';
+import RpwSuccessPage from '../shared/pages/RpwSuccessPage';
+import { buildSeoHeadTags } from './seo';
+import type { RoutePayload } from '../shared/routes';
+import clientManifest from '../../dist/client/.vite/manifest.json';
+
+type ViteManifest = Record<
+  string,
+  {
+    file: string;
+    isEntry?: boolean;
+    imports?: string[];
+    dynamicImports?: string[];
+  }
+>;
+
+const manifest = clientManifest as ViteManifest;
+const entryAsset = manifest['src/client/entry.tsx']?.file;
+
+const CHUNK_BY_KIND: Record<RoutePayload['kind'], string> = {
+  home: 'src/shared/pages/HomePage.tsx',
+  retainer: 'src/shared/pages/RetainerPage.tsx',
+  blog: 'src/shared/pages/BlogIndexPage.tsx',
+  post: 'src/shared/pages/PostPage.tsx',
+  slack: 'src/shared/pages/SlackPage.tsx',
+  status: 'src/shared/pages/StatusPage.tsx',
+  'four-line': 'src/shared/pages/FourLineFridaysPage.tsx',
+  threadpilot: 'src/shared/pages/ThreadpilotPage.tsx',
+  'rpw-success': 'src/shared/pages/RpwSuccessPage.tsx',
+};
+
+function getPreloadFiles(kind: RoutePayload['kind']): ReadonlyArray<string> {
+  const files = new Set<string>();
+  if (entryAsset) files.add(entryAsset);
+
+  const routeEntry = manifest[CHUNK_BY_KIND[kind]];
+  if (routeEntry?.file) {
+    files.add(routeEntry.file);
+    // Also preload shared imported chunks (e.g. components.js) to avoid 2nd-hop waterfall
+    for (const imp of routeEntry.imports ?? []) {
+      const impFile = manifest[imp]?.file;
+      if (impFile) files.add(impFile);
+    }
+  }
+  return Array.from(files);
+}
+
+function safeJsonForScript(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, '\\u003c');
+}
+
+function renderRouteElement(data: RoutePayload) {
+  switch (data.kind) {
+    case 'home':
+      return <HomePage data={data} />;
+    case 'retainer':
+      return <RetainerPage data={data} />;
+    case 'blog':
+      return <BlogIndexPage data={data} />;
+    case 'post':
+      return <PostPage data={data} />;
+    case 'slack':
+      return <SlackPage data={data} />;
+    case 'status':
+      return <StatusPage data={data} />;
+    case 'four-line':
+      return <FourLineFridaysPage data={data} />;
+    case 'threadpilot':
+      return <ThreadpilotPage data={data} />;
+    case 'rpw-success':
+      return <RpwSuccessPage data={data} />;
+  }
+}
+
+export function renderDocumentHtml(pathname: string, data: RoutePayload): string {
+  const appHtml = renderToString(
+    <RouterContext.Provider
+      value={{
+        currentPath: pathname,
+        navigate: () => {},
+        prefetch: () => {},
+      }}
+    >
+      <AppShell>{renderRouteElement(data)}</AppShell>
+    </RouterContext.Provider>
+  );
+
+  const preloadTags = getPreloadFiles(data.kind)
+    .map((file) => `<link rel="modulepreload" href="/${file}">`)
+    .join('\n  ');
+
+  const homeVizBoot = pathname === '/' ? 'window.vizP = window.vizLoad();' : '';
+  const seoTags = buildSeoHeadTags(pathname, data);
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  ${seoTags}
+  <style id="inline-css">${APP_CSS}</style>
+  ${preloadTags}
+  <script>
+    window.vizLoad = function (name) {
+      var vizOptions = name ? [name] : ['dazzle', 'xerox', 'ttt'];
+      var vizName = new URLSearchParams(location.search).get('viz');
+      if (vizOptions.indexOf(vizName) < 0) {
+        vizName = vizOptions[(Math.random() * vizOptions.length) | 0];
+      }
+      return import('/assets/js/viz/' + vizName + '.js');
+    };
+    ${homeVizBoot}
+  </script>
+</head>
+<body>
+  <div id="root">${appHtml}</div>
+  <script id="__ROUTE_DATA__" type="application/json">${safeJsonForScript(data)}</script>
+  ${entryAsset ? `<script type="module" src="/${entryAsset}"></script>` : ''}
+</body>
+</html>`;
+}
