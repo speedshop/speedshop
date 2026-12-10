@@ -3,7 +3,7 @@ file = ".env"
 
 [tools]
 node = "22.23.4"
-pandoc = "3.9.0.2"
+typst = "0.15.1"
 caddy = "2.11.2"
 hk = "1.42.0"
 
@@ -19,7 +19,7 @@ description = "Build client bundle and typecheck Worker"
 run = "npm run build"
 
 [tasks."build:docs"]
-description = "Generate Pandoc PDF and EPUB downloads into dist/client/"
+description = "Generate Typst PDF downloads into dist/client/"
 run = "npm run build:docs"
 
 [tasks.dev]
@@ -55,5 +55,5 @@ description = "Run production Markdown system tests"
 run = "npm run test:prod"
 
 [tasks.deploy]
-description = "Build client, generate Pandoc docs, and deploy to Cloudflare Workers"
+description = "Build client, generate Typst PDF docs, and deploy to Cloudflare Workers"
 run = "npm run deploy"

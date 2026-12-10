@@ -20,7 +20,7 @@ dist/
 public/
 src/generated/
 src/client/viz-core.js
-.pandoc-cache/
+.typst-cache/
 _data/
 assets/generated/
 holidays.ics
