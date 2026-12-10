@@ -1,0 +1,182 @@
+const { test, expect } = require('@playwright/test');
+
+const SITE_ORIGIN = 'https://www.speedshop.co';
+
+const STATIC_ROUTES = [
+  '/',
+  '/retainer.html',
+  '/slack.html',
+  '/status.html',
+  '/four-line-fridays.html',
+  '/threadpilot.html',
+  '/rpw_checkout_success.html',
+  '/blog/',
+];
+
+function toLocalPath(rawUrl) {
+  if (rawUrl.startsWith('//')) {
+    return null;
+  }
+  if (rawUrl.startsWith('/')) {
+    return rawUrl;
+  }
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.origin === SITE_ORIGIN) {
+      return `${parsed.pathname}${parsed.search}${parsed.hash}` || '/';
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function extractIds(html) {
+  const ids = new Set();
+  for (const match of html.matchAll(/\sid="([^"]+)"/g)) {
+    ids.add(match[1]);
+  }
+  return ids;
+}
+
+test.describe('Built-output link, anchor, and feed integrity', () => {
+  test('every URL in sitemap.xml, feed.xml, and llms.txt returns 200', async ({ request }) => {
+    const urls = new Set();
+
+    const sitemapRes = await request.get('/sitemap.xml');
+    expect(sitemapRes.status()).toBe(200);
+    const sitemap = await sitemapRes.text();
+    for (const match of sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)) {
+      urls.add(match[1].trim());
+    }
+
+    const feedRes = await request.get('/feed.xml');
+    expect(feedRes.status()).toBe(200);
+    const feed = await feedRes.text();
+    for (const match of feed.matchAll(/<link>([^<]+)<\/link>/g)) {
+      urls.add(match[1].trim());
+    }
+
+    const llmsRes = await request.get('/llms.txt');
+    expect(llmsRes.status()).toBe(200);
+    const llms = await llmsRes.text();
+    for (const match of llms.matchAll(/\(https:\/\/www\.speedshop\.co([^)]*)\)/g)) {
+      urls.add(`${SITE_ORIGIN}${match[1] || '/'}`);
+    }
+
+    expect(urls.size).toBeGreaterThan(10);
+
+    const broken = [];
+    for (const raw of urls) {
+      const localPath = toLocalPath(raw);
+      if (!localPath) {
+        continue;
+      }
+      const res = await request.get(localPath);
+      if (res.status() !== 200) {
+        broken.push(`${localPath} -> ${res.status()}`);
+      }
+    }
+    expect(broken).toEqual([]);
+  });
+
+  test('every internal href, fragment anchor, and image src resolves cleanly', async ({
+    request,
+  }) => {
+    const blogRes = await request.get('/_data/blog');
+    expect(blogRes.status()).toBe(200);
+    const blogData = await blogRes.json();
+    const allRoutes = [...STATIC_ROUTES, ...blogData.posts.map((p) => p.url)];
+
+    const pageCache = new Map();
+    const statusCache = new Map();
+
+    async function fetchPage(pathname) {
+      if (pageCache.has(pathname)) {
+        return pageCache.get(pathname);
+      }
+      const res = await request.get(pathname);
+      const html = res.status() === 200 ? await res.text() : '';
+      const entry = { status: res.status(), html, ids: extractIds(html) };
+      pageCache.set(pathname, entry);
+      statusCache.set(pathname, res.status());
+      return entry;
+    }
+
+    async function checkAsset(pathname) {
+      if (statusCache.has(pathname)) {
+        return statusCache.get(pathname);
+      }
+      const res = await request.get(pathname);
+      statusCache.set(pathname, res.status());
+      return res.status();
+    }
+
+    const brokenLinks = [];
+    const brokenAnchors = [];
+    const brokenImages = [];
+
+    for (const route of allRoutes) {
+      const page = await fetchPage(route);
+      expect(page.status, route).toBe(200);
+
+      for (const match of page.html.matchAll(/<a\b[^>]*\shref="([^"]+)"/g)) {
+        const href = match[1].trim();
+        if (
+          !href ||
+          href.startsWith('mailto:') ||
+          href.startsWith('tel:') ||
+          href.startsWith('javascript:')
+        ) {
+          continue;
+        }
+        if (href.startsWith('#')) {
+          const frag = href.slice(1);
+          if (frag && !page.ids.has(frag)) {
+            brokenAnchors.push(`${route} -> #${frag}`);
+          }
+          continue;
+        }
+        const local = toLocalPath(href);
+        if (!local) {
+          continue;
+        }
+        const [pathWithQuery, frag] = local.split('#');
+        const pathname = pathWithQuery.split('?')[0] || '/';
+        if (pathname.endsWith('.pdf')) {
+          continue;
+        }
+        if (frag) {
+          const target = await fetchPage(pathname);
+          if (target.status !== 200) {
+            brokenLinks.push(`${route} -> ${pathname} (${target.status})`);
+          } else if (!target.ids.has(frag)) {
+            brokenAnchors.push(`${route} -> ${pathname}#${frag}`);
+          }
+        } else {
+          const status = await checkAsset(pathname);
+          if (status !== 200) {
+            brokenLinks.push(`${route} -> ${pathname} (${status})`);
+          }
+        }
+      }
+
+      for (const match of page.html.matchAll(/<img\b[^>]*\ssrc="([^"]+)"/g)) {
+        const src = match[1].trim();
+        const local = toLocalPath(src);
+        if (!local) {
+          continue;
+        }
+        const pathname = local.split('?')[0];
+        const status = await checkAsset(pathname);
+        if (status !== 200) {
+          brokenImages.push(`${route} -> ${pathname} (${status})`);
+        }
+      }
+    }
+
+    expect(brokenLinks, 'broken internal links').toEqual([]);
+    expect(brokenAnchors, 'broken fragment anchors').toEqual([]);
+    expect(brokenImages, 'broken internal images').toEqual([]);
+  });
+});
