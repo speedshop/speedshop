@@ -14,7 +14,7 @@ export default function HomePage({ data }: { readonly data: HomeRouteData }) {
             <canvas
               id="sslogocanvas"
               aria-hidden="true"
-              style={{ display: 'block', width: '100%', height: '100%', opacity: 0, transition: 'opacity 500ms' }}
+              style={{ display: 'block', width: '100%', height: '100%', opacity: 0, transition: 'opacity 180ms' }}
             />
           </div>
           <ContactCta />

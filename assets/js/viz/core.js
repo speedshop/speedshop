@@ -1,4 +1,4 @@
-const N = 512;
+const N = 256;
 
 const PRE = `precision highp float;
 uniform float T;uniform vec2 R;uniform sampler2D D;
@@ -37,10 +37,10 @@ if(r<.02||t>5.)break;}
 return clamp(r,0.,1.);}`;
 
 const sdfCache = new Map();
+let baseSignedDist = null;
 
-const buildSDF = (spread) => {
-  const cached = sdfCache.get(spread);
-  if (cached) return cached;
+const getBaseSignedDist = () => {
+  if (baseSignedDist) return baseSignedDist;
   const c = document.createElement('canvas');
   c.width = c.height = N;
   const x = c.getContext('2d');
@@ -77,9 +77,21 @@ const buildSDF = (spread) => {
   }
   dt(din);
   dt(dout);
+  baseSignedDist = new Float32Array(N * N);
+  for (let i = 0; i < N * N; i++) {
+    baseSignedDist[i] = dout[i] - din[i];
+  }
+  return baseSignedDist;
+};
+
+const buildSDF = (spread) => {
+  const cached = sdfCache.get(spread);
+  if (cached) return cached;
+  const dist = getBaseSignedDist();
+  const scaledSpread = spread * (N / 512);
   const sdf = new Uint8Array(N * N);
   for (let i = 0; i < N * N; i++) {
-    sdf[i] = 255 * (0.5 + Math.max(-1, Math.min(1, (dout[i] - din[i]) / spread)) / 2);
+    sdf[i] = 255 * (0.5 + Math.max(-1, Math.min(1, dist[i] / scaledSpread)) / 2);
   }
   sdfCache.set(spread, sdf);
   return sdf;

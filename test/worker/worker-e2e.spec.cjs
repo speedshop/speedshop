@@ -106,6 +106,10 @@ test.describe('Workers + Effect + Preact E2E', () => {
     expect(homeHtml).toContain('property="og:title"');
     expect(homeHtml).toContain('id="inline-css"');
 
+    const retainerHtml = await (await request.get('/retainer.html')).text();
+    expect(retainerHtml).toContain('<link rel="modulepreload" href="/assets/js/viz/signal.js">');
+    expect(retainerHtml).toContain("window.vizLoad('signal')");
+
     const entryMatch = homeHtml.match(/src="(\/assets\/entry-[^"]+\.js)"/);
     expect(entryMatch).not.toBeNull();
     const entryRes = await request.get(entryMatch[1]);
