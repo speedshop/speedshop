@@ -37,11 +37,6 @@ RUN apt-get update \
         libxfixes3 \
         libxkbcommon0 \
         libxrandr2 \
-        lmodern \
-        texlive-fonts-recommended \
-        texlive-latex-base \
-        texlive-latex-recommended \
-        texlive-xetex \
     && rm -rf /var/lib/apt/lists/*
 
 RUN case "${TARGETARCH}" in \

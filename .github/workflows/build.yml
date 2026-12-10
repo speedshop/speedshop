@@ -25,6 +25,12 @@ jobs:
         env:
           GENERATED_DATA_FIXTURES_PATH: test/fixtures/generated_data
         run: npm run build
+      - name: Install Typst and verify PDF docs build
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL https://github.com/typst/typst/releases/download/v0.15.1/typst-x86_64-unknown-linux-musl.tar.xz \
+            | tar -xJ --strip-components=1 -C "$HOME/.local/bin" typst-x86_64-unknown-linux-musl/typst
+          PATH="$HOME/.local/bin:$PATH" npm run build:docs
 
   test:
     runs-on: ubuntu-24.04
