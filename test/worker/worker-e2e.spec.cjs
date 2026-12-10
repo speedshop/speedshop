@@ -15,7 +15,7 @@ test.describe('Workers + Effect + Preact E2E', () => {
     });
 
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/?viz=ttt', { waitUntil: 'networkidle' });
+    await page.goto('/?viz=dazzle', { waitUntil: 'networkidle' });
     await page.waitForFunction(() => document.querySelector('#sslogocanvas')?.dataset.viz === '1');
 
     // Viewport prefetch should have fetched /_data/retainer as JSON and preloaded signal.js
@@ -150,7 +150,7 @@ test.describe('Workers + Effect + Preact E2E', () => {
       expect(map.sourcesContent.length).toBeGreaterThan(0);
     }
 
-    for (const viz of ['dazzle', 'signal', 'ttt', 'xerox']) {
+    for (const viz of ['ansi', 'copper', 'dazzle', 'rave', 'signal', 'xerox']) {
       const jsPath = `/assets/js/viz/${viz}.js`;
       const jsRes = await request.get(jsPath);
       expect(jsRes.status(), jsPath).toBe(200);

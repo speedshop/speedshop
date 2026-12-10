@@ -1,7 +1,7 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
 
-const VISUALIZATIONS = ['dazzle', 'xerox', 'ttt', 'copper', 'ansi', 'rave'];
+const VISUALIZATIONS = ['dazzle', 'xerox', 'copper', 'ansi', 'rave'];
 
 // Exercise WebGL rendering even when headless Chromium has no hardware GPU.
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] } });
@@ -11,7 +11,7 @@ test.describe('Homepage visualization', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1394, height: 1110 });
-    await page.goto('/?viz=ttt');
+    await page.goto('/?viz=dazzle');
     await page.addStyleTag({ content: 'html { font-size: 125% !important; }' });
 
     const bounds = await page.evaluate(() => {
@@ -62,18 +62,6 @@ test.describe('Homepage visualization', () => {
         await expect(page.locator('#sslogocanvas')).toBeVisible();
         await expect(page.locator('#sslogocanvas')).toHaveCSS('opacity', '1');
         expect(errors).toEqual([]);
-
-        if (name === 'ttt') {
-          await expect(page.locator('#sslogocanvas')).toHaveCSS('opacity', '1');
-          const before = await page
-            .locator('#sslogocanvas')
-            .evaluate((canvas) => canvas.toDataURL());
-          await page.waitForTimeout(500);
-          const after = await page
-            .locator('#sslogocanvas')
-            .evaluate((canvas) => canvas.toDataURL());
-          expect(after).not.toEqual(before);
-        }
       });
     }
   }
@@ -83,7 +71,7 @@ test.describe('Homepage visualization', () => {
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 390, height: 664 });
-    await page.goto('/?viz=ttt');
+    await page.goto('/?viz=dazzle');
     const canvas = page.locator('#sslogocanvas');
     await expect(canvas).toHaveCSS('opacity', '1');
 
