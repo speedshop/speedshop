@@ -1,6 +1,7 @@
 import type { BlogIndexRouteData } from '../routes';
 import { Link } from '../LinkContext';
-import { Cgrp, Mailing, WordmarkBlogSvg } from '../components';
+import { Cgrp, Mailing } from '../components';
+import { WORDMARK_BLOG_SVG } from '../../generated/wordmark-blog';
 
 export default function BlogIndexPage({ data }: { readonly data: BlogIndexRouteData }) {
   const rows: Array<typeof data.posts> = [];
@@ -12,7 +13,7 @@ export default function BlogIndexPage({ data }: { readonly data: BlogIndexRouteD
     <div className="container">
       <div className="row" style={{ marginTop: '3rem' }}>
         <div className="column">
-          <WordmarkBlogSvg />
+          <span dangerouslySetInnerHTML={{ __html: WORDMARK_BLOG_SVG }} />
           <Link style={{ fontWeight: 300 }} href="/">
             (what&apos;s Speedshop?)
           </Link>
