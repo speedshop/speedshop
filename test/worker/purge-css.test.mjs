@@ -6,7 +6,7 @@ import { purgeCssBundle } from '../../scripts/purge-css.mjs';
 
 const repoRoot = path.resolve(import.meta.dirname, '../..');
 
-describe('Global PurgeCSS helper', () => {
+describe('Per-route PurgeCSS helper', () => {
   it('drops unused selectors while keeping used and safelisted runtime selectors', async () => {
     const sampleCss = `
       .used-class { color: red; }
@@ -30,38 +30,38 @@ describe('Global PurgeCSS helper', () => {
     assert.match(css, /img\[src\$="speedshop_s\.svg"\]/);
   });
 
-  it('generated APP_CSS and POST_CSS drop globally dead rules while preserving cross-route and runtime styles', () => {
-    const appCssPath = path.join(repoRoot, 'src/generated/app-css.ts');
-    const postCssPath = path.join(repoRoot, 'src/generated/post-css.ts');
-    assert.ok(fs.existsSync(appCssPath), 'src/generated/app-css.ts should exist');
-    assert.ok(fs.existsSync(postCssPath), 'src/generated/post-css.ts should exist');
+  it('generated ROUTE_CSS drops dead and cross-route rules while preserving each route and runtime styles', () => {
+    const routeCssPath = path.join(repoRoot, 'src/generated/route-css.ts');
+    assert.ok(fs.existsSync(routeCssPath), 'src/generated/route-css.ts should exist');
 
-    const appCss = fs.readFileSync(appCssPath, 'utf8');
-    const postCss = fs.readFileSync(postCssPath, 'utf8');
+    const source = fs.readFileSync(routeCssPath, 'utf8');
+    const match = source.match(/ROUTE_CSS:[^=]*=\s*(\{[\s\S]*?\});\nexport const DEV_CSS/);
+    assert.ok(match, 'ROUTE_CSS map should be present');
+    const routeCss = JSON.parse(match[1]);
 
-    // Globally unused selectors are dropped
-    assert.doesNotMatch(appCss, /\.column-offset-90/);
-    assert.doesNotMatch(appCss, /\.type-specimen-page/);
-    assert.doesNotMatch(appCss, /\.hero-container/);
-    assert.doesNotMatch(postCss, /\.highlight \.cm/);
-
-    // Cross-route selectors needed for client-side navigation are preserved
-    for (const selector of [
-      '.home-page',
-      '.retainer-title',
-      '.four-line-page',
-      '.status-page',
-      '.status-cell.green',
-      '.status-cell.holiday',
-      '.work-categories-expanded',
-      'speedshop_s.svg',
-    ]) {
-      assert.ok(appCss.includes(selector), `APP_CSS should preserve ${selector}`);
+    for (const [kind, css] of Object.entries(routeCss)) {
+      assert.doesNotMatch(css, /\.column-offset-90/, `${kind} should drop .column-offset-90`);
+      assert.doesNotMatch(css, /\.type-specimen-page/, `${kind} should drop .type-specimen-page`);
+      assert.doesNotMatch(css, /\.hero-container/, `${kind} should drop .hero-container`);
     }
 
-    // Post runtime selectors are preserved
+    assert.ok(routeCss.home.includes('.home-page'));
+    assert.ok(!routeCss.home.includes('.status-page'));
+    assert.ok(!routeCss.home.includes('.four-line-page'));
+
+    assert.ok(routeCss.retainer.includes('.retainer-title'));
+    assert.ok(routeCss.retainer.includes('.work-categories-expanded'));
+    assert.ok(routeCss.retainer.includes('speedshop_s.svg'));
+
+    assert.ok(routeCss.status.includes('.status-page'));
+    assert.ok(routeCss.status.includes('.status-cell.green'));
+    assert.ok(routeCss.status.includes('.status-cell.holiday'));
+
+    assert.ok(routeCss['four-line'].includes('.four-line-page'));
+
     for (const selector of ['.sidenote-toggle', '.is-open', '.marginnote', '.innocuous']) {
-      assert.ok(postCss.includes(selector), `POST_CSS should preserve ${selector}`);
+      assert.ok(routeCss.post.includes(selector), `post CSS should preserve ${selector}`);
     }
+    assert.doesNotMatch(routeCss.post, /\.highlight \.cm/);
   });
 });

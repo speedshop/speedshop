@@ -1,6 +1,5 @@
 import { renderToString } from 'preact-render-to-string';
-import { APP_CSS } from '../generated/app-css';
-import { POST_CSS } from '../generated/post-css';
+import { DEV_CSS, ROUTE_CSS } from '../generated/route-css';
 import {
   TYPE_SPECIMEN_HTML,
   VERTICAL_DEBUG_HTML,
@@ -97,20 +96,7 @@ function renderRouteElement(data: RoutePayload) {
 export function renderDevToolHtml(tool: 'type_specimen' | 'vertical_debug'): string {
   const title = tool === 'type_specimen' ? 'Type Specimen | Speedshop' : 'Vertical Rhythm Debug | Speedshop';
   const bodyHtml = tool === 'type_specimen' ? TYPE_SPECIMEN_HTML : VERTICAL_DEBUG_HTML;
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${title}</title>
-  <style id="inline-css">${APP_CSS}</style>
-  <style id="post-css">${POST_CSS}</style>
-</head>
-<body>
-  <main aria-label="Content">${bodyHtml}</main>
-  ${VERTICAL_DEBUG_OVERLAY_HTML}
-</body>
-</html>`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title><style id="inline-css">${DEV_CSS}</style></head><body><main aria-label="Content">${bodyHtml}</main>${VERTICAL_DEBUG_OVERLAY_HTML}</body></html>`;
 }
 
 export function renderDocumentHtml(
@@ -135,13 +121,13 @@ export function renderDocumentHtml(
     ...(data.kind === 'retainer'
       ? ['<link rel="modulepreload" href="/assets/js/viz/signal.js">']
       : []),
-  ].join('\n  ');
+  ].join('');
 
   const vizBootScript =
     data.kind === 'home'
-      ? 'window.vizP = window.vizLoad();'
+      ? 'window.vizP=window.vizLoad();'
       : data.kind === 'retainer'
-        ? "window.vizPName = 'signal'; window.vizP = window.vizLoad('signal');"
+        ? "window.vizPName='signal';window.vizP=window.vizLoad('signal');"
         : '';
   const seoTags = buildSeoHeadTags(pathname, data);
 
@@ -152,34 +138,8 @@ export function renderDocumentHtml(
         ? { ...data, archive: { ...data.archive, lines: [] } }
         : data;
 
-  const postCssTag = data.kind === 'post' ? `<style id="post-css">${POST_CSS}</style>` : '';
+  const entryTag = entryAsset ? `<script type="module" src="/${entryAsset}"></script>` : '';
+  const debugHtml = options?.includeVerticalDebug ? VERTICAL_DEBUG_OVERLAY_HTML : '';
 
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  ${seoTags}
-  <style id="inline-css">${APP_CSS}</style>
-  ${postCssTag}
-  ${preloadTags}
-  <script>
-    window.vizLoad = function (name) {
-      var vizOptions = name ? [name] : ['dazzle', 'xerox', 'copper', 'ansi', 'rave', 'tunnel'];
-      var vizName = new URLSearchParams(location.search).get('viz');
-      if (vizOptions.indexOf(vizName) < 0) {
-        vizName = vizOptions[(Math.random() * vizOptions.length) | 0];
-      }
-      return import('/assets/js/viz/' + vizName + '.js');
-    };
-    ${vizBootScript}
-  </script>
-</head>
-<body>
-  <div id="root">${appHtml}</div>
-  <script id="__ROUTE_DATA__" type="application/json">${safeJsonForScript(dehydratedData)}</script>
-  ${entryAsset ? `<script type="module" src="/${entryAsset}"></script>` : ''}
-  ${options?.includeVerticalDebug ? VERTICAL_DEBUG_OVERLAY_HTML : ''}
-</body>
-</html>`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${seoTags}<style id="inline-css">${ROUTE_CSS[data.kind]}</style>${preloadTags}<script>window.vizLoad=function(name){var vizOptions = name ? [name] : ['dazzle', 'xerox', 'copper', 'ansi', 'rave', 'tunnel'];var v=new URLSearchParams(location.search).get('viz');if(vizOptions.indexOf(v)<0)v=vizOptions[(Math.random()*vizOptions.length)|0];return import('/assets/js/viz/'+v+'.js');};${vizBootScript}</script></head><body><div id="root">${appHtml}</div><script id="__ROUTE_DATA__" type="application/json">${safeJsonForScript(dehydratedData)}</script>${entryTag}${debugHtml}</body></html>`;
 }

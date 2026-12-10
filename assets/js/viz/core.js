@@ -188,50 +188,8 @@ const runGL = (canvas, make, onFirstFrame) => {
   return { resize, start, stop, destroy };
 };
 
-const run2D = (canvas, make, onFirstFrame) => {
-  const viz = make({ canvas });
-  if (!viz) return null;
-
-  let W = 0, H = 0, frameId = null, shown = false, still = false, t0 = 0, frames = 0;
-  const resize = () => {
-    const scale = Math.min(devicePixelRatio || 1, 1.25);
-    const w = Math.max(1, (canvas.clientWidth * scale) | 0);
-    const h = Math.max(1, (canvas.clientHeight * scale) | 0);
-    if (w === W && h === H) return;
-    W = canvas.width = w;
-    H = canvas.height = h;
-    if (viz.resize) viz.resize(W, H);
-  };
-  const frame = (now) => {
-    frameId = null;
-    resize();
-    viz.draw(still ? (viz.staticT || 0) : (now - t0) / 1000, still);
-    canvas.dataset.vizFrames = String(++frames);
-    if (!shown) {
-      shown = true;
-      if (onFirstFrame) onFirstFrame();
-    }
-    if (!still) frameId = requestAnimationFrame(frame);
-  };
-  const stop = () => {
-    if (frameId !== null) cancelAnimationFrame(frameId);
-    frameId = null;
-  };
-  const destroy = () => {
-    stop();
-    canvas.width = 0;
-    canvas.height = 0;
-  };
-  const start = (asStill) => {
-    still = !!asStill;
-    if (!t0) t0 = performance.now();
-    if (frameId === null) frameId = requestAnimationFrame(frame);
-  };
-  return { resize, start, stop, destroy };
-};
-
 export const boot = (canvas, moduleP, onFirstFrame, shouldBoot) =>
   moduleP.then((m) => {
     if (shouldBoot && !shouldBoot()) return null;
-    return (m.canvas2d ? run2D : runGL)(canvas, m.make, onFirstFrame);
+    return runGL(canvas, m.make, onFirstFrame);
   });

@@ -1,6 +1,6 @@
 import { hydrate } from 'preact';
 import type { ComponentChildren } from 'preact';
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { AppShell } from '../shared/AppShell';
 import { RouterContext } from '../shared/LinkContext';
 import { kindFromPath, normalizePathname, toDataEndpoint } from '../shared/routes';
@@ -54,7 +54,20 @@ const chunkLoaders: Record<RoutePayload['kind'], () => Promise<PageRenderer>> = 
     ),
 };
 
+const cssLoaders: Record<RoutePayload['kind'], () => Promise<string>> = {
+  home: () => import('../generated/css/home').then((mod) => mod.default),
+  retainer: () => import('../generated/css/retainer').then((mod) => mod.default),
+  blog: () => import('../generated/css/blog').then((mod) => mod.default),
+  post: () => import('../generated/css/post').then((mod) => mod.default),
+  slack: () => import('../generated/css/slack').then((mod) => mod.default),
+  status: () => import('../generated/css/status').then((mod) => mod.default),
+  'four-line': () => import('../generated/css/four-line').then((mod) => mod.default),
+  threadpilot: () => import('../generated/css/threadpilot').then((mod) => mod.default),
+  'rpw-success': () => import('../generated/css/rpw-success').then((mod) => mod.default),
+};
+
 const loadedPages = new Map<RoutePayload['kind'], PageRenderer>();
+const loadedCss = new Map<RoutePayload['kind'], string>();
 
 function loadPageChunk(kind: RoutePayload['kind']): Promise<PageRenderer> {
   const existing = loadedPages.get(kind);
@@ -65,9 +78,20 @@ function loadPageChunk(kind: RoutePayload['kind']): Promise<PageRenderer> {
   });
 }
 
+function loadRouteCss(kind: RoutePayload['kind']): Promise<string> {
+  const existing = loadedCss.get(kind);
+  if (existing !== undefined) {return Promise.resolve(existing);}
+  return cssLoaders[kind]().then((css) => {
+    loadedCss.set(kind, css);
+    return css;
+  });
+}
+
 function preloadChunk(pathname: string): Promise<PageRenderer | null> {
   const kind = kindFromPath(pathname);
-  return kind ? loadPageChunk(kind) : Promise.resolve(null);
+  if (!kind) {return Promise.resolve(null);}
+  void loadRouteCss(kind);
+  return loadPageChunk(kind);
 }
 
 const prefetchCache = new Map<string, Promise<RoutePayload>>();
@@ -316,20 +340,31 @@ function ClientApp({
   initialData,
   initialPath,
   initialRenderPage,
+  initialCss,
 }: {
   readonly initialData: RoutePayload;
   readonly initialPath: string;
   readonly initialRenderPage: PageRenderer;
+  readonly initialCss: string;
 }) {
   const [routeState, setRouteState] = useState<{
     path: string;
     data: RoutePayload;
     renderPage: PageRenderer;
+    css: string;
   }>({
     path: initialPath,
     data: initialData,
     renderPage: initialRenderPage,
+    css: initialCss,
   });
+
+  useLayoutEffect(() => {
+    const styleEl = document.getElementById('inline-css');
+    if (styleEl && styleEl.textContent !== routeState.css) {
+      styleEl.textContent = routeState.css;
+    }
+  }, [routeState.css]);
 
   useEffect(() => {
     initMobileSidenotes();
@@ -348,15 +383,16 @@ function ClientApp({
 
       const dataPromise = prefetchCache.get(normalized) ?? fetchRouteData(normalized);
       const pagePromise = loadPageChunk(kind);
+      const cssPromise = loadRouteCss(kind);
 
-      Promise.all([dataPromise, pagePromise])
-        .then(([data, renderPage]) => {
+      Promise.all([dataPromise, pagePromise, cssPromise])
+        .then(([data, renderPage, css]) => {
           if (pushHistory) {
             window.history.pushState({ path: normalized }, '', normalized);
           }
           document.title = data.title;
           window.scrollTo(0, 0);
-          setRouteState({ path: normalized, data, renderPage });
+          setRouteState({ path: normalized, data, renderPage, css });
         })
         .catch(() => {
           window.location.href = normalized;
@@ -426,6 +462,8 @@ async function hydrateApp() {
     };
   }
   const initialPath = normalizePathname(window.location.pathname);
+  const initialCss = document.getElementById('inline-css')?.textContent ?? '';
+  loadedCss.set(initialData.kind, initialCss);
   prefetchCache.set(initialPath, Promise.resolve(initialData));
   const initialRenderPage = await loadPageChunk(initialData.kind);
   hydrate(
@@ -433,6 +471,7 @@ async function hydrateApp() {
       initialData={initialData}
       initialPath={initialPath}
       initialRenderPage={initialRenderPage}
+      initialCss={initialCss}
     />,
     rootEl
   );
