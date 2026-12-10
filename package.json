@@ -7,7 +7,7 @@
     "build:client": "npm run prepare:content && vite build",
     "build:docs": "node scripts/build-docs.mjs",
     "build": "npm run build:client && npm run typecheck",
-    "dev": "npm run build:client && wrangler dev --port 8788",
+    "dev": "node scripts/dev.mjs",
     "deploy": "npm run build && npm run build:docs && wrangler deploy",
     "typecheck": "tsc --noEmit",
     "test": "playwright test --config playwright.config.cjs",
