@@ -293,4 +293,51 @@ test.describe('Workers + Effect + Preact E2E', () => {
     await expect(page.locator('.four-line-result')).toHaveCount(totalCount);
     expect(errors).toEqual([]);
   });
+
+  test('sets baseline security headers and serves a styled HTML 404 page for missing routes', async ({
+    request,
+    page,
+  }) => {
+    const homeRes = await request.get('/');
+    expect(homeRes.status()).toBe(200);
+    expect(homeRes.headers()['x-content-type-options']).toBe('nosniff');
+    expect(homeRes.headers()['referrer-policy']).toBe('strict-origin-when-cross-origin');
+    expect(homeRes.headers()['x-frame-options']).toBe('DENY');
+    expect(homeRes.headers()['permissions-policy']).toContain('camera=()');
+    expect(homeRes.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
+    expect(homeRes.headers()['content-security-policy']).toContain("object-src 'self'");
+
+    const jsonRes = await request.get('/_data/home');
+    expect(jsonRes.status()).toBe(200);
+    expect(jsonRes.headers()['x-content-type-options']).toBe('nosniff');
+    expect(jsonRes.headers()['referrer-policy']).toBe('strict-origin-when-cross-origin');
+
+    const imgRes = await request.get('/assets/img/nate.png');
+    expect(imgRes.status()).toBe(200);
+    expect(imgRes.headers()['x-content-type-options']).toBe('nosniff');
+
+    for (const missingPath of ['/definitely-missing-page', '/blog/does-not-exist-999/']) {
+      const notFound = await request.get(missingPath);
+      expect(notFound.status(), missingPath).toBe(404);
+      expect(notFound.headers()['content-type'], missingPath).toContain('text/html');
+      expect(notFound.headers()['x-content-type-options'], missingPath).toBe('nosniff');
+      const body = await notFound.text();
+      expect(body).toContain('Page not found');
+      expect(body).toContain('href="/"');
+      expect(body).toContain('href="/blog/"');
+    }
+
+    const missingData = await request.get('/_data/nope-404');
+    expect(missingData.status()).toBe(404);
+    expect(missingData.headers()['content-type']).toContain('application/json');
+
+    // Verify CSP does not break /status.html SVG <object> or cause console errors
+    const cspErrors = [];
+    page.on('console', (m) => {
+      if (m.type() === 'error') cspErrors.push(m.text());
+    });
+    await page.goto('/status.html', { waitUntil: 'networkidle' });
+    await expect(page.locator('object.sla-histogram')).toBeVisible();
+    expect(cspErrors).toEqual([]);
+  });
 });

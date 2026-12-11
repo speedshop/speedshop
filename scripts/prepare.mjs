@@ -800,7 +800,13 @@ if (fs.existsSync(archivesSrc)) {
 // 6. Generate _headers (Workers Static Assets), robots.txt, llms.txt, feed.xml, sitemap.xml into public/
 fs.writeFileSync(
   path.join(publicDir, '_headers'),
-  `/assets/*.js
+  `/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
+  X-Frame-Options: SAMEORIGIN
+
+/assets/*.js
   Cache-Control: public, max-age=31536000, immutable
 
 /assets/*.js.map
