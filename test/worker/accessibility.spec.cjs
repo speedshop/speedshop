@@ -11,6 +11,7 @@ const CANONICAL_ROUTES = [
   '/rpw_checkout_success.html',
   '/blog/',
   '/blog/cybersecurity-and-ai/',
+  '/blog/why-premature-optimization-is-bad/',
 ];
 
 const SCHEMES = ['light', 'dark'];
