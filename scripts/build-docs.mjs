@@ -105,12 +105,16 @@ function resolveLocalImage(rawSrc) {
   if (!src.startsWith('/')) {
     src = `/${src}`;
   }
-  const cleanPath = src.split('?')[0].split('#')[0];
+  let cleanPath = src.split('?')[0].split('#')[0];
+  let ext = path.extname(cleanPath).toLowerCase();
+  if (ext === '.mp4') {
+    cleanPath = `${cleanPath.slice(0, -4)}.poster.jpg`;
+    ext = '.jpg';
+  }
   const fullPath = path.join(repoRoot, cleanPath.slice(1));
   if (!fs.existsSync(fullPath) || !fs.statSync(fullPath).isFile()) {
     return null;
   }
-  const ext = path.extname(cleanPath).toLowerCase();
   if (!['.png', '.jpg', '.jpeg', '.gif', '.svg'].includes(ext)) {
     return null;
   }

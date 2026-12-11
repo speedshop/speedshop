@@ -307,7 +307,7 @@ function mountViz(): () => void {
 function initMobileSidenotes() {
   const sidenotes = document.querySelectorAll<HTMLElement>('.post .sidenote');
   sidenotes.forEach((sn, idx) => {
-    if (sn.dataset.sidenoteBound || sn.querySelector('img')) {return;}
+    if (sn.dataset.sidenoteBound || sn.querySelector('img, video')) {return;}
     sn.dataset.sidenoteBound = '1';
 
     const numEl = sn.querySelector('.sidenote-number');
@@ -334,6 +334,27 @@ function initMobileSidenotes() {
 
     sn.insertAdjacentElement('beforebegin', btn);
   });
+}
+
+function initPostGifMotion(): () => void {
+  const videos = document.querySelectorAll<HTMLVideoElement>('video.post-gif');
+  if (videos.length === 0) {return () => {};}
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const sync = () => {
+    videos.forEach((v) => {
+      if (reduced.matches) {
+        v.removeAttribute('autoplay');
+        v.pause();
+      } else {
+        void v.play().catch(() => {});
+      }
+    });
+  };
+  sync();
+  reduced.addEventListener?.('change', sync);
+  return () => {
+    reduced.removeEventListener?.('change', sync);
+  };
 }
 
 function ClientApp({
@@ -368,7 +389,12 @@ function ClientApp({
 
   useEffect(() => {
     initMobileSidenotes();
-    return mountViz();
+    const cleanupGifs = initPostGifMotion();
+    const cleanupViz = mountViz();
+    return () => {
+      cleanupGifs();
+      cleanupViz();
+    };
   }, [routeState.path]);
 
   const navigateInternal = useCallback(

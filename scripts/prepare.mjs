@@ -337,6 +337,14 @@ for (const { dir, file, isDraft } of postEntries) {
     }
   }
 
+  const renderMp4Video = (src, altText) => {
+    const poster = `${src.slice(0, -4)}.poster.jpg`;
+    const dims = imageInfo[poster];
+    const dimAttrs = dims ? ` width="${dims.width}" height="${dims.height}"` : '';
+    const safeAlt = altText.replaceAll('"', '&quot;');
+    return `<video class="post-gif" autoplay loop muted playsinline preload="metadata" poster="${poster}"${dimAttrs} aria-label="${safeAlt}"><source src="${src}" type="video/mp4" /><img src="${poster}" alt="${safeAlt}"${dimAttrs} loading="lazy" decoding="async" /></video>`;
+  };
+
   let processed = body.replaceAll(
     /\{%\s*marginnote_lazy\s+([\s\S]*?)\s*%\}/g,
     (_, args) => {
@@ -347,7 +355,12 @@ for (const { dir, file, isDraft } of postEntries) {
           : `/assets/posts/img/${rawImg}`;
       const cls = noMobile === 'true' ? 'marginnote no-mobile' : 'marginnote';
       const captionHtml = caption ? `<figcaption>${marked.parseInline(caption)}</figcaption>` : '';
-      return `<figure class="${cls}"><img src="${src}" loading="lazy" alt="${(caption || rawImg).replaceAll('"', '&quot;')}" />${captionHtml}</figure>`;
+      const fallbackAlt = path.basename(src).replace(/\.[^.]+$/, '').replaceAll(/[-_]+/g, ' ');
+      const altText = caption || fallbackAlt;
+      const mediaHtml = src.toLowerCase().endsWith('.mp4')
+        ? renderMp4Video(src, altText)
+        : `<img src="${src}" loading="lazy" alt="${altText.replaceAll('"', '&quot;')}" />`;
+      return `<figure class="${cls}">${mediaHtml}${captionHtml}</figure>`;
     }
   );
   processed = processed.replaceAll(/\{%\s*sidenote\s+([\s\S]*?)\s*%\}/g, (_, rawArgs) => {
@@ -388,11 +401,16 @@ for (const { dir, file, isDraft } of postEntries) {
   renderer.code = ({ text, lang }) => highlightCodeBlock(text, lang);
 
   const rawPostHtml = await marked.parse(processed, { renderer });
-  // Ensure every <img> in generated post HTML declares explicit loading, decoding, and (for local images) width/height
+  // Convert any <img src="...mp4"> to <video> and ensure every <img> declares loading, decoding, and width/height
   const postHtml = rawPostHtml.replaceAll(/<img\b[^>]*>/gi, (tag) => {
-    let updated = tag;
-    const srcMatch = updated.match(/\bsrc="([^"]+)"/i);
+    const srcMatch = tag.match(/\bsrc="([^"]+)"/i);
     const src = srcMatch?.[1];
+    if (src && src.toLowerCase().endsWith('.mp4')) {
+      const altMatch = tag.match(/\balt="([^"]*)"/i);
+      const fallbackAlt = path.basename(src).replace(/\.[^.]+$/, '').replaceAll(/[-_]+/g, ' ');
+      return renderMp4Video(src, altMatch?.[1] || fallbackAlt);
+    }
+    let updated = tag;
     if (src && !/\bwidth=/i.test(updated) && !/\bheight=/i.test(updated)) {
       const dims = imageInfo[src];
       if (dims) {

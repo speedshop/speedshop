@@ -26,7 +26,7 @@ Some of this is actually a good thing. There's a reason that the classic program
 
 Often, my consulting clients are at a point in their organization where they're no longer scraping by on ramen and cheeto dust, but have a solid business that's expanding (slowly or quickly). They've finally gotten their heads above water and they're ready to start thriving, not just surviving. People don't come to me when they're still trying to achieve product market fit unless things have become untenable, and then that's more of a rescue job.
 
-{% marginnote_lazy travoltawallet.gif|When the time comes to set the budget on performance instead of feature velocity.|true %}
+{% marginnote_lazy travoltawallet.mp4|When the time comes to set the budget on performance instead of feature velocity.|true %}
 
 This is a natural and correct progression. It also means organizations accumulate performance debt during that initial period of building and obtaining product-market fit. I think there may be some that believe that all kinds of technical debt are some kind of sinful black stain on any organization, and that if you just Coded The Right Way or were a Software Craftsperson™ this would not have happened. I think that's probably wrong. Before achieving ramen profitability, businesses must take out technical debt as a kind of financing of their own product development runway. This will happen regardless of one's coding techniques or knowledge level.
 
@@ -70,7 +70,7 @@ Also, during those workshops, I don't emphasize "pre-baked" problem/solutions, b
 
 In the Slack channel for the Complete Guide to Rails Performance, we've had a few conversations about managing performance work in the software organization.
 
-{% marginnote_lazy elmoflames.gif|Walking into the office on Monday like|true %}
+{% marginnote_lazy elmoflames.mp4|Walking into the office on Monday like|true %}
 
 An organizational culture that always places completeness over quality inevitably runs into issues. Often when I get new clients, they're experiencing not just performance issues but have problems with all the various dimensions of software quality: low correctness (an excess of bugs and lack of test coverage), high complexity ("technical debt", spaghetti organization), and a poor deployment pipeline (broken builds, janky deploys). These aspects of software quality tend to either all be good or all be bad. Project management can (and often should) sacrifice quality for a period of time to prioritize completeness and features, but when it's done pathologically, it inevitably leads to ruin.
 
@@ -86,7 +86,7 @@ Software engineers are often poor communicators, and they very often fail to com
 
 Think of it this way: how do you think the project managers in your organization would answer the following questions?
 
-{% marginnote_lazy bezos.gif|Bezos showering in your AWS bill|true %}
+{% marginnote_lazy bezos.mp4|Bezos showering in your AWS bill|true %}
 
 1. Is your tolerance for the slowness of our application infinite? (i.e. can the app just beachball for all customers all the time?)
 2. Do you have infinite money to spend on our EC2 instance bills?

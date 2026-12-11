@@ -169,6 +169,21 @@ test.describe('Built-output link, anchor, and feed integrity', () => {
         const src = match[1].trim();
         const local = toLocalPath(src);
         if (!local) {
+          brokenImages.push(`${route} -> external hotlinked image ${src}`);
+          continue;
+        }
+        const pathname = local.split('?')[0];
+        const status = await checkAsset(pathname);
+        if (status !== 200) {
+          brokenImages.push(`${route} -> ${pathname} (${status})`);
+        }
+      }
+
+      for (const match of page.html.matchAll(/<(?:video|source)\b[^>]*\s(?:poster|src)="([^"]+)"/g)) {
+        const src = match[1].trim();
+        const local = toLocalPath(src);
+        if (!local) {
+          brokenImages.push(`${route} -> external media ${src}`);
           continue;
         }
         const pathname = local.split('?')[0];

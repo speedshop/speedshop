@@ -48,7 +48,7 @@ A virtual machine is a little like a CPU-within-a-CPU. Virtual machines are comp
 
 Before Ruby 1.9, Ruby didn't really have a separate virtual machine step - it just had an interpreter. As your Ruby program ran, it actually interpreted each line of Ruby as it went. Now, we just interpret the code once, turn it into a series of VM instructions, and then execute those instructions. This is much faster than interpreting Ruby constantly.
 
-{% marginnote_lazy turingmachine.gif|A Turing machine, implemented in software, would be a kind of virtual machine. [Wikimedia Commons by RosarioVanTuple](https://commons.wikimedia.org/wiki/File:TuringBeispielDiskretAnimatedGIF_uk.gif)|true %}
+{% marginnote_lazy turingmachine.mp4|A Turing machine, implemented in software, would be a kind of virtual machine. [Wikimedia Commons by RosarioVanTuple](https://commons.wikimedia.org/wiki/File:TuringBeispielDiskretAnimatedGIF_uk.gif)|true %}
 
 The Ruby Virtual Machine understands a simple instruction set. Those instructions are generated from the Ruby code you write by the interpreter, and then the virtual machine instructions are fed into the Ruby VM.
 
@@ -137,7 +137,7 @@ So, because it isn't safe for multiple threads to access the Ruby Virtual Machin
 
 It is extremely common for dynamic language VMs to not be thread-safe. As mentioned, CPython and V8 are the most prominent examples. Java is probably the best example of a semi-dynamic language that _does_ have a threadsafe VM. It's also why so many languages are written on top of the JVM: writing your own threadsafe VM is really hard.
 
-{% marginnote_lazy realize.gif|TFW you realize that there's always going to be locks, the only difference is what level they're implemented at and who implements them|true %}
+{% marginnote_lazy realize.mp4|TFW you realize that there's always going to be locks, the only difference is what level they're implemented at and who implements them|true %}
 
 There's a few good reasons that having a GVL is so popular:
 

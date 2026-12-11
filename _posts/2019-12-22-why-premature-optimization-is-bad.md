@@ -368,7 +368,7 @@ To make sure the test is 100% fair, I only make the change to my local version
 after I check out `minitest` to the same version that Rubygems.org is running
 (5.8.1).
 
-{% marginnote_lazy computers.gif|Even so-called performance experts mess this shit up sometimes.|true %}
+{% marginnote_lazy computers.mp4|Even so-called performance experts mess this shit up sometimes.|true %}
 
 The result? 11 minutes 56 seconds. Longer than the original test! We know my
 code is faster in micro, but the macro benchmark told me that it actually takes

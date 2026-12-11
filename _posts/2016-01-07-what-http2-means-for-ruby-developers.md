@@ -5,10 +5,10 @@ date:   2016-1-7 7:00:00
 summary: "Full HTTP/2 support for Ruby web frameworks is a long way off - but that doesn't mean you can't benefit from HTTP/2 today!"
 readtime: 2112 words/11 minutes
 wordcount: 2112
-image: https://i.imgur.com/7ep6bdy.jpg
+image: /assets/posts/img/7ep6bdy.jpg
 ---
 
-{% marginnote_lazy yC6kwyY.gif|Okay, way too much magical pixie dust|true %}
+{% marginnote_lazy yC6kwyY.mp4|Okay, way too much magical pixie dust|true %}
 
 HTTP/2 is coming! No, wait, HTTP/2 is here! [After publication in Q1 of 2015](https://github.com/http2/http2-spec), HTTP/2 is now an "official thing" in Web-land. As of writing (December 2015), [caniuse.com estimates about 70% of browsers globally can now support HTTP/2](http://caniuse.com/#feat=http2). So, I can use HTTP/2 in my Ruby application *today*, right? After all, Google says that [some pages can load up to 50% faster just by adding HTTP/2/SPDY support](https://www.chromium.org/spdy/spdy-whitepaper/), it's magical web-speed pixie dust! Let's get it going!
 
@@ -57,7 +57,7 @@ This compression will probably be one of the first HTTP2 features that Rails app
 
 ### Multiplexing
 
-{% marginnote_lazy mcxYuDb.gif|Damn, shoulda multiplexed.|true %}
+{% marginnote_lazy mcxYuDb.mp4|Damn, shoulda multiplexed.|true %}
 
 Multiplexing is a fancy word for two-way communication. HTTP 1.x was a one-way street - you could only communicate in one direction at a time. This is sort of like a walkie-talkie - if one person is transmitting with a walkie-talkie, the person on the other walkie-talkie can't transmit until the first person lets off the "transmit" button.
 
@@ -83,7 +83,7 @@ HTTP/2 will especially benefit users in high-latency environments like mobile ne
 
 ### Binary
 
-{% marginnote_lazy /assets/posts/img/computers.gif|<a href="https://www.youtube.com/watch?v=1eA3XCvrK90">I'm a computer!</a>|true %}
+{% marginnote_lazy /assets/posts/img/computers.mp4|<a href="https://www.youtube.com/watch?v=1eA3XCvrK90">I'm a computer!</a>|true %}
 
 HTTP/2 is a binary protocol. This means that, instead of plain text being sent across the wire, we're sending 1s and 0s. In short, this means HTTP/2 will be easier for implementers, because plain-text protocols are often more difficult to control for edge-cases. But for clients and servers, we should see slightly better bandwidth utilization.
 

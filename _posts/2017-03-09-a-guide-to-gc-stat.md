@@ -8,14 +8,14 @@ wordcount: 1560
 image: gcquote.jpg
 ---
 
-{% marginnote_lazy garbage.gif|I call that an object leak.|true %}
+{% marginnote_lazy garbage.mp4|I call that an object leak.|true %}
 Most Ruby programmers don't have any idea how garbage collection works in their runtime - what triggers it, how often it runs, and what is garbage collected and what isn't. That's not entirely a bad thing - garbage collection in dynamic languages like Ruby is usually pretty complex, and Ruby programmers are better off just focusing on writing code that matters for their users.
 
 But, occasionally, you get bitten by GC - either it's running too often or not enough, or your process is using tons of memory but you don't know why. Or maybe you're just curious about how GC works!
 
 One way we can learn a bit about garbage collection in CRuby (that is, the standard Ruby runtime, written in C) is to look at the built-in `GC` module. If you haven't [read the docs](https://ruby-doc.org/core-2.4.0/GC.html) of this module, check it out. There's a lot of interesting methods in there. But for right now, we're just going to look at one: `GC.stat`.
 
-{% marginnote_lazy bunneh.gif|Me, reading MRI source.|true %}
+{% marginnote_lazy bunneh.mp4|Me, reading MRI source.|true %}
 
 `GC.stat` outputs a hash with a bunch of different numbers, but none of these numbers are really well documented, and some are just completely confusing unless you actually read the C code for Ruby's GC! Rather than having you do that yourself, I've done it for you. Let's take a look at all the information in `GC.stat` and see what we can learn about GC in Ruby.
 

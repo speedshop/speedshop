@@ -151,7 +151,7 @@ preloading anyway.
 
 ### Container size
 
-{% marginnote_lazy hungry.gif|Gimme some of that memory, boi|true %}
+{% marginnote_lazy hungry.mp4|Gimme some of that memory, boi|true %}
 In general, we want to make sure we're utilizing 70-80% of our server's available CPU and memory. These needs will differ between applications, and the ratio between CPU cores and GB of memory will differ in turn. One application might be happiest on a 4 vCPU / 4 GB of RAM server with 6 Ruby processes, while another less-memory-hungry and more CPU-heavy application might do well with 8 vCPUs and 2GB of RAM. There's no one perfect container size, but the ratio between CPU and memory should be chosen based on your actual production metrics.
 
 {% marginnote_lazy spicywinner.jpg||true %}
