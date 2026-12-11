@@ -22,16 +22,8 @@ module.exports = defineConfig({
 
   projects: [
     {
-      name: 'worker-e2e',
-      testDir: path.resolve(__dirname, 'test/worker'),
-      use: {
-        browserName: 'chromium',
-        ...(process.env.CI ? {} : { channel: 'chrome' }),
-      },
-    },
-    {
-      name: 'browser-specs',
-      testDir: path.resolve(__dirname, 'test/browser'),
+      name: 'contract',
+      testDir: path.resolve(__dirname, 'test/contract'),
       use: {
         browserName: 'chromium',
         ...(process.env.CI ? {} : { channel: 'chrome' }),
@@ -43,6 +35,14 @@ module.exports = defineConfig({
       use: {
         browserName: 'chromium',
         javaScriptEnabled: false,
+        ...(process.env.CI ? {} : { channel: 'chrome' }),
+      },
+    },
+    {
+      name: 'impl',
+      testDir: path.resolve(__dirname, 'test/impl'),
+      use: {
+        browserName: 'chromium',
         ...(process.env.CI ? {} : { channel: 'chrome' }),
       },
     },

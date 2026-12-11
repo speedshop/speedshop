@@ -13,8 +13,9 @@
     "lint": "oxlint src/ scripts/ && node scripts/lint-css-rhythm.mjs",
     "typecheck": "tsc --noEmit",
     "test": "playwright test --config playwright.config.cjs",
-    "test:unit": "node --test test/worker/*.test.mjs",
-    "test:worker": "playwright test --config playwright.config.cjs --project=worker-e2e",
+    "test:contract": "playwright test --config playwright.config.cjs --project=contract --project=no-js",
+    "test:impl": "playwright test --config playwright.config.cjs --project=impl",
+    "test:unit": "node --test test/impl/*.test.mjs",
     "test:prod": "node --test test/system/markdown.test.mjs"
   },
   "dependencies": {
