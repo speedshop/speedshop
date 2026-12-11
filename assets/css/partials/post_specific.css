@@ -561,16 +561,19 @@ div.innocuous {
   background-color: var(--color-bg);
   border-top-left-radius: var(--ui-popup-radius);
   display: none;
+  z-index: 100;
 }
 
 .innocuous-close {
   position: absolute;
-  top: var(--ui-card-padding);
-  right: var(--ui-card-padding);
-  display: block;
+  top: var(--ui-space-sm);
+  right: var(--ui-space-sm);
+  display: inline-flex;
+  align-items: center;
+  min-height: 4.4rem;
   background: none;
   border: 0;
-  padding: 0;
+  padding: 0 var(--ui-space-sm);
   line-height: inherit;
   text-decoration: underline;
   font-weight: bold;
@@ -587,6 +590,7 @@ div.innocuous h4 {
   margin: 0px;
   font-size: 2.2rem;
   margin-bottom: var(--ui-space-sm);
+  padding-right: 6.5rem;
   color: var(--color-ink);
 }
 
@@ -608,8 +612,9 @@ div.innocuous form {
 }
 
 div.innocuous input[type='email'] {
-  padding: var(--ui-space-2xs);
-  font-size: 1.1rem;
+  padding: var(--ui-control-padding-block) var(--ui-form-padding-inline);
+  font-size: 1.6rem;
+  min-width: 0;
   flex-grow: 1;
   margin: 0px;
   border-top-right-radius: 0px;
@@ -619,12 +624,45 @@ div.innocuous input[type='email'] {
 div.innocuous input[type='submit'] {
   background-color: var(--color-accent);
   color: var(--color-bg);
-  max-width: 10rem;
+  flex-shrink: 0;
+  max-width: none;
+  padding: 0 var(--ui-space-md);
   letter-spacing: 1px;
-  font-size: .9rem;
+  font-size: 1.1rem;
   border-color: var(--color-accent);
   border-top-left-radius: 0px;
   border-bottom-left-radius: 0px;
+}
+
+@media screen and (max-width: 544px) {
+  div.innocuous {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-width: 100%;
+    width: 100%;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+    border-radius: 0;
+  }
+
+  div.innocuous p {
+    font-size: 1.6rem;
+  }
+}
+
+@media screen and (max-width: 420px) {
+  div.innocuous form {
+    flex-direction: column;
+    row-gap: var(--ui-space-sm);
+  }
+
+  div.innocuous input[type='email'],
+  div.innocuous input[type='submit'] {
+    border-radius: var(--ui-radius);
+    width: 100%;
+  }
 }
 
 .summary {

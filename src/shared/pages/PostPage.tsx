@@ -45,7 +45,7 @@ export default function PostPage({ data }: { readonly data: PostRouteData }) {
   const dismissPopup = () => {
     setPopupVisible(false);
     document.cookie =
-      'nateberkopecShowSignup=true; expires=Fri, 31 Dec 9999 23:59:59 GMT;SameSite=Strict';
+      'nateberkopecShowSignup=true; expires=Fri, 31 Dec 9999 23:59:59 GMT; path=/; SameSite=Strict';
   };
 
   useEffect(() => {
@@ -182,7 +182,7 @@ export default function PostPage({ data }: { readonly data: PostRouteData }) {
         </button>
         <h2 id="innocuous-heading">Get notified on new posts.</h2>
         <p>Straight from the author. No spam, no bullshit. Frequent email-only content.</p>
-        <MailchimpForm />
+        <MailchimpForm onSubmit={dismissPopup} />
       </div>
     </div>
   );
