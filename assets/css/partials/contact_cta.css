@@ -15,14 +15,14 @@
   background: none;
   color: inherit;
   font-size: 3.5rem;
-  line-height: 1.2;
+  line-height: calc(var(--rhythm-side) * 3);
   padding: 0;
   margin: 0 0 var(--rhythm-side);
 }
 
 .contact-cta .contact-cta-copy {
   font-size: 2rem;
-  line-height: 1.5;
+  line-height: var(--rhythm-main);
   max-width: 62rem;
   margin: 0 auto var(--rhythm-side);
 }
@@ -64,11 +64,11 @@
 @media (max-width: 544px) {
   .contact-cta .contact-cta-title {
     font-size: 3.2rem;
+    line-height: calc(var(--rhythm-main) * 2);
   }
 
   .contact-cta .contact-cta-copy {
     font-size: 1.6rem;
-    line-height: var(--rhythm-main);
   }
 }
 
