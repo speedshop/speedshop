@@ -19,19 +19,6 @@
     color: #d0adf0;
   }
 
-  .post .toc {
-    background: var(--color-tertiary);
-
-    & a {
-      color: #bbb;
-
-      &:hover,
-      &:focus {
-        color: var(--color-secondary);
-      }
-    }
-  }
-
   .hero {
     background-color: var(--color-tertiary);
   }
