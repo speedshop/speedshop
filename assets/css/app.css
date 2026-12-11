@@ -1,5 +1,6 @@
 @charset "utf-8";
 
+@import "partials/palette.css";
 @import "partials/variables.css";
 @import "partials/mini-reset.css";
 @import "partials/milligram/milligram.css";

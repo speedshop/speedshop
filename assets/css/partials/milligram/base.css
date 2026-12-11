@@ -16,7 +16,8 @@ html {
 
 /* Default body styles */
 body {
-  color: var(--color-secondary);
+  background-color: var(--color-bg);
+  color: var(--color-ink);
   font-family: 'Helvetica Neue', Inter, Roboto, 'Arial Nova', 'Nimbus Sans', Arial, sans-serif;
   font-size: 2.2em; /* Currently ems cause chrome bug misinterpreting rems on body element */
   font-weight: 300;

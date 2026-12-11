@@ -1,7 +1,7 @@
 /* Code */
 
 code {
-  background: var(--color-tertiary);
+  background: var(--color-surface);
   border-radius: .4rem;
   font-size: 86%;
   margin: 0 .2rem;
@@ -10,8 +10,8 @@ code {
 }
 
 pre {
-  background: var(--color-tertiary);
-  border-left: .3rem solid var(--color-primary);
+  background: var(--color-surface);
+  border-left: .3rem solid var(--color-accent);
   overflow-y: hidden;
 
   & > code {

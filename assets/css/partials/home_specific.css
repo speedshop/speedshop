@@ -39,7 +39,7 @@
 
 #big-black-bar {
   z-index: -100;
-  background: black;
+  background: var(--color-canvas-black);
   position: fixed;
   height: 100vh;
   width: 50%;

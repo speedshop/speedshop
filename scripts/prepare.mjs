@@ -758,7 +758,7 @@ if (!fs.existsSync(histogramDst)) {
   fs.mkdirSync(path.dirname(histogramDst), { recursive: true });
   fs.writeFileSync(
     histogramDst,
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" width="900" height="420" role="img" aria-label="Histogram of business hours until reply"><rect width="900" height="420" fill="#ffffff"/><text x="450" y="210" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" fill="#666">No reply latency samples yet</text></svg>\n`
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" width="900" height="420" role="img" aria-label="Histogram of business hours until reply"><rect width="900" height="420" fill="#ffffff"/><text x="450" y="210" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" fill="#595959">No reply latency samples yet</text></svg>\n`
   );
 }
 

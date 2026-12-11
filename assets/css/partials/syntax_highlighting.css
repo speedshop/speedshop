@@ -1,36 +1,4 @@
-/* Build-time syntax highlighting (highlight.js tokens, WCAG AA contrast in light & dark) */
-
-:root {
-  --hljs-comment: #57606a;
-  --hljs-keyword: #9a1b30;
-  --hljs-string: #0a5c36;
-  --hljs-number: #0550ae;
-  --hljs-title: #6639ba;
-  --hljs-attr: #005a70;
-  --hljs-symbol: #822659;
-  --hljs-tag: #116329;
-  --hljs-deletion: #82071e;
-  --hljs-deletion-bg: #ffebe9;
-  --hljs-addition: #116329;
-  --hljs-addition-bg: #dafbe1;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --hljs-comment: #9ca3af;
-    --hljs-keyword: #ff7b72;
-    --hljs-string: #7ee787;
-    --hljs-number: #79c0ff;
-    --hljs-title: #d2a8ff;
-    --hljs-attr: #79c0ff;
-    --hljs-symbol: #ffa657;
-    --hljs-tag: #7ee787;
-    --hljs-deletion: #ffdcd7;
-    --hljs-deletion-bg: #490202;
-    --hljs-addition: #aff5b4;
-    --hljs-addition-bg: #033a16;
-  }
-}
+/* Build-time syntax highlighting (tokens defined in partials/palette.css) */
 
 .highlight {
   margin-bottom: var(--rhythm-main);
