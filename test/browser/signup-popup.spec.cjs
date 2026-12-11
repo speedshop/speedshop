@@ -15,9 +15,11 @@ const POPUP_DELAY_MS = 60_000;
 
 async function advancePastPopupDelay(page) {
   // Flush post-render effects (e.g., framework hooks scheduled on rAF/setTimeout)
-  // before advancing past the 60s popup delay.
+  // before advancing past the 60s popup delay, and flush again after so effects
+  // triggered by the popup appearing (like Escape listeners) are attached.
   await page.clock.runFor(50);
   await page.clock.fastForward(POPUP_DELAY_MS);
+  await page.clock.runFor(50);
 }
 
 test.describe('Newsletter signup popup', () => {
