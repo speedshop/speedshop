@@ -363,10 +363,19 @@ test.describe('Dark mode must render cleanly on mobile viewports', () => {
     }
     expect(errors).toEqual([]);
   });
+});
 
-  test('dev-only /og_preview renders all generated OG cards and live editor without errors', async ({
+test.describe('Dev-only OpenGraph preview must stay local-only', () => {
+  test('renders all generated OG cards locally and returns 404 on remote hosts', async ({
+    request,
     page,
   }) => {
+    if (process.env.BASE_URL) {
+      const res = await request.get('/og_preview');
+      expect(res.status()).toBe(404);
+      return;
+    }
+
     const errors = [];
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
