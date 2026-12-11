@@ -4,14 +4,31 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
 
-const ROUTES = [
-  { name: 'home', path: '/' },
-  { name: 'retainer', path: '/retainer.html' },
-  { name: 'slack', path: '/slack.html' },
-  { name: 'status', path: '/status.html' },
-  { name: 'blog', path: '/blog/' },
-  { name: 'post', path: '/blog/cybersecurity-and-ai/' },
-];
+const POST_ROUTE = { name: 'post', path: '/blog/cybersecurity-and-ai/' };
+
+function discoverRoutes(repoDir, excludeBlogIndex) {
+  const routesFile = path.join(repoDir, 'src/shared/routes.ts');
+  const source = fs.readFileSync(routesFile, 'utf8');
+  const blockMatch = source.match(/export\s+const\s+STATIC_ROUTES[\s\S]*?=\s*\[([\s\S]*?)\];/);
+  if (!blockMatch) {
+    throw new Error(`Could not parse STATIC_ROUTES from ${routesFile}`);
+  }
+  const routes = [];
+  const entryRe = /kind:\s*'([^']+)'[\s\S]*?canonicalPath:\s*'([^']+)'/g;
+  let match;
+  while ((match = entryRe.exec(blockMatch[1])) !== null) {
+    const [, name, routePath] = match;
+    if (excludeBlogIndex && name === 'blog') {
+      continue;
+    }
+    routes.push({ name, path: routePath });
+  }
+  if (routes.length === 0) {
+    throw new Error(`No static routes discovered in ${routesFile}`);
+  }
+  routes.push(POST_ROUTE);
+  return routes;
+}
 
 const VARIANTS = [
   { name: 'desktop-light', width: 1280, height: 800, colorScheme: 'light' },
@@ -112,6 +129,35 @@ async function captureAll(browser, baseUrl, routes, outDir) {
       const url = `${baseUrl}${route.path}`;
       await page.goto(url, { waitUntil: 'networkidle' });
       await page.evaluate(() => document.fonts?.ready);
+      // Force lazy images to load and decode before fullPage screenshot to prevent race flakes
+      await page.evaluate(async () => {
+        const imgs = Array.from(document.querySelectorAll('img'));
+        for (const img of imgs) {
+          if (img.loading === 'lazy') {
+            img.loading = 'eager';
+          }
+        }
+        await Promise.all(
+          imgs.map((img) => {
+            if (img.complete) {
+              return img.decode().catch(() => {});
+            }
+            return new Promise((resolve) => {
+              img.addEventListener(
+                'load',
+                () => {
+                  img
+                    .decode()
+                    .catch(() => {})
+                    .finally(resolve);
+                },
+                { once: true }
+              );
+              img.addEventListener('error', () => resolve(), { once: true });
+            });
+          })
+        );
+      });
       await page.evaluate(
         () =>
           new Promise((resolve) => {
@@ -239,7 +285,8 @@ async function main() {
   const { baseDir, headDir, outDir } = parseArgs(process.argv.slice(2));
   const allowVisualChange = process.env.ALLOW_VISUAL_CHANGE === '1';
   const excludeBlogIndex = process.env.EXCLUDE_BLOG_INDEX === '1';
-  const routes = excludeBlogIndex ? ROUTES.filter((r) => r.name !== 'blog') : ROUTES;
+  const baseRoutes = discoverRoutes(baseDir, excludeBlogIndex);
+  const headRoutes = discoverRoutes(headDir, excludeBlogIndex);
 
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
@@ -250,7 +297,7 @@ async function main() {
   try {
     browser = await chromium.launch();
 
-    async function captureTarget(dir, targetOutDir) {
+    async function captureTarget(dir, targetRoutes, targetOutDir) {
       const { child, getOutput } = startWrangler(dir, port);
       activeChild = child;
       try {
@@ -261,14 +308,19 @@ async function main() {
           { cause: error }
         );
       }
-      const shots = await captureAll(browser, `http://127.0.0.1:${port}`, routes, targetOutDir);
+      const shots = await captureAll(
+        browser,
+        `http://127.0.0.1:${port}`,
+        targetRoutes,
+        targetOutDir
+      );
       await stopProcess(child);
       activeChild = null;
       return shots;
     }
 
-    const baseShots = await captureTarget(baseDir, path.join(outDir, 'base'));
-    const headShots = await captureTarget(headDir, path.join(outDir, 'head'));
+    const baseShots = await captureTarget(baseDir, baseRoutes, path.join(outDir, 'base'));
+    const headShots = await captureTarget(headDir, headRoutes, path.join(outDir, 'head'));
 
     const diffPage = await browser.newPage();
     const diffs = [];
@@ -296,8 +348,9 @@ async function main() {
 
     await diffPage.close();
 
+    const comparedCount = Array.from(baseShots.keys()).filter((key) => headShots.has(key)).length;
     const report = {
-      checked: baseShots.size,
+      checked: comparedCount,
       changed: diffs.length,
       allowVisualChange,
       excludeBlogIndex,
@@ -306,7 +359,7 @@ async function main() {
     fs.writeFileSync(path.join(outDir, 'report.json'), JSON.stringify(report, null, 2));
 
     const lines = [
-      `Checked ${baseShots.size} screenshots (${routes.length} routes x ${VARIANTS.length} variants).`,
+      `Checked ${comparedCount} screenshots (${comparedCount / VARIANTS.length} routes x ${VARIANTS.length} variants).`,
       '',
     ];
     if (diffs.length === 0) {
