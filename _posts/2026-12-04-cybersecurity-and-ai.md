@@ -5,6 +5,7 @@ date: 2026-12-04 0:00:00
 summary: "My attempt at practical advice on the cybersecurity environment heading into 2027, for platform engineering teams running web applications and other internet-accessible services."
 readtime: 6939 words / 28 minutes
 wordcount: 6939
+og_title: "Web Security In 2027"
 ---
 
 _This was a memo sent to all [Speedshop](https://www.speedshop.co/retainer.html) clients._

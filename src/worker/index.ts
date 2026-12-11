@@ -2,7 +2,13 @@ import { HttpApp, HttpRouter, HttpServerRequest, HttpServerResponse } from '@eff
 import { Effect, ManagedRuntime } from 'effect';
 import { VERTICAL_DEBUG_OVERLAY_HTML } from '../generated/dev-tools';
 import { ContentService, ContentServiceLive } from './services/content';
-import { BUILD_ID, renderDevToolHtml, renderDocumentHtml, renderNotFoundHtml } from './ssr';
+import {
+  BUILD_ID,
+  renderDevToolHtml,
+  renderDocumentHtml,
+  renderNotFoundHtml,
+  renderOgPreviewHtml,
+} from './ssr';
 import { buildEdgeCacheKeyUrl, normalizeRequestPath } from './cache-key';
 import {
   CACHE_CONTROL_DATA,
@@ -211,6 +217,11 @@ export default {
           'content-type': 'text/html; charset=utf-8',
           'cache-control': CACHE_CONTROL_NO_STORE,
         },
+      });
+    }
+    if (isLocal && (url.pathname === '/og_preview.html' || url.pathname === '/og_preview')) {
+      return new Response(renderOgPreviewHtml(), {
+        headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
       });
     }
 

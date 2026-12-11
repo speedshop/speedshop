@@ -36,6 +36,7 @@ title: "${title.replaceAll('"', String.raw`\"`)}"
 date: ${today} 0:00:00
 summary: ""
 readtime: ""
+og_title: ""
 ---
 
 Write your post here.

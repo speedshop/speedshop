@@ -136,11 +136,11 @@ test.describe('Key pages must publish valid SEO metadata, structured data, and d
       expect(Number(w.ogHeight), `${route} og:image:height`).toBeGreaterThan(0);
       const imgPath = new URL(w.ogImage).pathname;
       expect((await request.get(imgPath)).status(), `${route} og:image 200`).toBe(200);
-      if (expectedOgType === 'website') {
-        expect(w.ogImage, `${route} default og:image`).toBe('https://www.speedshop.co/assets/img/opengraph.jpg');
-        expect(w.ogWidth).toBe('1200');
-        expect(w.ogHeight).toBe('630');
-      }
+      expect(w.ogImage, `${route} generated og:image`).toMatch(
+        /^https:\/\/www\.speedshop\.co\/assets\/og\/[a-z0-9-]+\.[a-f0-9]{12}\.png$/
+      );
+      expect(w.ogWidth).toBe('1200');
+      expect(w.ogHeight).toBe('630');
       for (const reqType of expectedTypes) {
         expect(w.graphTypes, `${route} JSON-LD missing ${reqType}`).toContain(reqType);
       }
@@ -336,6 +336,23 @@ test.describe('Dark mode must render cleanly on mobile viewports', () => {
       );
       expect(overflow, `${route} horizontal overflow in dark mode`).toBe(false);
     }
+    expect(errors).toEqual([]);
+  });
+
+  test('dev-only /og_preview renders all generated OG cards and live editor without errors', async ({
+    page,
+  }) => {
+    const errors = [];
+    page.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text());
+    });
+    page.on('pageerror', (e) => errors.push(String(e)));
+
+    await page.goto('/og_preview', { waitUntil: 'networkidle' });
+    await expect(page.locator('#editorPanel')).toBeVisible();
+    const cards = page.locator('#galleryGrid .card-slot');
+    expect(await cards.count()).toBeGreaterThanOrEqual(36);
+    await expect(page.locator('#edSnippet')).toContainText('Rails Made Fast.');
     expect(errors).toEqual([]);
   });
 });

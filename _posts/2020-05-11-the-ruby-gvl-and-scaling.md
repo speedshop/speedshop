@@ -5,7 +5,9 @@ date: 2020-05-11 0:00:00
 summary: "MRI Ruby's Global VM Lock: frequently mislabeled, misunderstood and maligned. Does the GVL mean that Ruby has no concurrency story or CaN'T sCaLe? To understand completely, we have to dig through Ruby's Virtual Machine, queueing theory and Amdahl's Law. Sounds simple, right?"
 readtime: 3660 words / 15 minutes
 wordcount: 3660
-image: the-ruby-gvl.png
+og_title: "The Ruby GVL Explained"
+og_image: room-sized-computer.jpg
+og_image_fit: cover
 ---
 
 The Global Virtual Machine Lock confuses many Rubyists. Most Rubyists I've met have a vague sense that the GVL is somehow bad, and has something to do concurrency or parallelism.

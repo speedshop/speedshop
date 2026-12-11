@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" type="image/svg+xml" href="/assets/icons/speedshop_s.svg" sizes="any" />
+<title>OG Image Gallery &amp; Editor (Dev Only) | Speedshop</title>
+<style>
+  :root {
+    --page-bg: #000000;
+    --page-ink: #e7e9ea;
+    --page-muted: #8b949e;
+    --panel-bg: #16181c;
+    --panel-border: #2f3336;
+    --card-w: 516px;
+    --card-h: 271px;
+    --accent: #9e9eff;
+  }
+  body.light-backdrop {
+    --page-bg: #ffffff;
+    --page-ink: #0f1419;
+    --page-muted: #536471;
+    --panel-bg: #f7f9f9;
+    --panel-border: #cfd9de;
+    --accent: #0000ee;
+  }
+  body.size-x-2to1 {
+    --card-w: 516px;
+    --card-h: 258px;
+  }
+  body.size-x-mobile {
+    --card-w: 348px;
+    --card-h: 183px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page-bg);
+    color: var(--page-ink);
+    font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, sans-serif;
+    line-height: 1.45;
+  }
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--page-bg);
+    border-bottom: 1px solid var(--panel-border);
+    padding: 12px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .topbar-left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .topbar h1 { margin: 0; font-size: 15px; font-weight: 700; }
+  .topbar-sub { font-size: 12px; color: var(--page-muted); }
+  .topbar-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-group {
+    display: inline-flex;
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .btn-group .btn { border: none; border-radius: 0; border-right: 1px solid var(--panel-border); }
+  .btn-group .btn:last-child { border-right: none; }
+  .btn {
+    appearance: none;
+    background: var(--page-bg);
+    color: var(--page-ink);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .btn:hover { background: var(--panel-bg); }
+  .btn.active {
+    background: var(--page-ink);
+    color: var(--page-bg);
+    border-color: var(--page-ink);
+  }
+  .input, .select, .textarea {
+    background: var(--page-bg);
+    color: var(--page-ink);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 13px;
+    font-family: inherit;
+  }
+  .textarea {
+    width: 100%;
+    resize: vertical;
+    min-height: 60px;
+  }
+  .search-input { width: 210px; padding: 5px 10px; font-size: 12px; }
+
+  main { max-width: 1700px; margin: 0 auto; padding: 24px 24px 96px; }
+
+  /* Interactive Editor / Tryout Panel */
+  .editor-panel {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 32px;
+  }
+  .editor-panel.hidden { display: none; }
+  .editor-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--panel-border);
+  }
+  .editor-head h2 { margin: 0; font-size: 16px; font-weight: 700; }
+  .status-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--panel-border);
+    color: var(--page-muted);
+  }
+  .status-badge.live { color: #3fb950; border-color: #2ea043; }
+  .editor-grid {
+    display: grid;
+    grid-template-columns: minmax(320px, 420px) 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  @media (max-width: 1020px) {
+    .editor-grid { grid-template-columns: 1fr; }
+  }
+  .editor-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .field label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--page-muted);
+    margin-bottom: 5px;
+  }
+  .field label button {
+    font-size: 11px;
+    background: none;
+    border: none;
+    color: var(--accent);
+    cursor: pointer;
+    padding: 0;
+  }
+  .field .input, .field .select { width: 100%; }
+  .thumb-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .thumb-btn {
+    border: 1px solid var(--panel-border);
+    background: var(--page-bg);
+    color: var(--page-ink);
+    border-radius: 5px;
+    padding: 3px 8px;
+    font-size: 11px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .thumb-btn.active {
+    border-color: var(--page-ink);
+    background: var(--page-ink);
+    color: var(--page-bg);
+  }
+  .thumb-btn img {
+    width: 20px;
+    height: 20px;
+    object-fit: cover;
+    border-radius: 3px;
+  }
+
+  .editor-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .x-tweet {
+    width: min(600px, 100%);
+    background: var(--page-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    display: flex;
+    gap: 12px;
+  }
+  .x-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+  .x-tweet-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .x-tweet-head { font-size: 14px; }
+  .x-tweet-head span { color: var(--page-muted); margin-left: 4px; }
+  .x-tweet-text { font-size: 14px; line-height: 1.35; }
+  .snippet-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 600px;
+  }
+  .snippet-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--page-muted);
+  }
+  .snippet-pre {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--panel-border);
+    background: var(--page-bg);
+    color: var(--page-ink);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  /* OG Card Frame (exact X.com size) */
+  .og-frame {
+    position: relative;
+    width: min(var(--card-w), calc(100vw - 56px));
+    height: var(--card-h);
+    overflow: hidden;
+    border-radius: 16px;
+    border: 1px solid var(--panel-border);
+    background: #fff;
+    cursor: zoom-in;
+  }
+  .og-frame > img.og-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .og-canvas {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 1200px;
+    height: 630px;
+    transform-origin: top left;
+    overflow: hidden;
+    display: flex;
+  }
+  .x-pill {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    max-width: calc(100% - 24px);
+    background: rgba(15, 20, 25, 0.78);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 16px;
+    padding: 3px 7px;
+    border-radius: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    display: none;
+    z-index: 10;
+  }
+  body.show-x-chrome .x-pill { display: block; }
+  .x-from {
+    font-size: 13px;
+    color: var(--page-muted);
+    display: none;
+  }
+  body.show-x-chrome .x-from { display: block; }
+
+  /* Gallery */
+  .gallery-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--panel-border);
+    padding-bottom: 10px;
+  }
+  .gallery-head h2 { margin: 0; font-size: 17px; }
+  .gallery-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 28px 22px;
+    align-items: flex-start;
+  }
+  .card-slot {
+    width: min(var(--card-w), calc(100vw - 56px));
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .card-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .card-meta-left {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+  }
+  .card-route {
+    color: var(--page-ink);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .card-route:hover { text-decoration: underline; }
+  .card-info {
+    color: var(--page-muted);
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .card-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(0, 0, 0, 0.86);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-inner {
+    width: min(1200px, calc(100vw - 48px));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .modal-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #fff;
+    font-size: 14px;
+  }
+  .modal-img {
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+    display: block;
+    background: #fff;
+  }
+</style>
+</head>
+<body class="show-x-chrome">
+
+<header class="topbar">
+  <div class="topbar-left">
+    <h1>Speedshop OG Gallery &amp; Editor</h1>
+    <span class="topbar-sub" id="summary-count"></span>
+  </div>
+  <div class="topbar-controls">
+    <input class="input search-input" id="filterInput" type="search" placeholder="Filter pages..." />
+    <div class="btn-group" role="group">
+      <button class="btn active" data-size="default" type="button">X 516×271</button>
+      <button class="btn" data-size="size-x-2to1" type="button">X 2:1 516×258</button>
+      <button class="btn" data-size="size-x-mobile" type="button">Mobile 348×183</button>
+    </div>
+    <button class="btn active" id="pillToggle" type="button">X Pill</button>
+    <button class="btn" id="themeToggle" type="button">X Light</button>
+    <button class="btn active" id="editorToggle" type="button">Hide Editor</button>
+  </div>
+</header>
+
+<main>
+  <!-- INTERACTIVE EDITOR / TRYOUT -->
+  <section class="editor-panel" id="editorPanel">
+    <div class="editor-head">
+      <h2>Live Frontmatter Editor / Tryout</h2>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="status-badge" id="renderStatus">Checking live Satori server...</span>
+        <button class="btn" id="downloadPngBtn" type="button">Download PNG</button>
+      </div>
+    </div>
+
+    <div class="editor-grid">
+      <div class="editor-form">
+        <div class="field">
+          <label for="edPage">Target Page</label>
+          <select class="select" id="edPage"></select>
+        </div>
+
+        <div class="field">
+          <label for="edTitle">
+            <span><code>og_title</code> (leave empty for default title)</span>
+            <button type="button" id="edUseDefaultTitle">Use default title</button>
+          </label>
+          <textarea class="textarea" id="edTitle" placeholder="Short 2–5 word hook (supports newlines)"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="edTwitterTitle"><code>twitter:title</code> (X bottom-left pill preview)</label>
+          <input class="input" id="edTwitterTitle" type="text" />
+        </div>
+
+        <div class="field">
+          <label for="edImage">
+            <span><code>og_image</code> (optional right-panel image)</span>
+            <button type="button" id="edClearImage">Clear (default S)</button>
+          </label>
+          <input class="input" id="edImage" type="text" list="allImagesList" placeholder="/assets/posts/img/dirtythree.jpg" />
+          <datalist id="allImagesList"></datalist>
+          <div class="thumb-strip" id="edBodyThumbs"></div>
+        </div>
+
+        <div class="field">
+          <label><code>og_image_fit</code></label>
+          <div class="btn-group">
+            <button class="btn active" data-fit="cover" type="button">cover (full-bleed photo)</button>
+            <button class="btn" data-fit="contain" type="button">contain (memes / diagrams)</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="edVideo">
+            <span><code>og_video</code> (optional MP4 for iMessage / Discord / Telegram)</span>
+            <button type="button" id="edClearVideo">Clear</button>
+          </label>
+          <input class="input" id="edVideo" type="text" list="allVideosList" placeholder="/assets/posts/img/..." />
+          <datalist id="allVideosList"></datalist>
+        </div>
+      </div>
+
+      <div class="editor-stage">
+        <div class="x-tweet">
+          <img class="x-avatar" src="/assets/img/new_headshot_sm.jpg" alt="Nate Berkopec" />
+          <div class="x-tweet-body">
+            <div class="x-tweet-head"><strong>Nate Berkopec</strong><span>@nateberkopec · just now</span></div>
+            <div class="x-tweet-text" id="edTweetText">Testing how this share card lands in the timeline:</div>
+            <div class="og-frame" id="edPreviewFrame" title="Click to zoom 1200×630"></div>
+            <div class="x-from" style="display:block;">From speedshop.co</div>
+          </div>
+        </div>
+
+        <div class="snippet-wrap">
+          <div class="snippet-bar">
+            <span id="edSnippetLabel">Frontmatter snippet</span>
+            <button class="btn" id="copySnippetBtn" type="button">Copy snippet</button>
+          </div>
+          <pre class="snippet-pre" id="edSnippet"></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ALL BUILT OG IMAGES ON ONE SCREEN -->
+  <section>
+    <div class="gallery-head">
+      <h2>All Generated OpenGraph Cards</h2>
+      <span class="topbar-sub" id="galleryVisibleCount"></span>
+    </div>
+    <div class="gallery-grid" id="galleryGrid"></div>
+  </section>
+</main>
+
+<div class="modal-backdrop" id="modal">
+  <div class="modal-inner">
+    <div class="modal-bar">
+      <span id="modalLabel"></span>
+      <button class="btn" id="modalClose" type="button" style="background:#fff;color:#000;">Close (Esc)</button>
+    </div>
+    <img class="modal-img" id="modalImg" alt="Full size 1200×630 OpenGraph preview" />
+  </div>
+</div>
+
+<!-- __OG_PREVIEW_PAYLOAD__ -->
+<script>
+const PAYLOAD = JSON.parse(document.getElementById('__OG_PREVIEW_DATA__').textContent);
+const ENTRIES = PAYLOAD.entries;
+const RENDER_ORIGIN = PAYLOAD.renderServerUrl || 'http://127.0.0.1:8789';
+
+let satoriLive = false;
+let lastBlobUrl = null;
+let renderTimer = null;
+
+const edState = {
+  key: ENTRIES[0]?.key || 'home',
+  ogTitle: ENTRIES[0]?.ogTitle || 'Rails Made Fast.',
+  twitterTitle: ENTRIES[0]?.twitterTitle || 'Speedshop',
+  ogImage: ENTRIES[0]?.ogImage || '',
+  ogImageFit: ENTRIES[0]?.ogImageFit || 'cover',
+  ogVideo: ENTRIES[0]?.ogVideo || '',
+};
+
+function esc(s) {
+  return String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+}
+
+function getSelectedEntry() {
+  return ENTRIES.find((e) => e.key === edState.key) || null;
+}
+
+// Populate datalists & page select
+const imgList = document.getElementById('allImagesList');
+for (const p of PAYLOAD.allImages || []) {
+  const opt = document.createElement('option');
+  opt.value = p;
+  imgList.appendChild(opt);
+}
+const vidList = document.getElementById('allVideosList');
+for (const p of PAYLOAD.allVideos || []) {
+  const opt = document.createElement('option');
+  opt.value = p;
+  vidList.appendChild(opt);
+}
+
+const pageSel = document.getElementById('edPage');
+for (const e of ENTRIES) {
+  const opt = document.createElement('option');
+  opt.value = e.key;
+  opt.textContent = `${e.routePath} — ${e.ogTitle}`;
+  pageSel.appendChild(opt);
+}
+
+function loadEntryIntoEditor(key) {
+  const entry = ENTRIES.find((e) => e.key === key);
+  if (!entry) return;
+  edState.key = entry.key;
+  edState.ogTitle = entry.ogTitle === entry.defaultTitle ? '' : entry.ogTitle;
+  edState.twitterTitle = entry.twitterTitle;
+  edState.ogImage = entry.ogImage || '';
+  edState.ogImageFit = entry.ogImageFit || 'cover';
+  edState.ogVideo = entry.ogVideo || '';
+
+  pageSel.value = entry.key;
+  document.getElementById('edTitle').value = edState.ogTitle;
+  document.getElementById('edTwitterTitle').value = edState.twitterTitle;
+  document.getElementById('edImage').value = edState.ogImage;
+  document.getElementById('edVideo').value = edState.ogVideo;
+
+  document.querySelectorAll('[data-fit]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.fit === edState.ogImageFit);
+  });
+
+  renderBodyThumbs(entry);
+  updateSnippet();
+  scheduleLiveRender();
+}
+
+function renderBodyThumbs(entry) {
+  const host = document.getElementById('edBodyThumbs');
+  host.innerHTML = '';
+  const candidates = [];
+  if (entry?.ogImage) candidates.push(entry.ogImage);
+  for (const img of entry?.bodyImages || []) {
+    if (!candidates.includes(img)) candidates.push(img);
+  }
+  for (const img of candidates.slice(0, 8)) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'thumb-btn' + (edState.ogImage === img ? ' active' : '');
+    const base = img.split('/').pop();
+    b.innerHTML = `<img src="${esc(img)}" alt="" /><span>${esc(base)}</span>`;
+    b.addEventListener('click', () => {
+      edState.ogImage = img;
+      document.getElementById('edImage').value = img;
+      renderBodyThumbs(entry);
+      updateSnippet();
+      scheduleLiveRender();
+    });
+    host.appendChild(b);
+  }
+}
+
+function effectiveTitle() {
+  const entry = getSelectedEntry();
+  return edState.ogTitle.trim() || entry?.defaultTitle || 'Speedshop';
+}
+
+function updateSnippet() {
+  const entry = getSelectedEntry();
+  const isPost = Boolean(entry?.key?.startsWith('post:'));
+  const label = document.getElementById('edSnippetLabel');
+  const pre = document.getElementById('edSnippet');
+
+  if (isPost) {
+    label.textContent = `YAML frontmatter for ${entry.routePath}`;
+    const lines = [];
+    if (edState.ogTitle.trim()) {
+      lines.push(`og_title: "${edState.ogTitle.trim().replaceAll('"', '\\"')}"`);
+    }
+    if (edState.ogImage.trim()) {
+      const shortImg = edState.ogImage.trim().replace(/^\/assets\/posts\/img\//, '');
+      lines.push(`og_image: ${shortImg}`);
+      if (edState.ogImageFit === 'contain') {
+        lines.push('og_image_fit: contain');
+      }
+    }
+    if (edState.ogVideo.trim()) {
+      const shortVid = edState.ogVideo.trim().replace(/^\/assets\/posts\/img\//, '');
+      lines.push(`og_video: ${shortVid}`);
+    }
+    pre.textContent = lines.length > 0 ? lines.join('\n') : '# No overrides — uses default post title + black S panel';
+  } else {
+    label.textContent = `Entry in src/shared/og-static-routes.json ("${entry?.key || 'home'}")`;
+    const obj = {
+      ogTitle: effectiveTitle(),
+      routePath: entry?.routePath || '/',
+      twitterTitle: edState.twitterTitle || entry?.twitterTitle || '',
+    };
+    if (edState.ogImage.trim()) {
+      obj.ogImage = edState.ogImage.trim();
+      if (edState.ogImageFit === 'contain') obj.ogImageFit = 'contain';
+    }
+    if (edState.ogVideo.trim()) {
+      obj.ogVideo = edState.ogVideo.trim();
+    }
+    pre.textContent = JSON.stringify(obj, null, 2);
+  }
+}
+
+// Fallback DOM renderer when Satori dev sidecar isn't running
+function renderFallbackDom(frame) {
+  const title = effectiveTitle();
+  const hasImg = Boolean(edState.ogImage.trim());
+  const rightW = hasImg ? 470 : 370;
+  const leftW = 1200 - rightW;
+  const boxW = leftW - 84;
+  const estSize = Math.max(44, Math.min(200, Math.round(1400 / Math.max(title.length, 8))));
+  const wordmarkW = Math.round((hasImg ? 26 : 30) * (1150 / 190));
+  const sMarkW = Math.round(395 * (72.5 / 60.4));
+  const wordmarkHtml = PAYLOAD.wordmarkSvg.replace('<svg ', '<svg style="width:100%;height:100%;display:block;" ');
+  const sMarkHtml = PAYLOAD.sMarkSvg.replace('<svg ', '<svg style="width:100%;height:100%;display:block;" ');
+
+  const rightHtml = hasImg
+    ? `<div style="display:flex;width:${rightW}px;height:630px;position:relative;background:${edState.ogImageFit === 'contain' ? '#fff' : '#000'};border-left:1px solid #e5e5e5;overflow:hidden;${edState.ogImageFit === 'contain' ? 'padding:22px;align-items:center;justify-content:center;' : ''}"><img src="${esc(edState.ogImage.trim())}" style="width:100%;height:100%;object-fit:${edState.ogImageFit};display:block;" /><div style="position:absolute;top:20px;right:20px;background:#000;padding:9px 16px;color:#fff;width:${wordmarkW + 32}px;height:44px;display:flex;align-items:center;">${wordmarkHtml}</div></div>`
+    : `<div style="display:flex;width:${rightW}px;height:630px;background:#000;position:relative;overflow:hidden;"><div style="position:absolute;top:32px;right:32px;color:#fff;width:${wordmarkW}px;height:30px;">${wordmarkHtml}</div><div style="position:absolute;right:-55px;bottom:-40px;color:#fff;width:${sMarkW}px;height:395px;">${sMarkHtml}</div></div>`;
+
+  frame.innerHTML = `<div class="og-canvas"><div style="display:flex;width:1200px;height:630px;background:#fff;color:#000;overflow:hidden;"><div style="display:flex;align-items:center;width:${leftW}px;height:630px;padding:40px 42px 108px;"><div style="font-family:'OGDisplayFallback','Helvetica Neue',sans-serif;font-weight:700;font-size:${estSize}px;line-height:0.9;letter-spacing:-0.045em;width:${boxW}px;">${esc(title)}</div></div>${rightHtml}</div></div><div class="x-pill">${esc(edState.twitterTitle)}</div>`;
+  const rect = frame.getBoundingClientRect();
+  const canvas = frame.querySelector('.og-canvas');
+  if (canvas && rect.width > 0) {
+    const sc = rect.width / 1200;
+    canvas.style.top = `${(rect.height - 630 * sc) / 2}px`;
+    canvas.style.transform = `scale(${sc})`;
+  }
+}
+
+async function renderLivePreview() {
+  const frame = document.getElementById('edPreviewFrame');
+  const status = document.getElementById('renderStatus');
+  const title = effectiveTitle();
+
+  if (!satoriLive) {
+    renderFallbackDom(frame);
+    return;
+  }
+
+  const params = new URLSearchParams();
+  params.set('title', title);
+  if (edState.ogImage.trim()) params.set('image', edState.ogImage.trim());
+  params.set('fit', edState.ogImageFit);
+
+  const t0 = performance.now();
+  try {
+    const res = await fetch(`${RENDER_ORIGIN}/render?${params.toString()}`);
+    if (!res.ok) {
+      const msg = await res.text();
+      status.textContent = `Render error: ${msg}`;
+      status.classList.remove('live');
+      return;
+    }
+    const fontSize = res.headers.get('x-og-font-size') || '?';
+    const blob = await res.blob();
+    if (lastBlobUrl) URL.revokeObjectURL(lastBlobUrl);
+    lastBlobUrl = URL.createObjectURL(blob);
+    frame.innerHTML = `<img class="og-img" src="${lastBlobUrl}" alt="Live Satori OG preview" /><div class="x-pill">${esc(edState.twitterTitle)}</div>`;
+    status.textContent = `Live Satori PNG · ${fontSize}px · ${(performance.now() - t0).toFixed(0)}ms`;
+    status.classList.add('live');
+  } catch {
+    satoriLive = false;
+    status.textContent = 'Browser preview (run npm run dev for live Satori PNGs)';
+    status.classList.remove('live');
+    renderFallbackDom(frame);
+  }
+}
+
+function scheduleLiveRender() {
+  if (renderTimer) clearTimeout(renderTimer);
+  renderTimer = setTimeout(renderLivePreview, 110);
+}
+
+// Check live Satori render server health only when running under npm run dev
+if (PAYLOAD.liveRenderEnabled) {
+  const fontStyle = document.createElement('style');
+  fontStyle.textContent = "@font-face { font-family: 'OGDisplayFallback'; font-weight: 700; font-style: normal; src: url('/assets/fonts/og-display.font') format('opentype'); font-display: swap; }";
+  document.head.appendChild(fontStyle);
+
+  fetch(`${RENDER_ORIGIN}/health`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((info) => {
+      const status = document.getElementById('renderStatus');
+      if (info?.ok) {
+        satoriLive = true;
+        status.textContent = `Live Satori PNG (${info.fontName})`;
+        status.classList.add('live');
+      } else {
+        status.textContent = 'Browser preview (run npm run dev for live Satori PNGs)';
+      }
+      renderLivePreview();
+    })
+    .catch(() => {
+      document.getElementById('renderStatus').textContent = 'Browser preview (run npm run dev for live Satori PNGs)';
+      renderLivePreview();
+    });
+} else {
+  document.getElementById('renderStatus').textContent = 'Browser preview (run npm run dev for live Satori PNGs)';
+  renderLivePreview();
+}
+
+// Gallery rendering
+function renderGallery(query = '') {
+  const q = query.trim().toLowerCase();
+  const grid = document.getElementById('galleryGrid');
+  grid.innerHTML = '';
+
+  const filtered = ENTRIES.filter((e) => {
+    if (!q) return true;
+    return (
+      e.routePath.toLowerCase().includes(q) ||
+      e.ogTitle.toLowerCase().includes(q) ||
+      e.twitterTitle.toLowerCase().includes(q) ||
+      (e.ogImage || '').toLowerCase().includes(q)
+    );
+  });
+
+  document.getElementById('summary-count').textContent = `${ENTRIES.length} OpenGraph cards (1200×630 PNG)`;
+  document.getElementById('galleryVisibleCount').textContent = `Showing ${filtered.length} of ${ENTRIES.length}`;
+
+  for (const e of filtered) {
+    const slot = document.createElement('div');
+    slot.className = 'card-slot';
+
+    const meta = document.createElement('div');
+    meta.className = 'card-meta';
+    meta.innerHTML = `
+      <div class="card-meta-left">
+        <a class="card-route" href="${esc(e.routePath)}" target="_blank">${esc(e.routePath)}</a>
+        <span class="card-info">${e.fontSize}px${e.ogImage ? ` · ${esc(e.ogImageFit)}` : ''}${e.ogVideo ? ' · mp4' : ''}</span>
+      </div>
+      <div class="card-actions">
+        <button class="btn" type="button" data-edit="${esc(e.key)}">Tryout</button>
+      </div>
+    `;
+
+    const frame = document.createElement('div');
+    frame.className = 'og-frame';
+    frame.title = 'Click to inspect full 1200×630 PNG';
+    frame.innerHTML = `<img class="og-img" src="${esc(e.path)}" loading="lazy" alt="${esc(e.ogTitle)}" /><div class="x-pill">${esc(e.twitterTitle)}</div>`;
+    frame.addEventListener('click', () => openModal(`${e.routePath} — ${e.ogTitle} (${e.fontSize}px)`, e.path));
+
+    const from = document.createElement('div');
+    from.className = 'x-from';
+    from.textContent = 'From speedshop.co';
+
+    meta.querySelector('[data-edit]').addEventListener('click', () => {
+      document.getElementById('editorPanel').classList.remove('hidden');
+      document.getElementById('editorToggle').classList.add('active');
+      document.getElementById('editorToggle').textContent = 'Hide Editor';
+      loadEntryIntoEditor(e.key);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    slot.appendChild(meta);
+    slot.appendChild(frame);
+    slot.appendChild(from);
+    grid.appendChild(slot);
+  }
+}
+
+// Modal
+const modal = document.getElementById('modal');
+function openModal(label, src) {
+  document.getElementById('modalLabel').textContent = label;
+  document.getElementById('modalImg').src = src;
+  modal.classList.add('open');
+}
+function closeModal() { modal.classList.remove('open'); }
+document.getElementById('modalClose').addEventListener('click', closeModal);
+modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+// Event bindings
+pageSel.addEventListener('change', (e) => loadEntryIntoEditor(e.target.value));
+document.getElementById('edTitle').addEventListener('input', (e) => {
+  edState.ogTitle = e.target.value;
+  updateSnippet();
+  scheduleLiveRender();
+});
+document.getElementById('edUseDefaultTitle').addEventListener('click', () => {
+  edState.ogTitle = '';
+  document.getElementById('edTitle').value = '';
+  updateSnippet();
+  scheduleLiveRender();
+});
+document.getElementById('edTwitterTitle').addEventListener('input', (e) => {
+  edState.twitterTitle = e.target.value;
+  const pill = document.querySelector('#edPreviewFrame .x-pill');
+  if (pill) pill.textContent = edState.twitterTitle;
+  updateSnippet();
+});
+document.getElementById('edImage').addEventListener('input', (e) => {
+  edState.ogImage = e.target.value;
+  renderBodyThumbs(getSelectedEntry());
+  updateSnippet();
+  scheduleLiveRender();
+});
+document.getElementById('edClearImage').addEventListener('click', () => {
+  edState.ogImage = '';
+  document.getElementById('edImage').value = '';
+  renderBodyThumbs(getSelectedEntry());
+  updateSnippet();
+  scheduleLiveRender();
+});
+document.getElementById('edVideo').addEventListener('input', (e) => {
+  edState.ogVideo = e.target.value;
+  updateSnippet();
+});
+document.getElementById('edClearVideo').addEventListener('click', () => {
+  edState.ogVideo = '';
+  document.getElementById('edVideo').value = '';
+  updateSnippet();
+});
+document.querySelectorAll('[data-fit]').forEach((b) => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('[data-fit]').forEach((x) => x.classList.remove('active'));
+    b.classList.add('active');
+    edState.ogImageFit = b.dataset.fit;
+    updateSnippet();
+    scheduleLiveRender();
+  });
+});
+
+document.getElementById('edPreviewFrame').addEventListener('click', () => {
+  if (lastBlobUrl) {
+    openModal(`Live Tryout — ${effectiveTitle()}`, lastBlobUrl);
+  }
+});
+
+document.getElementById('downloadPngBtn').addEventListener('click', () => {
+  const entry = getSelectedEntry();
+  const href = lastBlobUrl || entry?.path;
+  if (!href) return;
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = `${(entry?.key || 'og').replaceAll(':', '-')}.png`;
+  a.click();
+});
+
+document.getElementById('copySnippetBtn').addEventListener('click', async (e) => {
+  const text = document.getElementById('edSnippet').textContent;
+  await navigator.clipboard.writeText(text);
+  const btn = e.target;
+  btn.textContent = 'Copied!';
+  setTimeout(() => { btn.textContent = 'Copy snippet'; }, 1200);
+});
+
+document.getElementById('filterInput').addEventListener('input', (e) => renderGallery(e.target.value));
+document.querySelectorAll('[data-size]').forEach((b) => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('[data-size]').forEach((x) => x.classList.remove('active'));
+    b.classList.add('active');
+    document.body.classList.remove('size-x-2to1', 'size-x-mobile');
+    if (b.dataset.size !== 'default') document.body.classList.add(b.dataset.size);
+    if (!satoriLive) renderFallbackDom(document.getElementById('edPreviewFrame'));
+  });
+});
+document.getElementById('pillToggle').addEventListener('click', (e) => {
+  e.target.classList.toggle('active', document.body.classList.toggle('show-x-chrome'));
+});
+document.getElementById('themeToggle').addEventListener('click', (e) => {
+  const light = document.body.classList.toggle('light-backdrop');
+  e.target.classList.toggle('active', light);
+  e.target.textContent = light ? 'X Dark' : 'X Light';
+});
+document.getElementById('editorToggle').addEventListener('click', (e) => {
+  const hidden = document.getElementById('editorPanel').classList.toggle('hidden');
+  e.target.classList.toggle('active', !hidden);
+  e.target.textContent = hidden ? 'Open Editor' : 'Hide Editor';
+});
+
+loadEntryIntoEditor(ENTRIES[0]?.key || 'home');
+renderGallery('');
+</script>
+</body>
+</html>

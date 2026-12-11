@@ -25,11 +25,13 @@ const NUMERIC_DIRECTIVES = new Set([
 
 const OPTIONAL_VALUE_DIRECTIVES = new Set(['no-cache']);
 
-const HASHED_ASSET_RE = /^\/assets\/[^/]+-[A-Za-z0-9_-]{8}\.js(?:\.map)?$/;
+const HASHED_ASSET_RE =
+  /^\/assets\/(?:[^/]+-[A-Za-z0-9_-]{8}\.js(?:\.map)?|og\/[a-z0-9-]+\.[a-f0-9]{12}\.(?:png|mp4))$/;
 
 const REPRESENTATIVE_STATIC_PATHS = [
   { path: '/assets/entry-AbCd1234.js', expectImmutable: true },
   { path: '/assets/entry-AbCd1234.js.map', expectImmutable: true },
+  { path: '/assets/og/home.0123456789ab.png', expectImmutable: true },
   { path: '/assets/js/viz/dazzle.js', expectImmutable: false },
   { path: '/assets/js/viz/dazzle.js.map', expectImmutable: false },
   { path: '/assets/css/home.css.map', expectImmutable: false },

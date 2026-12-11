@@ -5,7 +5,7 @@ date:   2017-12-04 7:00:00
 summary: "Memory fragmentation is difficult to measure and diagnose, but it can also sometimes be very easy to fix. Let's look at one source of memory fragmentation in multi-threaded CRuby programs: malloc's per-thread memory arenas."
 readtime: 3343 words/20 minutes
 wordcount: 3343
-image: malloc.jpg
+og_title: "Malloc Doubles Ruby RAM"
 ---
 
 {% marginnote_lazy easy-button.jpg|Sometimes, it really is that simple.|true %}
