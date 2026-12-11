@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { marked } from 'marked';
 import { purgeCssBundle } from './purge-css.mjs';
+import { parseFrontMatter } from './front-matter.mjs';
 import { createHeadingSlugger, extractHeadingText } from './markdown-headings.mjs';
 import { renderRssFeed } from './rss-feed.mjs';
 import { highlightCodeBlock } from './syntax-highlight.mjs';
@@ -257,23 +258,6 @@ fs.writeFileSync(
 );
 
 // 3. Parse all real blog posts in _posts/
-function parseFrontMatter(raw) {
-  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
-  if (!match) {return { meta: {}, body: raw };}
-  const meta = {};
-  for (const line of match[1].split(/\r?\n/)) {
-    const idx = line.indexOf(':');
-    if (idx === -1) {continue;}
-    const key = line.slice(0, idx).trim();
-    let val = line.slice(idx + 1).trim();
-    if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
-      val = val.slice(1, -1);
-    }
-    meta[key] = val;
-  }
-  return { meta, body: match[2] };
-}
-
 function truncateWords(text, count) {
   const plain = text.replaceAll(/<[^>]+>/g, '').replaceAll(/\s+/g, ' ').trim();
   const words = plain.split(' ');
