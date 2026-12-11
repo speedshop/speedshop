@@ -107,13 +107,11 @@ export function renderNotFoundHtml(): string {
 
 export function renderDocumentHtml(
   pathname: string,
-  data: RoutePayload,
-  options?: { readonly includeVerticalDebug?: boolean }
+  data: RoutePayload
 ): string {
   const appHtml = renderToString(
     <RouterContext.Provider
       value={{
-        currentPath: pathname,
         navigate: () => {},
         prefetch: () => {},
       }}
@@ -145,7 +143,6 @@ export function renderDocumentHtml(
         : data;
 
   const entryTag = entryAsset ? `<script type="module" src="/${entryAsset}"></script>` : '';
-  const debugHtml = options?.includeVerticalDebug ? VERTICAL_DEBUG_OVERLAY_HTML : '';
 
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${seoTags}<style id="inline-css">${ROUTE_CSS[data.kind]}</style>${preloadTags}<script>window.vizLoad=function(name){var vizOptions = name ? [name] : ['dazzle', 'xerox', 'copper', 'ansi', 'rave', 'tunnel'];var v=new URLSearchParams(location.search).get('viz');if(vizOptions.indexOf(v)<0)v=vizOptions[(Math.random()*vizOptions.length)|0];return import('/assets/js/viz/'+v+'.js');};${vizBootScript}</script></head><body><div id="root">${appHtml}</div><script id="__ROUTE_DATA__" type="application/json">${safeJsonForScript(dehydratedData)}</script>${entryTag}${debugHtml}</body></html>`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${seoTags}<style id="inline-css">${ROUTE_CSS[data.kind]}</style>${preloadTags}<script>window.vizLoad=function(name){var vizOptions = name ? [name] : ['dazzle', 'xerox', 'copper', 'ansi', 'rave', 'tunnel'];var v=new URLSearchParams(location.search).get('viz');if(vizOptions.indexOf(v)<0)v=vizOptions[(Math.random()*vizOptions.length)|0];return import('/assets/js/viz/'+v+'.js');};${vizBootScript}</script></head><body><div id="root">${appHtml}</div><script id="__ROUTE_DATA__" type="application/json">${safeJsonForScript(dehydratedData)}</script>${entryTag}</body></html>`;
 }

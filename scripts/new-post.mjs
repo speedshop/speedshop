@@ -32,7 +32,6 @@ if (fs.existsSync(filePath)) {
 }
 
 const content = `---
-layout: post
 title: "${title.replaceAll('"', String.raw`\"`)}"
 date: ${today} 0:00:00
 summary: ""

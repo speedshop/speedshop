@@ -4,7 +4,6 @@ import { useContext, useEffect, useRef } from 'preact/hooks';
 import { toDataEndpoint } from './routes';
 
 export interface RouterContextValue {
-  readonly currentPath: string;
   readonly navigate: (to: string) => void;
   readonly prefetch: (to: string) => void;
 }
@@ -12,12 +11,11 @@ export interface RouterContextValue {
 const noop = () => {};
 
 export const RouterContext = createContext<RouterContextValue>({
-  currentPath: '/',
   navigate: noop,
   prefetch: noop,
 });
 
-export function useRouter(): RouterContextValue {
+function useRouter(): RouterContextValue {
   return useContext(RouterContext);
 }
 

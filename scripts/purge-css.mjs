@@ -1,25 +1,4 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import { PurgeCSS } from 'purgecss';
-
-export const RUNTIME_CSS_SAFELIST = {
-  standard: [
-    'html',
-    'body',
-    'sidenote-toggle',
-    'is-open',
-    'stat-bad',
-    'work-categories-expanded',
-    'four-line-highlight',
-    'green',
-    'red',
-    'holiday',
-    'weekend',
-    'future',
-    'unknown',
-  ],
-  greedy: [/^img$/],
-};
 
 export function strictHtmlExtractor(html) {
   const tags = new Set(['html', 'body']);
@@ -61,25 +40,11 @@ export function strictHtmlExtractor(html) {
   };
 }
 
-export function collectFilesByExt(dir, extensions) {
-  if (!fs.existsSync(dir)) {return [];}
-  const results = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      results.push(...collectFilesByExt(full, extensions));
-    } else if (entry.isFile() && extensions.some((ext) => entry.name.endsWith(ext))) {
-      results.push(full);
-    }
-  }
-  return results.sort((a, b) => a.localeCompare(b));
-}
-
 export async function purgeCssBundle({
   css,
   files = [],
   rawHtml = [],
-  safelist = RUNTIME_CSS_SAFELIST,
+  safelist = {},
   rejected = false,
   strictHtml = false,
 }) {

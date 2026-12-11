@@ -21,6 +21,10 @@ describe('Per-route PurgeCSS helper', () => {
     const { css } = await purgeCssBundle({
       css: sampleCss,
       rawHtml: ['<div class="used-class"><span class="status-cell"></span></div>'],
+      safelist: {
+        standard: ['sidenote-toggle', 'is-open', 'holiday'],
+        greedy: [/^img$/],
+      },
     });
 
     assert.match(css, /\.used-class/);

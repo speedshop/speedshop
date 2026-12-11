@@ -128,7 +128,7 @@ test.describe('Newsletter signup popup', () => {
     await expect(popup).toHaveCount(0);
   });
 
-  test('popup initializes after pjax navigation from a non-post page to a post', async ({ page }) => {
+  test('popup initializes after soft navigation from a non-post page to a post', async ({ page }) => {
     // Set up timeout fast-forward
     await page.addInitScript(() => {
       const originalSetTimeout = window.setTimeout;
@@ -148,7 +148,7 @@ test.describe('Newsletter signup popup', () => {
     await expect(page.locator('#innocuous')).toBeVisible({ timeout: 5000 });
   });
 
-  test('popup reappears after pjax navigation to new post', async ({ page }) => {
+  test('popup reappears after soft navigation to new post', async ({ page }) => {
     // Set up timeout fast-forward
     await page.addInitScript(() => {
       const originalSetTimeout = window.setTimeout;
@@ -171,7 +171,7 @@ test.describe('Newsletter signup popup', () => {
     await page.locator('#innocuous-close').click();
     await expect(popup).toBeHidden();
 
-    // Navigate via pjax to another post
+    // Navigate via client-side router to another post
     const otherPostLink = page.locator('a[href="/blog/announcing-apocrypha/"]').first();
     await expect(otherPostLink).toHaveCount(1);
 

@@ -1,33 +1,5 @@
 // @ts-check
-const fs = require('node:fs');
-const path = require('node:path');
 const { test, expect } = require('@playwright/test');
-
-const REPO_ROOT = path.resolve(__dirname, '../..');
-const SITE_DIR = path.join(REPO_ROOT, '_site');
-
-function listSiteHtmlRoutes() {
-  const routes = [];
-  function walk(dir) {
-    if (!fs.existsSync(dir)) return;
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        if (entry.name === 'assets' || entry.name === '.well-known') continue;
-        walk(full);
-      } else if (entry.isFile() && entry.name.endsWith('.html')) {
-        let rel = '/' + path.relative(SITE_DIR, full).replace(/\\/g, '/');
-        if (rel === '/index.html') rel = '/';
-        else if (rel.endsWith('/index.html')) rel = rel.slice(0, -'index.html'.length);
-        // Skip dev-only debug pages
-        if (rel.includes('vertical_debug') || rel.includes('type_specimen')) continue;
-        routes.push({ route: rel, file: full });
-      }
-    }
-  }
-  walk(SITE_DIR);
-  return routes.sort((a, b) => a.route.localeCompare(b.route));
-}
 
 test.describe('Oracle Parity & Full Coverage', () => {
   test('all canonical, archive, and Cloudflare Markdown rewrite routes return 200', async ({
