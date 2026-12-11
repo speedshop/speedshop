@@ -18,7 +18,7 @@ I asked him to change a single environment variable: `MALLOC_ARENA_MAX`. "Please
 
 His processes restarted, and immediately the slow growth was eliminated. Processes settled at about half the memory usage they had before - around 512MB each.
 
-{% marginnote_lazy ilied.gif|Actually, it's not that simple. There are no free lunches. Though this one might be close to free. Like a ten cent lunch.|true %}
+{% marginnote_lazy ilied.mp4|Actually, it's not that simple. There are no free lunches. Though this one might be close to free. Like a ten cent lunch.|true %}
 
 Now, before you go copy-pasting this "magical" environment variable into all of your application environments, know this: there are drawbacks. You may not be suffering the problem it solves. There are no silver bullets.
 
@@ -54,7 +54,7 @@ It all boils down to a particular feature of the standard `glibc` malloc impleme
 
 To understand why, I need to explain how garbage collection works in CRuby *really quickly*.
 
-{% marginnote_lazy heapfrag.gif|ObjectSpace visualization by Aaron Patterson. Each pixel is an RVALUE. Green is "new", red is "old". See [heapfrag](https://github.com/tenderlove/heapfrag).|false %}
+{% marginnote_lazy heapfrag.mp4|ObjectSpace visualization by Aaron Patterson. Each pixel is an RVALUE. Green is "new", red is "old". See [heapfrag](https://github.com/tenderlove/heapfrag).|false %}
 
 All objects have a entry in the `ObjectSpace`. The `ObjectSpace` is a big list which contains an entry for *every* Ruby object currently alive in the process. The list entries take the form of `RVALUE`s, which are 40-byte C `struct`s that contain some basic data about the object. The exact contents of these structs varies depending on the class of the object. As an example, if it is a very short String like "hello", the actual bits that contain the character data are embedded directly in the `RVALUE`. However, we only have 40 bytes - if the string is 23 bytes or longer, the `RVALUE` contains only a raw pointer to where the object data *actually* lies in memory, outside the `RVALUE`.
 

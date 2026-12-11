@@ -8,7 +8,7 @@ wordcount: 2778
 image: threebadshare.jpg
 ---
 
-{% marginnote_lazy weirdriddles.gif|"When does ActiveRecord execute queries? No one knows!"|true %}
+{% marginnote_lazy weirdriddles.mp4|"When does ActiveRecord execute queries? No one knows!"|true %}
 
 ActiveRecord is great. Really, it is. But it's an abstraction, intended to insulate you from the actual SQL queries being run on your database. And, if you don't understand how ActiveRecord works, you may be causing SQL queries to run that you didn't intend to.
 
@@ -52,7 +52,7 @@ So, let's look specifically at the `count`, `where` and `present?` methods, and 
 
 I see this one at almost every company I contract for. It seems to be little-known that calling `count` on an ActiveRecord relation will *always* try to execute a SQL query, every time. This is inappropriate in most scenarios, but, in general, **only use `count` if you want to always execute a SQL COUNT _right now_**.
 
-{% marginnote_lazy count.gif|"How many queries do we want per table?"|true %}
+{% marginnote_lazy count.mp4|"How many queries do we want per table?"|true %}
 
 The most common cause of unnecessary `count` queries is when you `count` an association you will use later in the view (or have already used):
 
@@ -129,7 +129,7 @@ When *doesn't* `count` trigger a query? Only if the result has been cached by `A
 <h2>Unread Messages: <%= @messages.count %></h2>
 ```
 
-{% marginnote_lazy pissed.gif|Every time you use count when you could have used size|true %}
+{% marginnote_lazy pissed.mp4|Every time you use count when you could have used size|true %}
 
 **In my opinion, most Rails developers should be using `size` in most of the places that they use `count`.** I'm not sure why everyone seems to write `count` instead of `size`. `size` uses `count` where it is appropriate, and it doesn't when the records are already loaded. I think it's because when you're writing an ActiveRecord relation, you're in the "SQL" mindset. You think: "This is SQL, I should write count because I want a COUNT!"
 
@@ -174,7 +174,7 @@ class Post < ActiveRecord::Base
 end
 ```
 
-{% marginnote_lazy whoaguy.gif||true %}
+{% marginnote_lazy whoaguy.mp4||true %}
 
 If you said, "this causes a SQL query to be executed on every rendering of the post partial", you're correct! `where` always causes a query. I didn't even bother to write out the controller code, because *it doesn't matter*. You can't use `includes` or other preloading methods to stop this query. `where` will always try to execute a query!
 
@@ -243,7 +243,7 @@ What happens if the view looks like this?
 <% end %>
 ```
 
-{% marginnote_lazy rules.gif||true %}
+{% marginnote_lazy rules.mp4||true %}
 
 That's a SQL query on every post, regardless of what you preloaded. In my experience, **every instance method on an ActiveRecord::Base class will eventually get called inside a collection**. Someone adds a new feature and isn't paying attention. Maybe it's by a different developer than the one who wrote the method originally, and they didn't fully read the implementation. Ta-da, now you've got an N+1. The example I gave could be rewritten as an association, like I described earlier. That can still cause an N+1, but at least it can be fixed easily with the correct preloading.
 
@@ -383,7 +383,7 @@ Here's how it works in Rails 4.2:
 
 ## Conclusion
 
-{% marginnote_lazy doless.gif||true %}
+{% marginnote_lazy doless.mp4||true %}
 
 As your app grows in size and complexity, unnecessary SQL can become a real drag on your application's performance. Each SQL query involves a round-trip back to the database, which entails, usually, at *least* a millisecond, and sometimes much more for complex `WHERE` clauses. Even if one extra `exists?` check isn't a big deal, if it suddenly happens in every row of a table or a partial in a collection, you've got a big problem!
 

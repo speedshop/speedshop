@@ -8,7 +8,7 @@ wordcount: 1734
 image: rubyconf.jpg
 ---
 
-{% marginnote_lazy tired.gif|Post-conference haze|true %}
+{% marginnote_lazy tired.mp4|Post-conference haze|true %}
 Woo! I just got back from RubyConf. It was a great conference (as usual), and so nice to meet a few of you, my readers, there. I've got a lot to report on the performance front, so let's jump right in.
 
 ## JRuby+Truffle

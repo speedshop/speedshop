@@ -76,7 +76,7 @@ Let's assume that all our little web application does is return an HTML response
 
 Well, if our user is on a desktop computer in the same country as our servers, it will take about 20 milliseconds for their packets to get from their computer to our servers, and another 20 milliseconds back. This is a *best case scenario*: if they're on the other side of the world, this could easily be 100 milliseconds each way. If they're on a mobile cellular connection, we're talking ~300-400 milliseconds. My home DSL connection fluctuates from 50-150 milliseconds to most US servers.
 
-{% marginnote_lazy brentrambo.gif|150 milliseconds time-to-first-byte? That's Brent Rambo Approved.|false %}
+{% marginnote_lazy brentrambo.mp4|150 milliseconds time-to-first-byte? That's Brent Rambo Approved.|false %}
 So, if we've already got ~40 milliseconds of round-trip network latency in the first place, will our users be able to perceive the difference in a web application which renders a response in 1 millisecond or 100 milliseconds? That is, one application will take 41 milliseconds in total and the other 141. The answer **is emphatically no**. Both applications will appear almost instantaneous to the user. And in the worst cases of network conditions, the difference will completely vanish. So minor latency differences (100 milliseconds or less, as in the difference between web frameworks) only matter in their contribution to improving throughput.
 
 ### Your Server is Just a Small Part of the User Experience
@@ -91,7 +91,7 @@ Server response times simply make up a teeny-tiny part of the actual user experi
 ### There's a Ceiling: Web Apps Aren't Video Games
 
 In the video gaming world, speed matters. Faster languages can mean more polygons on the screen per frame. There's really no upper limit for this - more polygons will always be good, so a faster language will always help with increasing the fidelity of the simulation.
-{% marginnote_lazy sortafast.gif|[for those unfamiliar with the meme](https://www.youtube.com/watch?v=hU7EHKFNMQg)|false %}
+{% marginnote_lazy sortafast.mp4|[for those unfamiliar with the meme](https://www.youtube.com/watch?v=hU7EHKFNMQg)|false %}
 
 Web applications are not like this. Fundamentally, 90% of them are simple CRUD applications. A faster language does not open more possibilities for functionality or features, it just takes the same HTML webform we've been rendering and renders it a few milliseconds faster. There's a *ceiling* on the usefulness of reduced request latency.
 

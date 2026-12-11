@@ -169,8 +169,10 @@
     }
   }
 
-  & img {
+  & img,
+  & video.post-gif {
     max-width: 100%;
+    height: auto;
   }
 
   & .sidenote, & .marginnote {
@@ -187,7 +189,10 @@
     text-indent: 0;
   }
 
-  & .sidenote img, & .marginnote img {
+  & .sidenote img,
+  & .marginnote img,
+  & .sidenote video,
+  & .marginnote video {
     height: auto;
     max-width: 100%;
   }
@@ -283,7 +288,7 @@
       box-sizing: border-box;
     }
 
-    & .sidenote:not(:has(img)) {
+    & .sidenote:not(:has(img, video)) {
       display: none;
     }
 
@@ -324,7 +329,10 @@
   }
 
   @media screen and (min-width: 1500px) {
-    & .sidenote img, & .marginnote img {
+    & .sidenote img,
+    & .marginnote img,
+    & .sidenote video,
+    & .marginnote video {
       max-width: 150%;
     }
   }

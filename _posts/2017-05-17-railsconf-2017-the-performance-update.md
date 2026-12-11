@@ -7,12 +7,12 @@ readtime: 2330 words/12 minutes
 image: railsconf.jpg
 ---
 
-{% marginnote_lazy sleepycat.gif|When you just can't conf any more|true %}
+{% marginnote_lazy sleepycat.mp4|When you just can't conf any more|true %}
 Hello readers! Railsconf 2017 has just wrapped up, and as I did for [RubyConf 2016](/blog/rubyconf-2016-performance-update/), here’s a rundown of all the Ruby-performance-related stuff that happened or conversations that I had.
 
 ## Bootsnap
 
-Shopify recently released [bootsnap](https://github.com/Shopify/bootsnap), a Rubygem designed to boot large Ruby apps faster. It was released just a week or so before the conference, but Discourse honcho [Sam Saffron](https://twitter.com/samsaffron) was telling everyone about how great it was. It's fairly infrequently that someone is able to come up with one of these "just throw it in your Gemfile and voila your app is faster" projects, but it looks like this is one of them. {% marginnote_lazy ohno.gif|50% faster, you say?|true %} [Bootsnap reduced bootup time in development for Discourse by 50%.](https://gist.github.com/SamSaffron/d4f733108fe261815678b52b1a22f4b7)
+Shopify recently released [bootsnap](https://github.com/Shopify/bootsnap), a Rubygem designed to boot large Ruby apps faster. It was released just a week or so before the conference, but Discourse honcho [Sam Saffron](https://twitter.com/samsaffron) was telling everyone about how great it was. It's fairly infrequently that someone is able to come up with one of these "just throw it in your Gemfile and voila your app is faster" projects, but it looks like this is one of them. {% marginnote_lazy ohno.mp4|50% faster, you say?|true %} [Bootsnap reduced bootup time in development for Discourse by 50%.](https://gist.github.com/SamSaffron/d4f733108fe261815678b52b1a22f4b7)
 
 You may have heard of or used [bootscale](https://github.com/byroot/bootscale) - Bootsnap is intended to be an evolution/replacement of that gem.
 
@@ -26,7 +26,7 @@ There was some discussion at the conference that, eventually, the load path cach
 
 ## Frontend Performance
 
-{% marginnote_lazy noooo.gif|When the conf wifi doesn't co-operate|true %}
+{% marginnote_lazy noooo.mp4|When the conf wifi doesn't co-operate|true %}
 
 I gave a workshop entitled "Front End Performance for Full-Stack Developers". The idea was to give an introduction to using Chrome's Developer Tools to profile and diagnose problems with first page load experiences.
 
@@ -38,7 +38,7 @@ After a recent experience with a client, I had a mini-mission at Railsconf to tr
 
 The issue was with how Puma processes accept requests for processing. Every Puma process ("worker") has an internal "reactor". The reactor's job is to [listen to the socket](https://github.com/puma/puma/blob/master/lib/puma/reactor.rb#L29), buffer the request, and then hand requests to available threads.
 
-{% marginnote_lazy pumareactor.gif|Puma's reactor, accepting requests|true %}
+{% marginnote_lazy pumareactor.mp4|Puma's reactor, accepting requests|true %}
 
 The problem was that Puma's default behavior is for the reactor to *accept as many requests as possible, without limit*. This leads to poor load-balancing between Puma worker processes, especially during reboot scenarios.
 
@@ -56,7 +56,7 @@ Speaking of Passenger, Phusion founder Hongli spitballed the idea that Passenger
 
 ## rack-freeze
 
-{% marginnote_lazy dicey.gif|Is my app threadsafe? Survey says... definitely maybe.|true %}
+{% marginnote_lazy dicey.mp4|Is my app threadsafe? Survey says... definitely maybe.|true %}
 
 One question that frequently comes up around performance is "how do I know if my Ruby application is thread-safe or not?" My stock is answer is usually to [run your tests in multiple threads](https://github.com/seattlerb/minitest/blob/master/lib/minitest/test.rb#L46-L46). There are two problems with this suggestion though - one, you can't run RSpec in multiple threads, so this is Minitest-only, and two, this really only helps you find threading bugs in your unit tests and application units, it doesn't cover most of your dependencies.
 
@@ -170,7 +170,7 @@ There are a few more talks from Railsconf you should watch if you're interested 
 
 So, I won't go into *too much* detail here, but *somebody* showed me a very cool JavaScript project which was basically a "Javascript framework people who don't have a single-page-app". It looked like it would work extremely well with Turbolinks applications, or just apps which have a lot of Javascript behaviors but don't already use another framework. If you could imagine "Unobtrusive JavaScript: The Framework", that's what this looked like. I'll let you know when this project gets a public release.
 
-{% marginnote_lazy nogoingback1.gif|Son, once you start adding stuff to $(document).ready...|true %}
+{% marginnote_lazy nogoingback1.mp4|Son, once you start adding stuff to $(document).ready...|true %}
 
 One of Turbolinks' problems, IMO, is that it lacks a lot of teaching resources or pedagogy around "How To Build Complex Turbolinks-enabled Applications". Turbolinks requires a different approach to JavaScript in your app, and if you try to use an SPA framework such as Backbone or Angular with it, or if you try to just write your JavaScript the way you had before by dumping the kitchen sink into `turbolinks:load` hooks, you're Gonna Have a Bad Time. This framework looks like it could fix that by providing a "golden path" for attaching behaviors to pages.
 
@@ -190,6 +190,6 @@ I want to say I'm *still working* on both of these projects. You should see some
 
 ## And Karaoke!
 
-{% marginnote_lazy karaoke.gif|[Jon McCartie](https://twitter.com/jmccartie), everyone|true %}
+{% marginnote_lazy karaoke.mp4|[Jon McCartie](https://twitter.com/jmccartie), everyone|true %}
 
 That pretty much sums up my Railsconf 2017. Looking forward to next year, with even more Ruby performance and karaoke.

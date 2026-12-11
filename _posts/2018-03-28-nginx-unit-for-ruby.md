@@ -12,7 +12,7 @@ There's a new application server on the block for Rubyists - NGINX Unit. As you 
 
 The overarching idea seems to be to make microservice administration a lot easier. One NGINX Unit process can run any number of applications running any number of languages - for example, one NGINX Unit server can manage a half-dozen different Ruby applications, each running a different version of the Ruby runtime. Or you can run a Ruby application and a Python application side-by-side. The combinations are only limited by your system resources.
 
-{% marginnote_lazy bullshit-meter.gif||true %}
+{% marginnote_lazy bullshit-meter.mp4||true %}
 
 Unfortunately, the "microservice" space is quite prone to buzzword-laden marketing pages.{% sidenote 2 "I really don't like when software projects advertise themselves as \"modern\". It's like \"subtweeting\" all pre-existing software projects in this problem space and saying they're all old and busted, and this is the New Way To Do Things. Why it's better than the \"old busted ways\" is never explicitly stated. This kind of marketing preys on software developer's fear of becoming obsolete in their skillset, rather than making any substantive point." %} Words like "dynamic", "modular", "lightweight" are mixed in with "service mesh", "seamless" and "graceful". This article is going to be about cutting through the marketing and getting into what NGINX Unit means for those of us running production Ruby applications.
 
