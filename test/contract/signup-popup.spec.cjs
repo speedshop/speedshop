@@ -122,4 +122,87 @@ test.describe('The newsletter signup popup must appear, dismiss, and persist cle
     await advancePastPopupDelay(page);
     await expect(popup).toBeHidden();
   });
+
+  test('validates email addresses before submitting and dismisses across all posts on submit', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await page.goto('/blog/100-ms-to-glass-with-rails-and-turbolinks/', { waitUntil: 'networkidle' });
+
+    const popup = page.locator('#innocuous');
+    await advancePastPopupDelay(page);
+    await expect(popup).toBeVisible();
+
+    const form = popup.locator('form.mailchimp');
+    const emailInput = form.locator('input[type="email"]');
+    await expect(form).not.toHaveAttribute('novalidate', /.*/);
+
+    // Empty and malformed addresses must fail native HTML5 validation
+    expect(await form.evaluate((f) => f.checkValidity())).toBe(false);
+    await emailInput.fill('not-an-email');
+    expect(await form.evaluate((f) => f.checkValidity())).toBe(false);
+
+    // Valid email passes validation; prevent opening an external tab during the test
+    await emailInput.fill('reader@example.com');
+    expect(await form.evaluate((f) => f.checkValidity())).toBe(true);
+    await form.evaluate((f) => {
+      f.addEventListener('submit', (e) => e.preventDefault(), { once: true });
+    });
+    await form.locator('input[type="submit"]').click();
+    await expect(popup).toBeHidden();
+
+    // Dismissal cookie must persist on a direct load of a different post path
+    await page.goto('/blog/announcing-apocrypha/', { waitUntil: 'networkidle' });
+    await advancePastPopupDelay(page);
+    await expect(page.locator('#innocuous')).toBeHidden();
+  });
+
+  test('fits mobile viewports cleanly with >=16px input font size and accessible close target', async ({
+    page,
+  }) => {
+    for (const vp of [
+      { name: '390px', width: 390, height: 844 },
+      { name: '320px', width: 320, height: 568 },
+    ]) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.clock.install();
+      await page.goto('/blog/100-ms-to-glass-with-rails-and-turbolinks/', {
+        waitUntil: 'networkidle',
+      });
+
+      const popup = page.locator('#innocuous');
+      await advancePastPopupDelay(page);
+      await expect(popup).toBeVisible();
+
+      const metrics = await page.evaluate(() => {
+        const el = document.getElementById('innocuous');
+        const email = el.querySelector('input[type="email"]');
+        const close = document.getElementById('innocuous-close');
+        const heading = document.getElementById('innocuous-heading');
+        const box = el.getBoundingClientRect();
+        const closeBox = close.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(heading);
+        const textBox = range.getBoundingClientRect();
+        return {
+          left: box.left,
+          right: box.right,
+          viewportWidth: window.innerWidth,
+          pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
+          inputFontPx: Number.parseFloat(window.getComputedStyle(email).fontSize),
+          closeHeight: closeBox.height,
+          headingOverlapsClose: textBox.right > closeBox.left && textBox.top < closeBox.bottom,
+        };
+      });
+
+      expect(metrics.left, `${vp.name} left`).toBeGreaterThanOrEqual(0);
+      expect(metrics.right, `${vp.name} right`).toBeLessThanOrEqual(metrics.viewportWidth + 1);
+      expect(metrics.pageOverflow, `${vp.name} page overflow`).toBeLessThanOrEqual(1);
+      expect(metrics.inputFontPx, `${vp.name} input font >= 16px (no iOS zoom)`).toBeGreaterThanOrEqual(
+        16
+      );
+      expect(metrics.closeHeight, `${vp.name} close button tap height`).toBeGreaterThanOrEqual(44);
+      expect(metrics.headingOverlapsClose, `${vp.name} heading/close overlap`).toBe(false);
+    }
+  });
 });

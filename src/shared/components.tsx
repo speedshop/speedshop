@@ -92,15 +92,15 @@ export function WorkLast12Months({
   );
 }
 
-export function MailchimpForm() {
+export function MailchimpForm({ onSubmit }: { readonly onSubmit?: () => void } = {}) {
   return (
     <form
       className="mailchimp validate"
-      action="//nateberkopec.us11.list-manage.com/subscribe/post?u=1aa0f43522f6d9ef96d1c5d6f&id=840412962b"
+      action="https://nateberkopec.us11.list-manage.com/subscribe/post?u=1aa0f43522f6d9ef96d1c5d6f&id=840412962b"
       method="post"
       name="mc-embedded-subscribe-form"
       target="_blank"
-      noValidate
+      onSubmit={onSubmit}
       style={{ width: '100%' }}
     >
       <input
