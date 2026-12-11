@@ -35,11 +35,6 @@ html {
   width: 100%;
 }
 
-pre > code {
-  white-space: pre-wrap;
-  overflow: auto;
-}
-
 .button, button, dd, dt, li {
   margin-bottom: 0;
 }
