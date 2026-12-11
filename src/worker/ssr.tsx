@@ -1,4 +1,5 @@
 import { renderToString } from 'preact-render-to-string';
+import { CONTENT_HASH } from '../generated/build-meta';
 import { DEV_CSS, ROUTE_CSS } from '../generated/route-css';
 import {
   TYPE_SPECIMEN_HTML,
@@ -32,7 +33,7 @@ type ViteManifest = Record<
 
 const manifest = clientManifest as ViteManifest;
 const entryAsset = manifest['src/client/entry.tsx']?.file;
-export const BUILD_ID = entryAsset ?? 'dev';
+export const BUILD_ID = `${entryAsset ?? 'dev'}:${CONTENT_HASH}`;
 
 const CHUNK_BY_KIND: Record<RoutePayload['kind'], string> = {
   home: 'src/shared/pages/HomePage.tsx',
