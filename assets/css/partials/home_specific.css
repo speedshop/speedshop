@@ -55,13 +55,13 @@
 
 @media (max-width: 768px), (max-width: 940px) and (orientation: landscape) {
   .home-page .margin-top-xl {
-    margin-top: 1.2rem;
+    margin-top: var(--rhythm-side);
   }
 
   .home-wordmark {
     height: 20px;
     flex-shrink: 0;
-    margin-bottom: 1.2rem;
+    margin-bottom: var(--rhythm-side);
   }
 
   .home-wordmark svg {
@@ -102,18 +102,18 @@
 
   .home-page .contact-cta {
     margin-top: 0;
-    padding: 1.2rem;
+    padding: var(--ui-space-sm) 1.2rem;
   }
 
   .home-page .contact-cta .contact-cta-title {
     font-size: 2.6rem;
-    margin-bottom: 1rem;
+    margin-bottom: var(--ui-space-sm);
   }
 
   .home-page .contact-cta .contact-cta-copy {
     font-size: 1.6rem;
-    line-height: 2.1rem;
-    margin-bottom: 1rem;
+    line-height: var(--rhythm-mobile);
+    margin-bottom: var(--ui-space-sm);
   }
 
   .home-page .contact-cta .button {
