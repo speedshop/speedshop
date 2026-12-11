@@ -565,7 +565,17 @@ export function renderAll() {
 
 const ROUTE_SAFELIST = {
   home: { standard: ['html', 'body'] },
-  retainer: { standard: ['html', 'body', 'work-categories-expanded'], greedy: [/^img$/] },
+  retainer: {
+    standard: [
+      'html',
+      'body',
+      'work-categories-expanded',
+      'availability-available',
+      'availability-limited',
+      'availability-full',
+    ],
+    greedy: [/^img$/],
+  },
   blog: { standard: ['html', 'body'] },
   post: { standard: ['html', 'body', 'sidenote-toggle', 'is-open', 'dialog', 'image-lightbox'] },
   slack: { standard: ['html', 'body', 'dialog', 'image-lightbox'], greedy: [/^img$/] },
