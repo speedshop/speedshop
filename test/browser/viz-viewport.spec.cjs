@@ -1,15 +1,7 @@
 // @ts-check
-const fs = require('node:fs');
-const path = require('node:path');
 const { test, expect } = require('@playwright/test');
 
-// Discover active homepage visualizations from src/worker/ssr.tsx so future vizzes are tested automatically.
-const ssrSource = fs.readFileSync(path.resolve(__dirname, '../../src/worker/ssr.tsx'), 'utf8');
-const vizMatch = ssrSource.match(/var\s+vizOptions\s*=\s*name\s*\?\s*\[name\]\s*:\s*\[([^\]]+)\]/);
-if (!vizMatch) {
-  throw new Error('Could not discover vizOptions list from src/worker/ssr.tsx');
-}
-const VISUALIZATIONS = Array.from(vizMatch[1].matchAll(/'([^']+)'/g), (m) => m[1]);
+const VISUALIZATIONS = ['dazzle', 'xerox', 'copper', 'ansi', 'rave', 'tunnel'];
 
 const VIEWPORTS = [
   { name: 'tall-desktop', width: 1000, height: 1400 },

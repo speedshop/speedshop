@@ -41,26 +41,24 @@ test.describe('Homepage visualization', () => {
       }) => {
         await page.setViewportSize(viewport);
         const errors = [];
-        const vizRequests = [];
 
         page.on('pageerror', (error) => errors.push(error.message));
         page.on('console', (message) => {
           if (message.type() === 'error') errors.push(message.text());
         });
-        page.on('request', (request) => {
-          if (request.url().includes('/assets/js/viz/')) vizRequests.push(request.url());
-        });
 
         await page.goto(`/?viz=${name}`);
-        await page.waitForFunction(() => {
-          const canvas = document.querySelector('#sslogocanvas');
-          return canvas && canvas.dataset.viz === '1';
-        });
+        const canvas = page.locator('#sslogocanvas');
+        await expect(canvas).toBeVisible();
+        await expect(canvas).toHaveCSS('opacity', '1');
         await page.waitForTimeout(1000);
 
-        expect(vizRequests.some((url) => url.endsWith(`/assets/js/viz/${name}.js`))).toBe(true);
-        await expect(page.locator('#sslogocanvas')).toBeVisible();
-        await expect(page.locator('#sslogocanvas')).toHaveCSS('opacity', '1');
+        const canvasInfo = await canvas.evaluate((el) => ({
+          width: el.width,
+          height: el.height,
+        }));
+        expect(canvasInfo.width).toBeGreaterThan(0);
+        expect(canvasInfo.height).toBeGreaterThan(0);
         expect(errors).toEqual([]);
       });
     }

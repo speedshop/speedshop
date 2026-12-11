@@ -39,6 +39,21 @@ function extractIds(html) {
   return ids;
 }
 
+async function discoverBlogPostUrls(request) {
+  const res = await request.get('/sitemap.xml');
+  expect(res.status(), '/sitemap.xml').toBe(200);
+  const xml = await res.text();
+  const urls = new Set();
+  for (const match of xml.matchAll(/<loc>([^<]+)<\/loc>/g)) {
+    const local = toLocalPath(match[1].trim());
+    if (local && /^\/blog\/[^/?#]+\/$/.test(local)) {
+      urls.add(local);
+    }
+  }
+  expect(urls.size, 'blog posts discovered from /sitemap.xml').toBeGreaterThanOrEqual(25);
+  return [...urls];
+}
+
 test.describe('Built-output link, anchor, and feed integrity', () => {
   test('every URL in sitemap.xml, feed.xml, and llms.txt returns 200', async ({ request }) => {
     const urls = new Set();
@@ -86,10 +101,8 @@ test.describe('Built-output link, anchor, and feed integrity', () => {
     request,
   }) => {
     test.setTimeout(60000);
-    const blogRes = await request.get('/_data/blog');
-    expect(blogRes.status()).toBe(200);
-    const blogData = await blogRes.json();
-    const allRoutes = [...STATIC_ROUTES, ...blogData.posts.map((p) => p.url)];
+    const postUrls = await discoverBlogPostUrls(request);
+    const allRoutes = [...STATIC_ROUTES, ...postUrls];
 
     const pageCache = new Map();
     const statusCache = new Map();
@@ -204,10 +217,8 @@ test.describe('Built-output link, anchor, and feed integrity', () => {
   test('every <img> across all routes declares explicit width, height, loading, and decoding', async ({
     request,
   }) => {
-    const blogRes = await request.get('/_data/blog');
-    expect(blogRes.status()).toBe(200);
-    const blogData = await blogRes.json();
-    const allRoutes = [...STATIC_ROUTES, ...blogData.posts.map((p) => p.url)];
+    const postUrls = await discoverBlogPostUrls(request);
+    const allRoutes = [...STATIC_ROUTES, ...postUrls];
 
     const violations = [];
     for (const route of allRoutes) {
