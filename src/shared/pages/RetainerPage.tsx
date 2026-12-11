@@ -2,6 +2,12 @@ import type { RetainerRouteData } from '../routes';
 import { Link } from '../LinkContext';
 import { ContactCta, WorkLast12Months } from '../components';
 
+const AVAILABILITY_META = {
+  available: { icon: '✅', label: 'Available' },
+  limited: { icon: '⚠️', label: 'Limited' },
+  full: { icon: '❌', label: 'Full' },
+} as const;
+
 export default function RetainerPage({ data }: { readonly data: RetainerRouteData }) {
   return (
     <>
@@ -21,11 +27,21 @@ export default function RetainerPage({ data }: { readonly data: RetainerRouteDat
 
       <div className="container retainer-page">
         <div className="row">
-          <h1 className="retainer-title">
-            Performance monitoring, roadmapping, and support.
-            <br />
-            100% managed by Speedshop.
-          </h1>
+          <div className="column">
+            <h1 className="retainer-title">
+              Performance monitoring, roadmapping, and support.
+              <br />
+              100% managed by Speedshop.
+            </h1>
+            <div className="retainer-hero-cta">
+              <a className="button" href="https://savvycal.com/nateberkopec/join-the-retainer">
+                Book a call
+              </a>
+              <a className="retainer-hero-jump" href="#availability">
+                Pricing &amp; availability &darr;
+              </a>
+            </div>
+          </div>
         </div>
 
         <div className="row" style={{ marginTop: '3.5rem' }}>
@@ -88,7 +104,8 @@ export default function RetainerPage({ data }: { readonly data: RetainerRouteDat
 
             <p>
               These <b>{data.trackRecord.work_total}</b> individual pieces of work are logged and
-              updated daily from our internal notes.
+              updated daily from our internal notes. You can also inspect our{' '}
+              <Link href="/status.html">live SLA response-time history</Link>.
             </p>
 
             <WorkLast12Months categories={data.trackRecord.work_last_12_months} expanded />
@@ -176,7 +193,7 @@ export default function RetainerPage({ data }: { readonly data: RetainerRouteDat
               </li>
             </ol>
 
-            <h2>Let&apos;s get started.</h2>
+            <h2 id="availability">Let&apos;s get started.</h2>
 
             <p>
               This ongoing retainer service is available for $3,000 USD, monthly. Contracts are a
@@ -188,22 +205,34 @@ export default function RetainerPage({ data }: { readonly data: RetainerRouteDat
             <table className="availability-table">
               <thead>
                 <tr>
-                  {data.availability.map((month) => (
-                    <th key={month.label}>{month.label.split(' ')[0]}</th>
-                  ))}
+                  {data.availability.map((month) => {
+                    const [monthName, year] = month.label.split(' ');
+                    return (
+                      <th key={month.label} scope="col">
+                        {monthName}
+                        {year ? (
+                          <>
+                            {' '}
+                            <span className="availability-year">{year}</span>
+                          </>
+                        ) : null}
+                      </th>
+                    );
+                  })}
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  {data.availability.map((month) => (
-                    <td key={month.label}>
-                      {month.status === 'available'
-                        ? '✅'
-                        : month.status === 'limited'
-                          ? '⚠️'
-                          : '❌'}
-                    </td>
-                  ))}
+                  {data.availability.map((month) => {
+                    const meta = AVAILABILITY_META[month.status];
+                    return (
+                      <td key={month.label}>
+                        <span className={`availability-status availability-${month.status}`}>
+                          <span aria-hidden="true">{meta.icon}</span> {meta.label}
+                        </span>
+                      </td>
+                    );
+                  })}
                 </tr>
               </tbody>
             </table>
@@ -214,13 +243,13 @@ export default function RetainerPage({ data }: { readonly data: RetainerRouteDat
               </p>
               <ul>
                 <li>
-                  ✅ <strong>Available</strong> - 3+ spots open
+                  <span aria-hidden="true">✅</span> <strong>Available</strong> - 3+ spots open
                 </li>
                 <li>
-                  ⚠️ <strong>Limited</strong> - 1-2 spots remaining
+                  <span aria-hidden="true">⚠️</span> <strong>Limited</strong> - 1-2 spots remaining
                 </li>
                 <li>
-                  ❌ <strong>Full</strong> - No spots available
+                  <span aria-hidden="true">❌</span> <strong>Full</strong> - No spots available
                 </li>
               </ul>
             </div>

@@ -457,6 +457,40 @@ button {
   text-align: center;
 }
 
+.retainer-hero-cta {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-sm) var(--ui-space-md);
+  justify-content: center;
+  margin: var(--rhythm-main) auto 0;
+
+  & .button {
+    align-items: center;
+    border-radius: 0;
+    display: inline-flex;
+    height: auto;
+    justify-content: center;
+    line-height: 1.5;
+    margin: 0;
+    min-height: 4.4rem;
+    padding: var(--ui-space-sm) var(--ui-space-md);
+
+    &:focus-visible {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 4px;
+    }
+  }
+}
+
+.retainer-hero-jump {
+  align-items: center;
+  display: inline-flex;
+  font-family: 'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, serif;
+  font-size: 1.8rem;
+  min-height: 4.4rem;
+}
+
 .retainer-button {
   margin-bottom: 2rem;
   width: 100%;
@@ -469,12 +503,50 @@ button {
   width: 100%;
 
   & th {
-    width: 16.66%;
+    padding: 1.2rem 0.6rem;
     text-align: center;
   }
 
   & td {
+    padding: 1.2rem 0.6rem;
     text-align: center;
+  }
+}
+
+.availability-year {
+  color: var(--color-ink-muted);
+  font-weight: 400;
+}
+
+.availability-status {
+  display: inline-flex;
+  align-items: center;
+  font-family: 'Helvetica Neue', Inter, Roboto, 'Arial Nova', 'Nimbus Sans', Arial, sans-serif;
+  font-size: 1.5rem;
+  font-weight: 600;
+  gap: 0.4rem;
+}
+
+.availability-available {
+  color: var(--color-status-ok);
+}
+
+.availability-limited {
+  color: var(--color-ink);
+}
+
+.availability-full {
+  color: var(--color-status-bad);
+}
+
+@media (max-width: 544px) {
+  .availability-year {
+    display: block;
+    font-size: 1.2rem;
+  }
+
+  .availability-status {
+    font-size: 1.3rem;
   }
 }
 
