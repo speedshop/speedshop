@@ -32,10 +32,6 @@
     }
   }
 
-  .highlight {
-    filter: invert(1) hue-rotate(180deg);
-  }
-
   .hero {
     background-color: var(--color-tertiary);
   }

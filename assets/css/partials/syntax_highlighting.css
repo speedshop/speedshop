@@ -1,188 +1,114 @@
-/* Syntax highlighting styles */
+/* Build-time syntax highlighting (highlight.js tokens, WCAG AA contrast in light & dark) */
+
+:root {
+  --hljs-comment: #57606a;
+  --hljs-keyword: #9a1b30;
+  --hljs-string: #0a5c36;
+  --hljs-number: #0550ae;
+  --hljs-title: #6639ba;
+  --hljs-attr: #005a70;
+  --hljs-symbol: #822659;
+  --hljs-tag: #116329;
+  --hljs-deletion: #82071e;
+  --hljs-deletion-bg: #ffebe9;
+  --hljs-addition: #116329;
+  --hljs-addition-bg: #dafbe1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --hljs-comment: #9ca3af;
+    --hljs-keyword: #ff7b72;
+    --hljs-string: #7ee787;
+    --hljs-number: #79c0ff;
+    --hljs-title: #d2a8ff;
+    --hljs-attr: #79c0ff;
+    --hljs-symbol: #ffa657;
+    --hljs-tag: #7ee787;
+    --hljs-deletion: #ffdcd7;
+    --hljs-deletion-bg: #490202;
+    --hljs-addition: #aff5b4;
+    --hljs-addition-bg: #033a16;
+  }
+}
 
 .highlight {
   margin-bottom: var(--rhythm-main);
-  background: #fffff8;
 
-  & .c {
-    color: #998;
+  & > pre {
+    margin-bottom: 0;
+  }
+
+  & .hljs-comment,
+  & .hljs-quote {
+    color: var(--hljs-comment);
     font-style: italic;
   }
 
-  & .err {
-    color: #a61717;
-    background-color: #e3d2d2;
+  & .hljs-keyword,
+  & .hljs-selector-tag,
+  & .hljs-doctag,
+  & .hljs-template-tag,
+  & .hljs-meta-keyword {
+    color: var(--hljs-keyword);
+    font-weight: 600;
   }
 
-  & .k, & .o {
-    font-weight: bold;
+  & .hljs-string,
+  & .hljs-regexp,
+  & .hljs-template-variable {
+    color: var(--hljs-string);
   }
 
-  & .cm {
-    color: #998;
+  & .hljs-number,
+  & .hljs-literal,
+  & .hljs-variable,
+  & .hljs-built_in,
+  & .hljs-type {
+    color: var(--hljs-number);
+  }
+
+  & .hljs-title,
+  & .hljs-section,
+  & .hljs-selector-id,
+  & .hljs-selector-class {
+    color: var(--hljs-title);
+    font-weight: 600;
+  }
+
+  & .hljs-attr,
+  & .hljs-attribute,
+  & .hljs-params,
+  & .hljs-meta {
+    color: var(--hljs-attr);
+  }
+
+  & .hljs-symbol,
+  & .hljs-bullet,
+  & .hljs-link {
+    color: var(--hljs-symbol);
+  }
+
+  & .hljs-name,
+  & .hljs-tag {
+    color: var(--hljs-tag);
+  }
+
+  & .hljs-deletion {
+    color: var(--hljs-deletion);
+    background-color: var(--hljs-deletion-bg);
+  }
+
+  & .hljs-addition {
+    color: var(--hljs-addition);
+    background-color: var(--hljs-addition-bg);
+  }
+
+  & .hljs-emphasis {
     font-style: italic;
   }
 
-  & .cp {
-    color: #999;
-    font-weight: bold;
-  }
-
-  & .c1 {
-    color: #998;
-    font-style: italic;
-  }
-
-  & .cs {
-    color: #999;
-    font-weight: bold;
-    font-style: italic;
-  }
-
-  & .gd {
-    color: #000;
-    background-color: #fdd;
-
-    & .x {
-      color: #000;
-      background-color: #faa;
-    }
-  }
-
-  & .ge {
-    font-style: italic;
-  }
-
-  & .gr {
-    color: #a00;
-  }
-
-  & .gh {
-    color: #999;
-  }
-
-  & .gi {
-    color: #000;
-    background-color: #dfd;
-
-    & .x {
-      color: #000;
-      background-color: #afa;
-    }
-  }
-
-  & .go {
-    color: #888;
-  }
-
-  & .gp {
-    color: #555;
-  }
-
-  & .gs {
-    font-weight: bold;
-  }
-
-  & .gu {
-    color: #aaa;
-  }
-
-  & .gt {
-    color: #a00;
-  }
-
-  & .kc, & .kd, & .kp, & .kr {
-    font-weight: bold;
-  }
-
-  & .kt {
-    color: #458;
-    font-weight: bold;
-  }
-
-  & .m {
-    color: #099;
-  }
-
-  & .s {
-    color: #d14;
-  }
-
-  & .na {
-    color: #008080;
-  }
-
-  & .nb {
-    color: #0086B3;
-  }
-
-  & .nc {
-    color: #458;
-    font-weight: bold;
-  }
-
-  & .no {
-    color: #008080;
-  }
-
-  & .ni {
-    color: #800080;
-  }
-
-  & .ne, & .nf {
-    color: #900;
-    font-weight: bold;
-  }
-
-  & .nn {
-    color: #555;
-  }
-
-  & .nt {
-    color: #000080;
-  }
-
-  & .nv {
-    color: #008080;
-  }
-
-  & .ow {
-    font-weight: bold;
-  }
-
-  & .w {
-    color: #bbb;
-  }
-
-  & .mf, & .mh, & .mi, & .mo {
-    color: #099;
-  }
-
-  & .sb, & .sc, & .sd, & .s2, & .se, & .sh, & .si, & .sx {
-    color: #d14;
-  }
-
-  & .sr {
-    color: #009926;
-  }
-
-  & .s1 {
-    color: #d14;
-  }
-
-  & .ss {
-    color: #990073;
-  }
-
-  & .bp {
-    color: #999;
-  }
-
-  & .vc, & .vg, & .vi {
-    color: #008080;
-  }
-
-  & .il {
-    color: #099;
+  & .hljs-strong {
+    font-weight: 700;
   }
 }

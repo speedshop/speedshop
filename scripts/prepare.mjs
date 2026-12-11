@@ -9,6 +9,7 @@ import path from 'node:path';
 import { marked } from 'marked';
 import { purgeCssBundle } from './purge-css.mjs';
 import { createHeadingSlugger, extractHeadingText } from './markdown-headings.mjs';
+import { highlightCodeBlock } from './syntax-highlight.mjs';
 import { buildDataFromSnapshot } from './snapshot-schema.mjs';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
@@ -384,6 +385,7 @@ for (const { dir, file, isDraft } of postEntries) {
     }
     return `<h${depth} id="${id}">${html}</h${depth}>\n`;
   };
+  renderer.code = ({ text, lang }) => highlightCodeBlock(text, lang);
 
   const rawPostHtml = await marked.parse(processed, { renderer });
   // Ensure every <img> in generated post HTML declares explicit loading, decoding, and (for local images) width/height
