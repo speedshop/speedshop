@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { marked } from 'marked';
 import { purgeCssBundle } from './purge-css.mjs';
+import { createHeadingSlugger, extractHeadingText } from './markdown-headings.mjs';
 import { buildDataFromSnapshot } from './snapshot-schema.mjs';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
@@ -285,14 +286,6 @@ function parseFrontMatter(raw) {
   return { meta, body: match[2] };
 }
 
-function slugify(text) {
-  return text
-    .toLowerCase()
-    .replaceAll(/[^a-z0-9\s-]/g, '')
-    .trim()
-    .replaceAll(/\s+/g, '-');
-}
-
 function truncateWords(text, count) {
   const plain = text.replaceAll(/<[^>]+>/g, '').replaceAll(/\s+/g, ' ').trim();
   const words = plain.split(' ');
@@ -380,11 +373,12 @@ for (const { dir, file, isDraft } of postEntries) {
   );
 
   const headings = [];
+  const nextSlug = createHeadingSlugger();
   const renderer = new marked.Renderer();
   renderer.heading = ({ tokens, depth }) => {
     const html = marked.Parser.parseInline(tokens);
-    const plain = html.replaceAll(/<[^>]+>/g, '');
-    const id = slugify(plain);
+    const plain = extractHeadingText(html);
+    const id = nextSlug(plain);
     if (depth === 2 || depth === 3) {
       headings.push({ id, text: plain, depth });
     }
