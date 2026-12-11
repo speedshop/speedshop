@@ -114,7 +114,7 @@ export default function RetainerPage({ data }: { readonly data: RetainerRouteDat
                 <b>Clear technical direction.</b> Metrics are good, but you need to turn them into
                 concrete work: stories, tickets, or whatever your existing system is, we&apos;ll
                 turn performance metrics into work that needs to be done, and provide context on
-                priority and difficulty of implentation.
+                priority and difficulty of implementation.
               </li>
             </ol>
 

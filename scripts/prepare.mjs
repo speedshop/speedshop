@@ -323,10 +323,15 @@ for (const { dir, file, isDraft } of postEntries) {
   const rawPost = fs.readFileSync(path.join(dir, file), 'utf8');
   const { meta: rawMeta, body } = parseFrontMatter(rawPost);
   const meta = decodeFrontMatter(rawMeta);
-  if (meta.image && meta.image.startsWith('/assets/')) {
-    const imgFile = path.join(repoRoot, meta.image.slice(1));
+  const resolvedImage = meta.image
+    ? meta.image.startsWith('http://') || meta.image.startsWith('https://') || meta.image.startsWith('/')
+      ? meta.image
+      : `/assets/posts/img/${meta.image}`
+    : undefined;
+  if (resolvedImage && resolvedImage.startsWith('/assets/')) {
+    const imgFile = path.join(repoRoot, resolvedImage.slice(1));
     if (!fs.existsSync(imgFile)) {
-      throw new Error(`Post ${file} references missing image: ${meta.image}`);
+      throw new Error(`Post ${file} references missing image: ${resolvedImage}`);
     }
   }
 
@@ -429,7 +434,7 @@ for (const { dir, file, isDraft } of postEntries) {
     shortSummary: truncateWords(meta.summary || '', 50),
     readtime: meta.readtime || '',
     wordcount: meta.wordcount ? Number(meta.wordcount) : undefined,
-    image: meta.image || undefined,
+    image: resolvedImage,
     draft: isDraft || undefined,
     headings,
     html: postHtml,

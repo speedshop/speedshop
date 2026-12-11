@@ -171,7 +171,7 @@ export default function StatusPage({ data }: { readonly data: StatusRouteData })
           <div className="status-section">
             <h2>Japanese Holiday Calendar</h2>
             <p>
-              For your convenience, you may use this .ics calendar to get add Japanese holidays to
+              For your convenience, you may use this .ics calendar to add Japanese holidays to
               your calendar app.
             </p>
             <p>

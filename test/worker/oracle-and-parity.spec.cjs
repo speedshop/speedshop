@@ -132,11 +132,14 @@ test.describe('Oracle Parity & Full Coverage', () => {
     const extractMeta = (html) => {
       const canonical = (html.match(/<link rel="canonical" href="([^"]+)"/i) || [])[1];
       const ogType = (html.match(/<meta property="og:type" content="([^"]+)"/i) || [])[1];
+      const ogImage = (html.match(/<meta property="og:image" content="([^"]+)"/i) || [])[1];
+      const ogWidth = (html.match(/<meta property="og:image:width" content="([^"]+)"/i) || [])[1];
+      const ogHeight = (html.match(/<meta property="og:image:height" content="([^"]+)"/i) || [])[1];
       const twitterCard = (html.match(/<meta name="twitter:card" content="([^"]+)"/i) || [])[1];
       const ldMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/i);
       const ld = ldMatch ? JSON.parse(ldMatch[1]) : null;
       const graphTypes = (ld?.['@graph'] || []).map((n) => n['@type']).sort();
-      return { canonical, ogType, twitterCard, graphTypes };
+      return { canonical, ogType, ogImage, ogWidth, ogHeight, twitterCard, graphTypes };
     };
 
     for (const { route, expectedOgType, expectedTypes } of checkRoutes) {
@@ -146,6 +149,16 @@ test.describe('Oracle Parity & Full Coverage', () => {
       expect(w.ogType, `${route} og:type`).toBe(expectedOgType);
       expect(w.twitterCard, `${route} twitter:card`).toBe('summary_large_image');
       expect(w.canonical, `${route} canonical`).toMatch(/^https:\/\/www\.speedshop\.co\//);
+      expect(w.ogImage, `${route} og:image`).toMatch(/^https:\/\/www\.speedshop\.co\/assets\//);
+      expect(Number(w.ogWidth), `${route} og:image:width`).toBeGreaterThan(0);
+      expect(Number(w.ogHeight), `${route} og:image:height`).toBeGreaterThan(0);
+      const imgPath = new URL(w.ogImage).pathname;
+      expect((await request.get(imgPath)).status(), `${route} og:image 200`).toBe(200);
+      if (expectedOgType === 'website') {
+        expect(w.ogImage, `${route} default og:image`).toBe('https://www.speedshop.co/assets/img/opengraph.jpg');
+        expect(w.ogWidth).toBe('1200');
+        expect(w.ogHeight).toBe('630');
+      }
       for (const reqType of expectedTypes) {
         expect(w.graphTypes, `${route} JSON-LD missing ${reqType}`).toContain(reqType);
       }

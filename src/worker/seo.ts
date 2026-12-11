@@ -6,7 +6,8 @@ const SITE_NAME = 'Speedshop';
 const AUTHOR_NAME = 'Nate Berkopec';
 const AUTHOR_URL = 'https://www.nateberkopec.com/';
 const TWITTER_HANDLE = '@nateberkopec';
-const DEFAULT_IMAGE = '/assets/img/speedshop_s_big.png';
+const DEFAULT_OG_IMAGE = '/assets/img/opengraph.jpg';
+const LOGO_IMAGE = '/assets/img/speedshop_s_big.png';
 const PERSON_IMAGE = '/assets/img/new_headshot_sm.jpg';
 
 function escapeHtml(input: string): string {
@@ -148,11 +149,15 @@ export function buildSeoHeadTags(pathname: string, data: RoutePayload): string {
   const description = truncate(data.description, 160);
   const socialDesc = truncate(data.description, 200);
 
+  const rawImagePath =
+    data.kind === 'post' && data.post.image ? data.post.image : DEFAULT_OG_IMAGE;
   const imagePath =
-    data.kind === 'post' && data.post.image ? data.post.image : DEFAULT_IMAGE;
+    rawImagePath.startsWith('http') || rawImagePath.startsWith('/')
+      ? rawImagePath
+      : `/assets/posts/img/${rawImagePath}`;
   const imageUrl = imagePath.startsWith('http') ? imagePath : `${SITE_URL}${imagePath}`;
   const imgMeta = IMAGE_INFO[imagePath];
-  const logoMeta = IMAGE_INFO[DEFAULT_IMAGE];
+  const logoMeta = IMAGE_INFO[LOGO_IMAGE];
   const personMeta = IMAGE_INFO[PERSON_IMAGE];
 
   const isPost = data.kind === 'post';
@@ -196,7 +201,7 @@ export function buildSeoHeadTags(pathname: string, data: RoutePayload): string {
       url: SITE_URL,
       logo: buildImageObject(
         `${SITE_URL}/#logo`,
-        `${SITE_URL}${DEFAULT_IMAGE}`,
+        `${SITE_URL}${LOGO_IMAGE}`,
         'Speedshop logo',
         logoMeta,
         true
