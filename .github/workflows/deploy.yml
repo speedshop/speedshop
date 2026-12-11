@@ -112,7 +112,18 @@ jobs:
       - name: Verify production Markdown zone rules
         env:
           BASE_URL: https://www.speedshop.co
-        run: aube run test:prod
+        run: |
+          # Allow Cloudflare cache purge to propagate across edge POPs before failing.
+          for attempt in 1 2 3 4; do
+            sleep 5
+            if aube run test:prod; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 4 ]; then
+              echo "Production Markdown verification attempt $attempt failed; retrying after purge propagation..."
+            fi
+          done
+          exit 1
 
   report:
     needs: [build, deploy]
