@@ -2,6 +2,7 @@ import { HttpApp, HttpRouter, HttpServerRequest, HttpServerResponse } from '@eff
 import { Effect, ManagedRuntime } from 'effect';
 import { ContentService, ContentServiceLive } from './services/content';
 import { BUILD_ID, renderDevToolHtml, renderDocumentHtml } from './ssr';
+import { buildEdgeCacheKeyUrl, normalizeRequestPath } from './cache-key';
 import { handleCardRoute } from './card';
 import type { RoutePayload } from '../shared/routes';
 
@@ -132,19 +133,6 @@ export interface Env {
   readonly ASSETS: Fetcher;
 }
 
-function normalizeRequestPath(pathname: string): string {
-  // Handle Cloudflare Markdown for Agents rewrite targets (/index.html, /blog/index.html, /blog/:slug/index.html)
-  if (pathname === '/index.html') {return '/';}
-  if (pathname.endsWith('/index.html')) {
-    const stripped = pathname.slice(0, -'/index.html'.length);
-    return stripped || '/';
-  }
-  if (pathname.length > 1 && pathname.endsWith('/')) {
-    return pathname.slice(0, -1);
-  }
-  return pathname;
-}
-
 function isEdgeCache(value: unknown): value is Cache {
   return (
     value !== null &&
@@ -201,9 +189,7 @@ export default {
 
     const edgeCache = getDefaultEdgeCache();
 
-    const cacheKeyUrl = new URL(request.url);
-    cacheKeyUrl.searchParams.set('__v', BUILD_ID);
-    const cacheKey = new Request(cacheKeyUrl.toString(), { method: 'GET' });
+    const cacheKey = new Request(buildEdgeCacheKeyUrl(request.url, BUILD_ID), { method: 'GET' });
 
     if (isCacheable && edgeCache) {
       const cached = await edgeCache.match(cacheKey);
