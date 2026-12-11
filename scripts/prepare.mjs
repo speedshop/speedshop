@@ -535,7 +535,7 @@ import { AVAILABILITY, FOUR_LINE_ARCHIVE, SLA_STATUS, TRACK_RECORD } from './src
 import { POSTS, POST_SUMMARIES } from './src/generated/posts';
 
 export function renderAll() {
-  const samplePost = POSTS[0];
+  const samplePost = POSTS.find((p) => p.headings.length > 0 && p.summary) ?? POSTS[0];
   return {
     home: renderToString(<AppShell><HomePage data={{ kind: 'home', title: '', description: '', clients: TRACK_RECORD.clients }} /></AppShell>),
     retainer: renderToString(<AppShell><RetainerPage data={{ kind: 'retainer', title: '', description: '', trackRecord: TRACK_RECORD, availability: AVAILABILITY.months }} /></AppShell>),

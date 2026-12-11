@@ -1,14 +1,35 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { PostRouteData } from '../routes';
+import type { PostHeading } from '../../generated/posts';
 import { Link } from '../LinkContext';
 import { Cgrp, MailchimpForm, Mailing, WordmarkSvg } from '../components';
+
+interface TocSection {
+  readonly heading: PostHeading;
+  readonly children: Array<PostHeading>;
+}
+
+function buildTocSections(headings: ReadonlyArray<PostHeading>): Array<TocSection> {
+  const sections: Array<TocSection> = [];
+  for (const h of headings) {
+    const prev = sections.at(-1);
+    if (h.depth === 3 && prev) {
+      prev.children.push(h);
+    } else {
+      sections.push({ heading: h, children: [] });
+    }
+  }
+  return sections;
+}
 
 export default function PostPage({ data }: { readonly data: PostRouteData }) {
   const { post, morePosts } = data;
   const [popupVisible, setPopupVisible] = useState(false);
+  const [tocOpen, setTocOpen] = useState(false);
 
   useEffect(() => {
     setPopupVisible(false);
+    setTocOpen(false);
     const cookieRegex = /(?:(?:^|.*;\s*)nateberkopecShowSignup\s*=\s*([^;]*).*$)|^.*$/;
     const id = window.setTimeout(() => {
       const match = document.cookie.match(cookieRegex);
@@ -18,6 +39,8 @@ export default function PostPage({ data }: { readonly data: PostRouteData }) {
     }, 60_000);
     return () => window.clearTimeout(id);
   }, [post.slug]);
+
+  const tocSections = buildTocSections(post.headings);
 
   const moreRows: Array<typeof morePosts> = [];
   for (let i = 0; i < morePosts.length; i += 2) {
@@ -47,21 +70,52 @@ export default function PostPage({ data }: { readonly data: PostRouteData }) {
                 <Link href="/">(who?)</Link>, a Rails performance consultancy.
               </div>
 
-              {post.headings.length > 0 && (
-                <div className="marginnote">
-                  <ul>
-                    {post.headings.map((h) => (
-                      <li key={h.id} style={{ marginLeft: h.depth === 3 ? '1rem' : 0 }}>
-                        <a href={`#${h.id}`}>{h.text}</a>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
               {post.summary && (
                 <div className="summary">
                   <b>Summary:</b> {post.summary} <i>({post.readtime})</i>
+                </div>
+              )}
+
+              {tocSections.length > 0 && (
+                <div className="marginnote marginnote-toc">
+                  <nav
+                    className={`toc${tocOpen ? ' is-open' : ''}`}
+                    aria-label="Table of contents"
+                  >
+                    <button
+                      type="button"
+                      className="toc-toggle"
+                      aria-expanded={tocOpen}
+                      aria-controls="post-toc-list"
+                      onClick={() => setTocOpen((open) => !open)}
+                    >
+                      <span>Contents</span>
+                      <span className="toc-toggle-icon" aria-hidden="true">
+                        {tocOpen ? '\u2212' : '+'}
+                      </span>
+                    </button>
+                    <h4 className="toc-heading">Contents</h4>
+                    <ol id="post-toc-list" className="toc-list">
+                      {tocSections.map((section) => (
+                        <li key={section.heading.id}>
+                          <a href={`#${section.heading.id}`} onClick={() => setTocOpen(false)}>
+                            {section.heading.text}
+                          </a>
+                          {section.children.length > 0 && (
+                            <ol>
+                              {section.children.map((child) => (
+                                <li key={child.id}>
+                                  <a href={`#${child.id}`} onClick={() => setTocOpen(false)}>
+                                    {child.text}
+                                  </a>
+                                </li>
+                              ))}
+                            </ol>
+                          )}
+                        </li>
+                      ))}
+                    </ol>
+                  </nav>
                 </div>
               )}
 

@@ -96,7 +96,7 @@ test.describe('Oracle Parity & Full Coverage', () => {
         }
 
         // Verify every TOC anchor matches an existing id in <article>
-        const tocMatch = articleMatch[1].match(/<div class="marginnote"><ul>([\s\S]*?)<\/ul><\/div>/i);
+        const tocMatch = articleMatch[1].match(/<nav class="toc"[^>]*>([\s\S]*?)<\/nav>/i);
         if (tocMatch) {
           const tocIds = [...tocMatch[1].matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
           for (const id of tocIds) {

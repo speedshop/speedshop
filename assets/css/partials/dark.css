@@ -24,6 +24,11 @@
 
     & a {
       color: #bbb;
+
+      &:hover,
+      &:focus {
+        color: var(--color-secondary);
+      }
     }
   }
 
