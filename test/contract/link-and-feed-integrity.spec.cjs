@@ -54,8 +54,8 @@ async function discoverBlogPostUrls(request) {
   return [...urls];
 }
 
-test.describe('Built-output link, anchor, and feed integrity', () => {
-  test('every URL in sitemap.xml, feed.xml, and llms.txt returns 200', async ({ request }) => {
+test.describe('All links, anchors, images, and discovery feeds must resolve cleanly', () => {
+  test('every URL in sitemap.xml, feed.xml, and llms.txt returns HTTP 200', async ({ request }) => {
     const urls = new Set();
 
     const sitemapRes = await request.get('/sitemap.xml');
@@ -97,7 +97,7 @@ test.describe('Built-output link, anchor, and feed integrity', () => {
     expect(broken).toEqual([]);
   });
 
-  test('every internal href, fragment anchor, and image src resolves cleanly', async ({
+  test('every internal link, fragment anchor, and image source resolves without errors', async ({
     request,
   }) => {
     test.setTimeout(60000);
@@ -214,7 +214,7 @@ test.describe('Built-output link, anchor, and feed integrity', () => {
     expect(brokenImages, 'broken internal images').toEqual([]);
   });
 
-  test('every <img> across all routes declares explicit width, height, loading, and decoding', async ({
+  test('every image declares explicit width, height, loading, and decoding attributes', async ({
     request,
   }) => {
     const postUrls = await discoverBlogPostUrls(request);
@@ -255,7 +255,7 @@ test.describe('Built-output link, anchor, and feed integrity', () => {
     expect(violations, 'images missing explicit performance attributes').toEqual([]);
   });
 
-  test('navigation, sitemap.xml, and llms.txt cover all public pages with home return links', async ({
+  test('navigation, sitemap.xml, and llms.txt cover all public pages and link back home', async ({
     request,
   }) => {
     const homepageLinkedPages = [

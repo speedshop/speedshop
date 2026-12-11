@@ -6,8 +6,8 @@ import { buildEdgeCacheKeyUrl, normalizeRequestPath } from '../../src/worker/cac
 
 const repoRoot = path.resolve(import.meta.dirname, '../..');
 
-describe('Worker edge cache key normalization & BUILD_ID', () => {
-  it('strips tracking and client-only query params from cache keys', () => {
+describe('Edge caching must normalize cache keys and fingerprint builds', () => {
+  it('strips tracking and client-only query parameters from cache keys', () => {
     const k1 = buildEdgeCacheKeyUrl('https://www.speedshop.co/?utm_source=twitter&fbclid=123', 'v1');
     const k2 = buildEdgeCacheKeyUrl('https://www.speedshop.co/?viz=dazzle', 'v1');
     const k3 = buildEdgeCacheKeyUrl('https://www.speedshop.co/', 'v1');
@@ -27,7 +27,7 @@ describe('Worker edge cache key normalization & BUILD_ID', () => {
     );
   });
 
-  it('preserves trimmed ?q= only on Four Line Fridays SSR and data routes', () => {
+  it('preserves a trimmed ?q= query only on Four Line Fridays routes', () => {
     assert.equal(
       buildEdgeCacheKeyUrl('https://www.speedshop.co/four-line-fridays?q=+puma+&utm_medium=email', 'v1'),
       'https://www.speedshop.co/four-line-fridays.html?q=puma&__v=v1'
@@ -52,7 +52,7 @@ describe('Worker edge cache key normalization & BUILD_ID', () => {
     assert.equal(normalizeRequestPath('/blog/post/'), '/blog/post');
   });
 
-  it('generates a 16-char hex CONTENT_HASH in src/generated/build-meta.ts', () => {
+  it('generates a 16-character hex build hash for cache busting', () => {
     const src = fs.readFileSync(path.join(repoRoot, 'src/generated/build-meta.ts'), 'utf8');
     assert.match(src, /export const CONTENT_HASH = "[0-9a-f]{16}";/);
   });

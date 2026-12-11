@@ -16,7 +16,7 @@ const VIEWPORTS = [
   { name: 'mobile', width: 390, height: 844 },
 ];
 
-test.describe('Vertical rhythm and section spacing invariants', () => {
+test.describe('Pages must preserve quantized vertical rhythm and section spacing', () => {
   for (const route of EDITORIAL_ROUTES) {
     test(`${route} enforces quantized typography rhythm and section separation`, async ({ page }) => {
       for (const vp of VIEWPORTS) {

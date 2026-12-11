@@ -4,7 +4,7 @@ const { test, expect } = require('@playwright/test');
 // Exercise WebGL rendering even when headless Chromium has no hardware GPU.
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] } });
 
-test.describe('Retainer hero', () => {
+test.describe('The retainer hero visualization must render crisply across the full banner', () => {
   test('renders the signal logo across the full band at one pixel per CSS pixel', async ({ page }) => {
     for (const viewport of [
       { width: 390, height: 844 },

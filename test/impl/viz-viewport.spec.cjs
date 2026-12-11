@@ -43,9 +43,9 @@ async function captureAcrossViewports(page, name, blankSdf) {
   return shots;
 }
 
-test.describe('Visualization viewport framing', () => {
+test.describe('Visualizations must keep the S-logo framed without clipping on any viewport shape', () => {
   for (const name of VISUALIZATIONS) {
-    test(`${name} keeps the S-logo framed and unclipped across all viewport shapes`, async ({
+    test(`${name} keeps the S-logo centered and unclipped across all viewport shapes`, async ({
       browser,
     }) => {
       const context = await browser.newContext();

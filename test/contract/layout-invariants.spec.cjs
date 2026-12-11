@@ -111,9 +111,9 @@ async function assertLayoutInvariants(page, label) {
   expect(metrics.brokenImages, `${label} broken images`).toEqual([]);
 }
 
-test.describe('CLS and layout invariants', () => {
+test.describe('Pages must render with zero layout shift, no horizontal overflow, and loaded images', () => {
   for (const route of CANONICAL_ROUTES) {
-    test(`${route} has CLS === 0, zero overflow, and loaded images`, async ({ page }) => {
+    test(`${route} renders with zero CLS, zero horizontal overflow, and loaded images`, async ({ page }) => {
       await installClsObserver(page);
       for (const vp of VIEWPORTS) {
         await page.setViewportSize({ width: vp.width, height: vp.height });
@@ -124,7 +124,7 @@ test.describe('CLS and layout invariants', () => {
     });
   }
 
-  test('soft navigation maintains CLS === 0 and layout invariants', async ({ page }) => {
+  test('maintains zero CLS and layout invariants across soft navigation', async ({ page }) => {
     await installClsObserver(page);
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/', { waitUntil: 'networkidle' });

@@ -1,8 +1,8 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
 
-test.describe('Four Line Fridays archive search', () => {
-  test('filters results as you type', async ({ page }) => {
+test.describe('Four Line Fridays archive search must filter, highlight, and sync URLs', () => {
+  test('filters archive results as the reader types', async ({ page }) => {
     await page.goto('/four-line-fridays.html');
 
     const input = page.locator('#four-line-search');
@@ -34,7 +34,7 @@ test.describe('Four Line Fridays archive search', () => {
     await expect(noResults).toBeHidden();
   });
 
-  test('matches multi-term queries out of order, highlights matches, syncs ?q= URL, and restores on clear after reload', async ({
+  test('matches multi-term queries in any word order, highlights matches, syncs ?q= to the URL, and restores all entries on clear after reload', async ({
     page,
   }) => {
     const errors = [];

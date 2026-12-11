@@ -10,8 +10,8 @@ const mobileViewports = [
   { width: 932, height: 430 },
 ];
 
-test.describe('Shared contact CTA', () => {
-  test('homepage CTA follows the content on desktop', async ({ page }) => {
+test.describe('The shared contact CTA must fit cleanly across pages and viewports', () => {
+  test('places the homepage CTA below the main content column on desktop', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/?viz=dazzle');
     await expect(page.locator('.contact-cta')).toHaveCount(1);
@@ -23,7 +23,7 @@ test.describe('Shared contact CTA', () => {
     expect(positions.ctaTop).toBeGreaterThanOrEqual(positions.contentBottom);
   });
 
-  test('homepage keyboard order follows the responsive layout', async ({ page }) => {
+  test('keeps homepage keyboard tab order aligned with the responsive layout', async ({ page }) => {
     for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 664 }]) {
       await page.setViewportSize(viewport);
       await page.goto('/?viz=dazzle');
@@ -37,7 +37,7 @@ test.describe('Shared contact CTA', () => {
   });
 
   for (const viewport of mobileViewports) {
-    test(`homepage box fits above the fold at ${viewport.width} x ${viewport.height}`, async ({ page }) => {
+    test(`fits the homepage CTA above the fold at ${viewport.width} x ${viewport.height}`, async ({ page }) => {
       await page.setViewportSize(viewport);
       await page.goto('/?viz=dazzle');
       const cta = page.locator('.contact-cta');
@@ -57,7 +57,7 @@ test.describe('Shared contact CTA', () => {
   }
 
   for (const route of ['/retainer.html', '/blog/', '/blog/the-ruby-gvl-and-scaling/']) {
-    test(`box and links fit the content column on ${route}`, async ({ page }) => {
+    test(`keeps the CTA box and links inside the content column on ${route}`, async ({ page }) => {
       for (const viewport of [{ width: 390, height: 664 }, { width: 1024, height: 768 }]) {
         await page.setViewportSize(viewport);
         await page.goto(route);

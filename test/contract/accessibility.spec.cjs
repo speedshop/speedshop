@@ -16,7 +16,7 @@ const CANONICAL_ROUTES = [
 
 const SCHEMES = ['light', 'dark'];
 
-test.describe('Accessibility (axe-core)', () => {
+test.describe('Every public page must meet accessibility standards', () => {
   for (const route of CANONICAL_ROUTES) {
     for (const scheme of SCHEMES) {
       test(`${route} has no serious or critical axe violations in ${scheme} mode`, async ({
@@ -44,7 +44,7 @@ test.describe('Accessibility (axe-core)', () => {
       });
     }
 
-    test(`${route} has one <h1> and non-skipping heading hierarchy`, async ({ page }) => {
+    test(`${route} has a single <h1> and a non-skipping heading hierarchy`, async ({ page }) => {
       await page.goto(route, { waitUntil: 'networkidle' });
       const levels = await page.evaluate(() =>
         Array.from(document.querySelectorAll('h1, h2, h3, h4, h5, h6'))

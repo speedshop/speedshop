@@ -34,13 +34,13 @@ const SAMPLE_LINES = [
   },
 ];
 
-describe('Four Line Fridays shared search & highlighting', () => {
+describe('Four Line Fridays search must rank and highlight matches accurately', () => {
   it('tokenizes, lowercases, and deduplicates whitespace-separated terms', () => {
     assert.deepEqual(tokenizeQuery('  Puma   MEMORY puma '), ['puma', 'memory']);
     assert.deepEqual(tokenizeQuery('   '), []);
   });
 
-  it('matches multi-term queries regardless of word order and matches dates', () => {
+  it('matches multi-term queries regardless of word order and matches issue dates', () => {
     const outOfOrder = searchFourLines(SAMPLE_LINES, 'memory puma');
     assert.deepEqual(
       outOfOrder.map((l) => l.id),
@@ -54,7 +54,7 @@ describe('Four Line Fridays shared search & highlighting', () => {
     );
   });
 
-  it('ranks exact phrase and whole-word matches above partial substring matches', () => {
+  it('ranks exact phrase and whole-word matches above partial substrings', () => {
     // Exact phrase "puma memory" should outrank separated "memory ... puma"
     const phraseRanked = searchFourLines(SAMPLE_LINES, 'puma memory');
     assert.equal(phraseRanked[0].id, '2026-01-17-a');
@@ -83,7 +83,7 @@ describe('Four Line Fridays shared search & highlighting', () => {
     assert.equal(overlapResult, '<mark class="four-line-highlight">Sidekiq</mark> queues');
   });
 
-  it('formats ISO issue dates cleanly', () => {
+  it('formats ISO issue dates into readable display dates', () => {
     assert.equal(formatIssueDate('2026-01-17'), 'Jan 17, 2026');
     assert.equal(formatIssueDate('2025-12-01'), 'Dec 1, 2025');
   });
