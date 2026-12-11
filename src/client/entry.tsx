@@ -362,6 +362,62 @@ function initMobileSidenotes() {
   });
 }
 
+function initImageLightbox(): () => void {
+  const images = Array.from(
+    document.querySelectorAll<HTMLImageElement>('.post article img, .slack-page .column img')
+  ).filter((img) => !img.closest('a, video'));
+  if (images.length === 0 || typeof HTMLDialogElement === 'undefined') {return () => {};}
+
+  let dialog: HTMLDialogElement | null = null;
+  let dialogImg: HTMLImageElement | null = null;
+
+  const ensureDialog = () => {
+    if (dialog && dialogImg) {return { dialog, dialogImg };}
+    dialog = document.createElement('dialog');
+    dialog.className = 'image-lightbox';
+    dialog.setAttribute('aria-label', 'Zoomed image');
+    dialogImg = document.createElement('img');
+    dialogImg.alt = '';
+    dialog.appendChild(dialogImg);
+    dialog.addEventListener('click', () => {
+      dialog?.close();
+    });
+    dialog.addEventListener('close', () => {
+      dialogImg?.removeAttribute('src');
+    });
+    document.body.appendChild(dialog);
+    return { dialog, dialogImg };
+  };
+
+  const listeners: Array<{ img: HTMLImageElement; handler: () => void }> = [];
+  for (const img of images) {
+    const handler = () => {
+      const src = img.currentSrc || img.src;
+      if (!src) {return;}
+      const lb = ensureDialog();
+      lb.dialogImg.src = src;
+      lb.dialogImg.alt = img.alt || '';
+      if (!lb.dialog.open) {
+        lb.dialog.showModal();
+      }
+    };
+    img.addEventListener('click', handler);
+    listeners.push({ img, handler });
+  }
+
+  return () => {
+    for (const { img, handler } of listeners) {
+      img.removeEventListener('click', handler);
+    }
+    if (dialog) {
+      if (dialog.open) {dialog.close();}
+      dialog.remove();
+      dialog = null;
+      dialogImg = null;
+    }
+  };
+}
+
 function initPostGifMotion(): () => void {
   const videos = document.querySelectorAll<HTMLVideoElement>('video.post-gif');
   if (videos.length === 0) {return () => {};}
@@ -482,9 +538,11 @@ function ClientApp({
 
   useEffect(() => {
     initMobileSidenotes();
+    const cleanupLightbox = initImageLightbox();
     const cleanupGifs = initPostGifMotion();
     const cleanupViz = mountViz();
     return () => {
+      cleanupLightbox();
       cleanupGifs();
       cleanupViz();
     };

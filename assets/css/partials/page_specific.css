@@ -880,3 +880,48 @@ button {
     word-break: break-word;
   }
 }
+
+.post article img,
+.slack-page .column img {
+  cursor: zoom-in;
+}
+
+.post article a img,
+.slack-page .column a img {
+  cursor: pointer;
+}
+
+dialog.image-lightbox {
+  background: transparent;
+  border: 0;
+  cursor: zoom-out;
+  margin: auto;
+  max-height: 92vh;
+  max-width: 94vw;
+  overflow: visible;
+  padding: 0;
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  &::backdrop {
+    background: var(--color-scrim);
+    cursor: zoom-out;
+  }
+
+  & img {
+    box-shadow: var(--shadow-popup);
+    display: block;
+    height: auto;
+    max-height: 92vh;
+    max-width: 94vw;
+    object-fit: contain;
+    width: auto;
+  }
+}
