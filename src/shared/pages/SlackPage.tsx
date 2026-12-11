@@ -3,7 +3,7 @@ import { Link } from '../LinkContext';
 
 export default function SlackPage({ data: _data }: { readonly data: SlackRouteData }) {
   return (
-    <div className="container">
+    <div className="container slack-page">
       <div className="row" style={{ marginTop: '3.5rem' }}>
         <div className="hero-content">
           <img
@@ -14,11 +14,11 @@ export default function SlackPage({ data: _data }: { readonly data: SlackRouteDa
             loading="eager"
             decoding="async"
           />
-          <h2>
+          <h1>
             6,000 experienced Rails devs, gathered together.
             <br />
             With 10 years of history.
-          </h2>
+          </h1>
         </div>
       </div>
 
@@ -36,7 +36,7 @@ export default function SlackPage({ data: _data }: { readonly data: SlackRouteDa
             </b>
           </p>
 
-          <h3>Conversing with Rails developers from all around the world</h3>
+          <h2>Conversing with Rails developers from all around the world</h2>
 
           <p>
             Years, years ago I used to be an active member of the Ruby Rogues&apos; Parley mailing
@@ -102,7 +102,7 @@ export default function SlackPage({ data: _data }: { readonly data: SlackRouteDa
             </div>
           </div>
 
-          <h3>10 years of conversation histories available for export</h3>
+          <h2>10 years of conversation histories available for export</h2>
 
           <div style={{ marginBottom: '2.5rem' }} className="row">
             <div className="column column-50 column-collapsible">
@@ -158,7 +158,7 @@ export default function SlackPage({ data: _data }: { readonly data: SlackRouteDa
             </div>
           </div>
 
-          <h3 id="get-an-invite">Join us today</h3>
+          <h2 id="get-an-invite">Join us today</h2>
 
           <p>
             Come on in! We&apos;d love to have you. Buy any one of Speedshop&apos;s products or
@@ -206,7 +206,7 @@ export default function SlackPage({ data: _data }: { readonly data: SlackRouteDa
             Buy any book for an invite
           </a>
 
-          <h3>Who&apos;s this?</h3>
+          <h2>Who&apos;s this?</h2>
           <div className="row">
             <div className="column column-75">
               <p>

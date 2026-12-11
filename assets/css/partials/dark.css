@@ -35,6 +35,7 @@
     border-color: var(--color-quaternary);
   }
 
+  div.innocuous h2,
   div.innocuous h4,
   div.innocuous p {
     color: #ccc;
@@ -44,6 +45,7 @@
     filter: brightness(0) invert(1);
   }
 
+  .calendar-month h3,
   .calendar-month h4,
   .status-updated,
   .stat-label,
