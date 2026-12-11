@@ -1,9 +1,10 @@
 import { HttpApp, HttpRouter, HttpServerRequest, HttpServerResponse } from '@effect/platform';
 import { Effect, ManagedRuntime } from 'effect';
 import { ContentService, ContentServiceLive } from './services/content';
-import { BUILD_ID, renderDevToolHtml, renderDocumentHtml } from './ssr';
+import { BUILD_ID, renderDevToolHtml, renderDocumentHtml, renderNotFoundHtml } from './ssr';
 import { buildEdgeCacheKeyUrl, normalizeRequestPath } from './cache-key';
 import { handleCardRoute } from './card';
+import { BASE_SECURITY_HEADERS, HTML_SECURITY_HEADERS } from './security';
 import type { RoutePayload } from '../shared/routes';
 
 function renderSsrResponse(pathname: string, data: RoutePayload, startedAt: number) {
@@ -12,6 +13,7 @@ function renderSsrResponse(pathname: string, data: RoutePayload, startedAt: numb
   return HttpServerResponse.text(html, {
     contentType: 'text/html; charset=utf-8',
     headers: {
+      ...HTML_SECURITY_HEADERS,
       'cache-control': 'public, max-age=60, s-maxage=86400, stale-while-revalidate=86400',
       'server-timing': `ssr;dur=${dur}`,
     },
@@ -22,8 +24,20 @@ function renderJsonResponse(data: RoutePayload, startedAt: number) {
   const dur = (performance.now() - startedAt).toFixed(2);
   return HttpServerResponse.unsafeJson(data, {
     headers: {
+      ...BASE_SECURITY_HEADERS,
       'cache-control': 'public, max-age=60, s-maxage=86400, stale-while-revalidate=86400',
       'server-timing': `loader;dur=${dur}`,
+    },
+  });
+}
+
+function renderNotFoundSsrResponse() {
+  return HttpServerResponse.text(renderNotFoundHtml(), {
+    status: 404,
+    contentType: 'text/html; charset=utf-8',
+    headers: {
+      ...HTML_SECURITY_HEADERS,
+      'cache-control': 'no-store',
     },
   });
 }
@@ -68,9 +82,7 @@ const renderPostSsr = Effect.gen(function* () {
   const data = yield* content.getPostData(slug ?? '');
   return renderSsrResponse(`/blog/${slug}/`, data, t0);
 }).pipe(
-  Effect.catchTag('PostNotFound', (err) =>
-    HttpServerResponse.text(`Post not found: ${err.slug}`, { status: 404 })
-  )
+  Effect.catchTag('PostNotFound', () => renderNotFoundSsrResponse())
 );
 
 const ssrRouter = HttpRouter.empty.pipe(
@@ -113,7 +125,10 @@ const dataRouter = HttpRouter.empty.pipe(
       return renderJsonResponse(data, t0);
     }).pipe(
       Effect.catchTag('PostNotFound', (err) =>
-        HttpServerResponse.unsafeJson({ error: 'PostNotFound', slug: err.slug }, { status: 404 })
+        HttpServerResponse.unsafeJson(
+          { error: 'PostNotFound', slug: err.slug },
+          { status: 404, headers: BASE_SECURITY_HEADERS }
+        )
       )
     )
   )
@@ -204,6 +219,30 @@ export default {
 
     const handleRequest = await getHandler();
     let response = await handleRequest(normalizedRequest);
+
+    if (response.status === 404 && !(response.headers.get('content-type') || '').includes('text/html')) {
+      if (normalizedPath.startsWith('/_data/')) {
+        if (!(response.headers.get('content-type') || '').includes('application/json')) {
+          response = new Response(JSON.stringify({ error: 'NotFound' }), {
+            status: 404,
+            headers: {
+              ...BASE_SECURITY_HEADERS,
+              'content-type': 'application/json; charset=utf-8',
+              'cache-control': 'no-store',
+            },
+          });
+        }
+      } else {
+        response = new Response(renderNotFoundHtml(), {
+          status: 404,
+          headers: {
+            ...HTML_SECURITY_HEADERS,
+            'content-type': 'text/html; charset=utf-8',
+            'cache-control': 'no-store',
+          },
+        });
+      }
+    }
 
     if (
       isLocal &&
