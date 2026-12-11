@@ -1,5 +1,6 @@
 import { HttpApp, HttpRouter, HttpServerRequest, HttpServerResponse } from '@effect/platform';
 import { Effect, ManagedRuntime } from 'effect';
+import { VERTICAL_DEBUG_OVERLAY_HTML } from '../generated/dev-tools';
 import { ContentService, ContentServiceLive } from './services/content';
 import { BUILD_ID, renderDevToolHtml, renderDocumentHtml, renderNotFoundHtml } from './ssr';
 import { buildEdgeCacheKeyUrl, normalizeRequestPath } from './cache-key';
@@ -249,7 +250,6 @@ export default {
       url.searchParams.get('vertical_debug') === '1' &&
       (response.headers.get('content-type') || '').includes('text/html')
     ) {
-      const { VERTICAL_DEBUG_OVERLAY_HTML } = await import('../generated/dev-tools');
       const html = (await response.text()).replace('</body>', `${VERTICAL_DEBUG_OVERLAY_HTML}\n</body>`);
       response = new Response(html, { status: response.status, headers: response.headers });
     }

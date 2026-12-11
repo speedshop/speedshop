@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { marked } from 'marked';
 
-if (process.env.SKIP_DOCS === '1' || process.env.SKIP_PANDOC === '1') {
+if (process.env.SKIP_DOCS === '1') {
   console.log('SKIP_DOCS=1 set; skipping PDF generation.');
   process.exit(0);
 }

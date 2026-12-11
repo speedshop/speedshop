@@ -32,8 +32,6 @@ module.exports = defineConfig({
     {
       name: 'browser-specs',
       testDir: path.resolve(__dirname, 'test/browser'),
-      // Legacy PJAX-specific / route-mocked HTML specs replaced by worker-e2e
-      testIgnore: ['**/animation-lifecycle.spec.cjs', '**/four-line-permalinks.spec.cjs'],
       use: {
         browserName: 'chromium',
         ...(process.env.CI ? {} : { channel: 'chrome' }),

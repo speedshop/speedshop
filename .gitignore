@@ -1,14 +1,3 @@
-_site
-.sass-cache
-.jekyll-metadata
-.asset-cache
-.jekyll-cache
-vendor/
-*.tfvars
-*.tfstate
-*.tfstate.*
-infra/.terraform
-infra/.terraform.lock.hcl
 node_modules
 tmp/
 .DS_Store
@@ -21,9 +10,7 @@ public/
 src/generated/
 src/client/viz-core.js
 .typst-cache/
-_data/
 assets/generated/
-holidays.ics
 
 # Playwright test output
 test-results/

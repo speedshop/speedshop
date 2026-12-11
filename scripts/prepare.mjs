@@ -82,7 +82,7 @@ function readImageDimensions(filePath) {
   return null;
 }
 
-// 1. Read site data from WEBSITE_SNAPSHOT_PATH / GENERATED_DATA_FIXTURES_PATH (or local _data/ fallback)
+// 1. Read site data from WEBSITE_SNAPSHOT_PATH / GENERATED_DATA_FIXTURES_PATH (or test fixture fallback)
 function renderHolidaysIcs(holidays) {
   const lines = [
     'BEGIN:VCALENDAR',
@@ -132,42 +132,23 @@ const explicitSnapshot =
 const checkFreshness =
   Boolean(process.env.WEBSITE_SNAPSHOT_PATH) && process.env.SPEEDSHOP_ALLOW_STALE_SNAPSHOT !== '1';
 const fallbackFixture = path.join(repoRoot, 'test/fixtures/generated_data/snapshot.json');
-const localDataAvail = path.join(repoRoot, '_data/availability.json');
 
 let availability;
 let trackRecord;
 let slaStatus;
 let fourLineArchive;
-let snapshotHolidays = null;
+let snapshotHolidays;
 
 if (explicitSnapshot && fs.existsSync(explicitSnapshot)) {
   const built = buildDataFromSnapshot(JSON.parse(fs.readFileSync(explicitSnapshot, 'utf8')), {
     checkFreshness,
   });
   ({ availability, trackRecord, slaStatus, fourLineArchive, holidays: snapshotHolidays } = built);
-} else if (fs.existsSync(localDataAvail)) {
-  availability = JSON.parse(fs.readFileSync(path.join(repoRoot, '_data/availability.json'), 'utf8'));
-  trackRecord = JSON.parse(fs.readFileSync(path.join(repoRoot, '_data/track_record.json'), 'utf8'));
-  slaStatus = JSON.parse(fs.readFileSync(path.join(repoRoot, '_data/sla_status.json'), 'utf8'));
-  const rawFourLineArchive = JSON.parse(
-    fs.readFileSync(path.join(repoRoot, '_data/four_line_archive.json'), 'utf8')
-  );
-  fourLineArchive = {
-    generated_at: rawFourLineArchive.generated_at,
-    issue_count: rawFourLineArchive.issue_count,
-    line_count: rawFourLineArchive.line_count,
-    lines: (rawFourLineArchive.lines || []).map(({ id, issue_date, line_html, line_text }) => ({
-      id,
-      issue_date,
-      line_html,
-      line_text,
-    })),
-  };
 } else if (fs.existsSync(fallbackFixture)) {
   const built = buildDataFromSnapshot(JSON.parse(fs.readFileSync(fallbackFixture, 'utf8')));
   ({ availability, trackRecord, slaStatus, fourLineArchive, holidays: snapshotHolidays } = built);
 } else {
-  throw new Error('No website snapshot or _data/ directory found.');
+  throw new Error('No website snapshot found.');
 }
 
 const wordmarkSvg = fs
@@ -684,8 +665,6 @@ export const ROUTE_CSS: Readonly<Record<RouteKind, string>> = ${JSON.stringify(r
 export const DEV_CSS = ${JSON.stringify(minDevCss.code)};
 `
 );
-fs.rmSync(path.join(genDir, 'app-css.ts'), { force: true });
-fs.rmSync(path.join(genDir, 'post-css.ts'), { force: true });
 
 const contentHash = createHash('sha256')
   .update(fs.readFileSync(path.join(genDir, 'site-data.ts')))
@@ -707,8 +686,7 @@ fs.writeFileSync(
 function readDevHtml(name) {
   const p = path.join(repoRoot, 'dev-tools', name);
   if (!fs.existsSync(p)) {return '';}
-  const raw = fs.readFileSync(p, 'utf8');
-  return raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '').trim();
+  return fs.readFileSync(p, 'utf8').trim();
 }
 
 fs.writeFileSync(
@@ -772,11 +750,7 @@ copyDir(path.join(repoRoot, 'assets/generated'), path.join(publicAssetsDir, 'gen
 copyDir(path.join(repoRoot, 'card'), path.join(publicDir, '_card'));
 copyDir(path.join(repoRoot, '.well-known'), path.join(publicDir, '.well-known'));
 
-if (snapshotHolidays) {
-  fs.writeFileSync(path.join(publicDir, 'holidays.ics'), renderHolidaysIcs(snapshotHolidays));
-} else if (fs.existsSync(path.join(repoRoot, 'holidays.ics'))) {
-  fs.copyFileSync(path.join(repoRoot, 'holidays.ics'), path.join(publicDir, 'holidays.ics'));
-}
+fs.writeFileSync(path.join(publicDir, 'holidays.ics'), renderHolidaysIcs(snapshotHolidays));
 
 // Ensure sla-reply-histogram.svg exists even on fresh CI checkouts without assets/generated/
 const histogramDst = path.join(publicAssetsDir, 'generated/sla-reply-histogram.svg');
@@ -896,5 +870,5 @@ ${sitemapEntries
 
 const cssSummary = ROUTE_KINDS.map((k) => `${k}=${(routeCss[k].length / 1024).toFixed(1)}KB`).join(', ');
 console.log(
-  `Prepared prototype assets: CSS(${cssSummary}), posts=${posts.length}, images=${Object.keys(imageInfo).length}`
+  `Prepared site assets: CSS(${cssSummary}), posts=${posts.length}, images=${Object.keys(imageInfo).length}`
 );

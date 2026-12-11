@@ -572,7 +572,6 @@ function ClientApp({
   return (
     <RouterContext.Provider
       value={{
-        currentPath: routeState.path,
         navigate,
         prefetch: prefetchRoute,
       }}

@@ -7,7 +7,7 @@ hooks {
         check = "mise run lint"
       }
       ["test"] {
-        check = "mise run test:quick"
+        check = "npm run test:unit"
       }
     }
   }
