@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
+import { assertVisualChangeScreenshots } from './check-visual-change-screenshots.mjs';
 
 const POST_ROUTE = { name: 'post', path: '/blog/cybersecurity-and-ai/' };
 
@@ -285,6 +286,14 @@ async function main() {
   const { baseDir, headDir, outDir } = parseArgs(process.argv.slice(2));
   const allowVisualChange = process.env.ALLOW_VISUAL_CHANGE === '1';
   const excludeBlogIndex = process.env.EXCLUDE_BLOG_INDEX === '1';
+  if (allowVisualChange && process.env.PR_BODY !== undefined) {
+    const screenshotCheck = assertVisualChangeScreenshots(process.env.PR_BODY);
+    if (!screenshotCheck.ok) {
+      console.error(screenshotCheck.message);
+      process.exitCode = 1;
+      return;
+    }
+  }
   const baseRoutes = discoverRoutes(baseDir, excludeBlogIndex);
   const headRoutes = discoverRoutes(headDir, excludeBlogIndex);
 
@@ -372,7 +381,7 @@ async function main() {
       if (!allowVisualChange) {
         lines.push(
           '',
-          'Add the `visual-change` label to this PR if these visual changes are intentional.'
+          'Add the `visual-change` label and include relevant before/after screenshots (up to five pairs) in the PR description if these visual changes are intentional.'
         );
       }
     }

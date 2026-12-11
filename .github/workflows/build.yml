@@ -2,7 +2,7 @@ name: Build
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
 
 permissions:
   contents: read
@@ -69,6 +69,11 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           minimum_release_age: 3d
+      - name: Verify visual-change PR includes screenshots
+        if: ${{ contains(github.event.pull_request.labels.*.name, 'visual-change') }}
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node scripts/check-visual-change-screenshots.mjs
       - name: Detect posts-only PR
         id: changes
         run: |
@@ -95,6 +100,7 @@ jobs:
         env:
           ALLOW_VISUAL_CHANGE: ${{ contains(github.event.pull_request.labels.*.name, 'visual-change') && '1' || '0' }}
           EXCLUDE_BLOG_INDEX: ${{ steps.changes.outputs.exclude_blog_index }}
+          PR_BODY: ${{ github.event.pull_request.body }}
         run: node scripts/visual-diff.mjs --base-dir .base-checkout --head-dir . --out-dir tmp/visual-diff
       - name: Upload visual diff artifacts
         if: ${{ always() && hashFiles('tmp/visual-diff/diffs/*.png') != '' }}
