@@ -36,16 +36,23 @@ test.describe('Oracle Parity & Full Coverage', () => {
     request,
     page,
   }) => {
-    const blogRes = await request.get('/_data/blog');
-    expect(blogRes.status()).toBe(200);
-    const { posts } = await blogRes.json();
-    expect(posts.length).toBeGreaterThanOrEqual(25);
+    const sitemapRes = await request.get('/sitemap.xml');
+    expect(sitemapRes.status()).toBe(200);
+    const sitemapXml = await sitemapRes.text();
+    const postUrls = [
+      ...new Set(
+        [...sitemapXml.matchAll(/<loc>https:\/\/www\.speedshop\.co(\/blog\/[^<]+\/)<\/loc>/g)].map(
+          (m) => m[1]
+        )
+      ),
+    ];
+    expect(postUrls.length).toBeGreaterThanOrEqual(25);
 
     const failures = [];
-    for (const post of posts) {
-      const res = await request.get(post.url);
+    for (const postUrl of postUrls) {
+      const res = await request.get(postUrl);
       if (res.status() !== 200) {
-        failures.push(`${post.url}: status ${res.status()}`);
+        failures.push(`${postUrl}: status ${res.status()}`);
         continue;
       }
       const html = await res.text();
@@ -53,7 +60,7 @@ test.describe('Oracle Parity & Full Coverage', () => {
       const withoutCode = html.replace(/<pre[\s\S]*?<\/pre>/gi, '').replace(/<code[\s\S]*?<\/code>/gi, '');
       const liquidMatch = withoutCode.match(/\{%[\s\S]*?%\}|\{\{[\s\S]*?\}\}/);
       if (liquidMatch) {
-        failures.push(`${post.url}: leaked Liquid "${liquidMatch[0].slice(0, 60)}"`);
+        failures.push(`${postUrl}: leaked Liquid "${liquidMatch[0].slice(0, 60)}"`);
       }
 
       // Verify every image src referenced in <article> resolves 200
@@ -63,7 +70,7 @@ test.describe('Oracle Parity & Full Coverage', () => {
         for (const src of imgSrcs) {
           const imgRes = await request.get(src);
           if (imgRes.status() !== 200) {
-            failures.push(`${post.url}: broken image ${src} (${imgRes.status()})`);
+            failures.push(`${postUrl}: broken image ${src} (${imgRes.status()})`);
           }
         }
 
@@ -73,7 +80,7 @@ test.describe('Oracle Parity & Full Coverage', () => {
           const tocIds = [...tocMatch[1].matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
           for (const id of tocIds) {
             if (!articleMatch[1].includes(`id="${id}"`)) {
-              failures.push(`${post.url}: broken TOC anchor #${id}`);
+              failures.push(`${postUrl}: broken TOC anchor #${id}`);
             }
           }
         }
@@ -146,16 +153,15 @@ test.describe('Oracle Parity & Full Coverage', () => {
     await page.waitForURL('**/blog/cybersecurity-and-ai/');
     await expect(page.locator('article h1')).toContainText('Cybersecurity');
 
-    // Clicking a TOC hash link should update hash without fetching /_data/*
-    const dataFetches = [];
-    page.on('request', (req) => {
-      if (req.url().includes('/_data/')) dataFetches.push(req.url());
+    // Clicking a TOC hash link should update hash in-place without reloading the document
+    await page.evaluate(() => {
+      window.__sameDocumentMarker = true;
     });
     const firstTocLink = page.locator('article .marginnote a[href^="#"]').first();
     const hash = await firstTocLink.getAttribute('href');
     await firstTocLink.click();
     await expect(page).toHaveURL(new RegExp(`${hash}$`));
-    expect(dataFetches).toEqual([]);
+    expect(await page.evaluate(() => window.__sameDocumentMarker)).toBe(true);
 
     // Browser Back/Forward restores routes cleanly
     await page.goBack(); // back from hash

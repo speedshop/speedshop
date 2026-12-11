@@ -27,7 +27,7 @@ test.describe('Shared contact CTA', () => {
     for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 664 }]) {
       await page.setViewportSize(viewport);
       await page.goto('/?viz=dazzle');
-      await page.waitForFunction(() => document.querySelector('#sslogocanvas')?.dataset.viz === '1');
+      await expect(page.locator('#sslogocanvas')).toHaveCSS('opacity', '1');
       await page.keyboard.press('Tab');
       const firstLink = viewport.width > 940
         ? page.locator('a[href="https://www.speedshop.co.jp"]')

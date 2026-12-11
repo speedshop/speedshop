@@ -85,20 +85,17 @@ test.describe('Workers + Effect + Preact E2E', () => {
   });
 
   test('signup popup initializes after soft navigation from /blog/ to a post', async ({ page }) => {
-    await page.addInitScript(() => {
-      const orig = window.setTimeout;
-      window.setTimeout = function (fn, delay, ...args) {
-        if (delay === 60000) return orig(fn, 100, ...args);
-        return orig(fn, delay, ...args);
-      };
-    });
-
+    await page.clock.install();
     await page.goto('/blog/', { waitUntil: 'networkidle' });
     await expect(page.locator('#innocuous')).toHaveCount(0);
 
     await page.locator('a[href="/blog/announcing-apocrypha/"]').first().click();
     await page.waitForURL('**/blog/announcing-apocrypha/');
-    await expect(page.locator('#innocuous')).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('#innocuous')).toBeHidden();
+
+    await page.clock.runFor(50);
+    await page.clock.fastForward(60_000);
+    await expect(page.locator('#innocuous')).toBeVisible();
   });
 
   test('serves /card content negotiation from Workers Static Assets', async ({ request }) => {
