@@ -567,8 +567,8 @@ const ROUTE_SAFELIST = {
   home: { standard: ['html', 'body'] },
   retainer: { standard: ['html', 'body', 'work-categories-expanded'], greedy: [/^img$/] },
   blog: { standard: ['html', 'body'] },
-  post: { standard: ['html', 'body', 'sidenote-toggle', 'is-open'] },
-  slack: { standard: ['html', 'body'], greedy: [/^img$/] },
+  post: { standard: ['html', 'body', 'sidenote-toggle', 'is-open', 'dialog', 'image-lightbox'] },
+  slack: { standard: ['html', 'body', 'dialog', 'image-lightbox'], greedy: [/^img$/] },
   status: {
     standard: ['html', 'body', 'stat-bad', 'green', 'red', 'holiday', 'weekend', 'future', 'unknown'],
   },
