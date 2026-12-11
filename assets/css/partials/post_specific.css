@@ -189,6 +189,10 @@
     height: auto;
   }
 
+  & video.post-gif {
+    cursor: pointer;
+  }
+
   & .sidenote, & .marginnote {
     float: right;
     clear: right;

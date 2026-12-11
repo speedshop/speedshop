@@ -419,23 +419,107 @@ function initImageLightbox(): () => void {
 }
 
 function initPostGifMotion(): () => void {
-  const videos = document.querySelectorAll<HTMLVideoElement>('video.post-gif');
+  const videos = Array.from(document.querySelectorAll<HTMLVideoElement>('video.post-gif'));
   if (videos.length === 0) {return () => {};}
+
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const sync = () => {
-    videos.forEach((v) => {
-      if (reduced.matches) {
-        v.removeAttribute('autoplay');
-        v.pause();
-      } else {
-        void v.play().catch(() => {});
+  const inView = new Set<HTMLVideoElement>();
+  const userPaused = new WeakSet<HTMLVideoElement>();
+  const userResumed = new WeakSet<HTMLVideoElement>();
+
+  const syncVideo = (v: HTMLVideoElement) => {
+    const shouldPlay =
+      !document.hidden &&
+      inView.has(v) &&
+      (userResumed.has(v) || (!reduced.matches && !userPaused.has(v)));
+
+    if (shouldPlay) {
+      if (v.preload === 'none') {
+        v.preload = 'metadata';
       }
-    });
+      delete v.dataset.paused;
+      void v.play().catch(() => {});
+    } else {
+      v.pause();
+      if (userPaused.has(v)) {
+        v.dataset.paused = '1';
+      } else {
+        delete v.dataset.paused;
+      }
+    }
   };
-  sync();
-  reduced.addEventListener?.('change', sync);
+
+  const syncAll = () => {
+    for (const v of videos) {
+      syncVideo(v);
+    }
+  };
+
+  let observer: IntersectionObserver | null = null;
+  if (typeof IntersectionObserver !== 'undefined') {
+    const videoByEl = new Map<Element, HTMLVideoElement>();
+    for (const v of videos) {
+      videoByEl.set(v, v);
+    }
+    observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const v = videoByEl.get(entry.target);
+          if (!v) {continue;}
+          if (entry.isIntersecting) {
+            inView.add(v);
+          } else {
+            inView.delete(v);
+          }
+          syncVideo(v);
+        }
+      },
+      { rootMargin: '150px 0px', threshold: 0.01 }
+    );
+    for (const v of videos) {
+      observer.observe(v);
+    }
+  } else {
+    for (const v of videos) {
+      inView.add(v);
+    }
+    syncAll();
+  }
+
+  const clickHandlers: Array<{ v: HTMLVideoElement; handler: () => void }> = [];
+  for (const v of videos) {
+    const handler = () => {
+      if (v.paused) {
+        userPaused.delete(v);
+        userResumed.add(v);
+        inView.add(v);
+        if (v.preload === 'none') {
+          v.preload = 'metadata';
+        }
+        delete v.dataset.paused;
+        void v.play().catch(() => {});
+      } else {
+        userResumed.delete(v);
+        userPaused.add(v);
+        v.pause();
+        v.dataset.paused = '1';
+      }
+    };
+    v.addEventListener('click', handler);
+    clickHandlers.push({ v, handler });
+  }
+
+  reduced.addEventListener?.('change', syncAll);
+  document.addEventListener('visibilitychange', syncAll);
+
   return () => {
-    reduced.removeEventListener?.('change', sync);
+    observer?.disconnect();
+    reduced.removeEventListener?.('change', syncAll);
+    document.removeEventListener('visibilitychange', syncAll);
+    for (const { v, handler } of clickHandlers) {
+      v.removeEventListener('click', handler);
+      v.pause();
+    }
   };
 }
 

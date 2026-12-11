@@ -309,7 +309,7 @@ for (const { dir, file, isDraft } of postEntries) {
     const dims = imageInfo[poster];
     const dimAttrs = dims ? ` width="${dims.width}" height="${dims.height}"` : '';
     const safeAlt = altText.replaceAll('"', '&quot;');
-    return `<video class="post-gif" autoplay loop muted playsinline preload="metadata" poster="${poster}"${dimAttrs} aria-label="${safeAlt}"><source src="${src}" type="video/mp4" /><img src="${poster}" alt="${safeAlt}"${dimAttrs} loading="lazy" decoding="async" /></video>`;
+    return `<video class="post-gif" loop muted playsinline preload="none" poster="${poster}"${dimAttrs} aria-label="${safeAlt}"><source src="${src}" type="video/mp4" /><img src="${poster}" alt="${safeAlt}"${dimAttrs} loading="lazy" decoding="async" /></video>`;
   };
 
   let processed = body.replaceAll(
