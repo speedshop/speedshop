@@ -5,7 +5,7 @@ date: 2020-09-17 0:00:00
 summary: "Puma 5 is a huge major release for the project. It brings several new experimental performance features, along with tons of bugfixes and features. Let's talk about some of the most important ones."
 readtime: 1839 words / 7 minutes
 wordcount: 1839
-image: puma5.png
+og_title: "Puma + Sleep Sort"
 ---
 
 Puma 5 (codename Spoony Bard{% sidenote 1 "When Puma gets a new 'supercontributor' that submits lots of important work to the project, we let them name the next release. This release features a lot of code from Will Jordan, who named this release 'Spoony Bard'. Will said: 'Final Fantasy IV is especially nostalgic for me, the first big open-source project I ever worked on was a fan re-translation of the game back in the late 90s.'" %}) was released today (my birthday!). There's a lot going on in this release, so I wanted to talk about the different features and changes to give Puma users confidence in upgrading. 

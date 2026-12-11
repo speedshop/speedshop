@@ -5,7 +5,7 @@ date:   2016-1-7 7:00:00
 summary: "Full HTTP/2 support for Ruby web frameworks is a long way off - but that doesn't mean you can't benefit from HTTP/2 today!"
 readtime: 2112 words/11 minutes
 wordcount: 2112
-image: /assets/posts/img/7ep6bdy.jpg
+og_title: "HTTP/2 for Ruby Devs"
 ---
 
 {% marginnote_lazy yC6kwyY.mp4|Okay, way too much magical pixie dust|true %}

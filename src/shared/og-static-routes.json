@@ -1,0 +1,42 @@
+{
+  "home": {
+    "ogTitle": "Rails Made Fast.",
+    "routePath": "/",
+    "twitterTitle": "Speedshop - the Ruby on Rails performance company"
+  },
+  "retainer": {
+    "ogTitle": "Rails Performance Retainer",
+    "routePath": "/retainer.html",
+    "twitterTitle": "Ruby on Rails Performance Service | Speedshop"
+  },
+  "blog": {
+    "ogTitle": "The Rails Performance Blog",
+    "routePath": "/blog/",
+    "twitterTitle": "The Speedshop Ruby on Rails Performance Blog"
+  },
+  "slack": {
+    "ogTitle": "6,000 Rails Perf Devs",
+    "routePath": "/slack.html",
+    "twitterTitle": "The Rails Performance Slack | Speedshop"
+  },
+  "status": {
+    "ogTitle": "Speedshop SLA Status",
+    "routePath": "/status.html",
+    "twitterTitle": "SLA Status | Speedshop"
+  },
+  "four-line": {
+    "ogTitle": "Four Line Fridays",
+    "routePath": "/four-line-fridays.html",
+    "twitterTitle": "Four Line Fridays Archive | Speedshop"
+  },
+  "threadpilot": {
+    "ogTitle": "Adaptive Ruby Concurrency",
+    "routePath": "/threadpilot.html",
+    "twitterTitle": "Threadpilot - Adaptive Ruby Concurrency | Speedshop"
+  },
+  "rpw-success": {
+    "ogTitle": "Welcome to the Workshop",
+    "routePath": "/rpw_checkout_success.html",
+    "twitterTitle": "Welcome to the Rails Performance Workshop! | Speedshop"
+  }
+}

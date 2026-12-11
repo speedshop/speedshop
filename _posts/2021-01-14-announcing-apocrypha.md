@@ -5,7 +5,9 @@ date: 2021-01-14 0:00:00
 summary: "I've written a new book, compiled from 4 years of my email newsletter."
 readtime: 499 words / 3 minutes
 wordcount: 499
-image: apocrypha.jpg
+og_title: "Rails Performance Apocrypha"
+og_image: apocrypha_cover.jpg
+og_image_fit: cover
 ---
 
 {% marginnote_lazy apocrypha_cover.jpg||true %}

@@ -4,6 +4,7 @@ title:  "Make your Ruby or Rails App Faster on Heroku"
 summary: Ruby apps in the memory-restrictive and randomly-routed Heroku environment don't have to be slow. Achieve under 100ms server response times with the tips laid out below.
 readtime: 3706 words/18 minutes
 wordcount: 3706
+og_title: "Faster Rails on Heroku"
 ---
 I've seen a lot of slow Ruby web apps. Sometimes, it feels like my entire consulting career has been a slow accumulation of downward-sloping New Relic graphs.
 

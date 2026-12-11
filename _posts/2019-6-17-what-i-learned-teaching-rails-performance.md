@@ -5,7 +5,7 @@ date:   2019-06-17 7:00:00
 summary: "I've taught over 200 people at live workshops, worked with dozens of clients, and thousands of readers to make their Rails apps faster. What have I learned about performance work and Rails in the process? What makes apps slow? How do we make them faster?"
 readtime: 2704 words / 12 minutes
 wordcount: 2704
-image: slowappsshare.jpg
+og_title: "Why Your Rails App Is Slow"
 ---
 
 {% marginnote_lazy setofskills.jpg|"What I do have is a particular set of skills, a set of skills which makes me a nightmare for slow Rails applications like you."|true %}

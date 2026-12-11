@@ -5,7 +5,9 @@ date:   2017-07-11 7:00:00
 summary: "Choosing a new web framework or programming language for the web and wondering which to pick? Should performance enter your decision, or not?"
 readtime: 3430 words/17 minutes
 wordcount: 3430
-image: webscale.jpg
+og_title: "Is Ruby Too Slow?"
+og_image: topfuel.jpg
+og_image_fit: cover
 ---
 
 {% sidenote 1 "Okay, okay, I know. [Betteridge's Law of Headlines](https://en.wikipedia.org/wiki/Betteridge%27s_law_of_headlines). Of course Ruby and Rails are fast enough for big websites - Shopify makes it work and they're one of the largest in the world. But some people *genuinely do seem to think* that Rails 'isn't fast enough'. That's what this article is about." %} How does one choose a framework or programming language for a new web application?

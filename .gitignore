@@ -10,6 +10,8 @@ public/
 src/generated/
 src/client/viz-core.js
 .typst-cache/
+.og-cache/
+.fonts/
 assets/generated/
 
 # Playwright test output

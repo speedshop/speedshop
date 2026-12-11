@@ -4,7 +4,7 @@ title:  "Railsconf 2017: The Performance Update"
 date:   2017-05-25 7:00:00
 summary: "Did you miss Railsconf 2017? Or maybe you went, but wonder if you missed something on the performance front? Let me fill you in!"
 readtime: 2330 words/12 minutes
-image: railsconf.jpg
+og_title: "RailsConf 2017 Perf Update"
 ---
 
 {% marginnote_lazy sleepycat.mp4|When you just can't conf any more|true %}

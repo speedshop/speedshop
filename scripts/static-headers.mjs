@@ -16,6 +16,9 @@ export const STATIC_HEADERS = `/*
 /assets/css/*.css.map
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
+/assets/og/*
+  Cache-Control: public, max-age=31536000, immutable
+
 /assets/img/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 

@@ -5,7 +5,7 @@ date:   2018-03-28 7:00:00
 summary: "NGINX Inc. has just released Ruby support for their new multi-language application server, NGINX Unit. What does this mean for Ruby web applications? Should you be paying attention to NGINX Unit?"
 readtime: 2057 words/10 minutes
 wordcount: 2057
-image: nginxunit-share.jpg
+og_title: "NGINX Unit for Ruby"
 ---
 
 There's a new application server on the block for Rubyists - NGINX Unit. As you could probably guess by the name, it's a project of [NGINX Inc.](https://www.nginx.com/company/), the for-profit open-source company that owns the NGINX web server. In fall of 2017, they announced the [NGINX Unit](https://unit.nginx.org/) project. It's essentially an application server designed to replace all of the various application servers used with NGINX. In Ruby's case, that's Puma, Unicorn, and Passenger.{% sidenote 1 "For a far more in-depth comparison of these application servers, read [my article about configuring Puma, Passenger and Unicorn](/blog/appserver/)" %} NGINX Unit also runs Python, Go, PHP and Perl.

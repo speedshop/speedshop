@@ -5,6 +5,7 @@ date: 2026-05-29 0:00:00
 summary: "A Rails performance audit report for the Organization for Transformative Works and Archive of Our Own."
 readtime: 6131 words / 25 minutes
 wordcount: 6131
+og_title: "Auditing AO3's Rails App"
 ---
 
 What follows is the complete text of an audit report I produced for the Organization for Transformative Works, a non-profit which was for many years run one of the largest fan-fiction archives on the Internet.

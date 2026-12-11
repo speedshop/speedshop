@@ -15,6 +15,7 @@ import { renderRssFeed } from './rss-feed.mjs';
 import { highlightCodeBlock } from './syntax-highlight.mjs';
 import { buildDataFromSnapshot } from './snapshot-schema.mjs';
 import { STATIC_HEADERS } from './static-headers.mjs';
+import { OG_HEIGHT, OG_WIDTH, createOgRenderer } from './og-renderer.mjs';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
 const genDir = path.join(repoRoot, 'src/generated');
@@ -125,6 +126,10 @@ const PostFrontMatterSchema = Schema.Struct({
   readtime: Schema.optional(Schema.String),
   wordcount: Schema.optional(Schema.String),
   image: Schema.optional(Schema.String),
+  og_title: Schema.optional(Schema.String),
+  og_image: Schema.optional(Schema.String),
+  og_image_fit: Schema.optional(Schema.Literal('cover', 'contain')),
+  og_video: Schema.optional(Schema.String),
 });
 
 const decodeFrontMatter = Schema.decodeUnknownSync(PostFrontMatterSchema);
@@ -283,6 +288,15 @@ if (includeDrafts && fs.existsSync(draftsDir)) {
 
 postEntries.sort((a, b) => b.file.localeCompare(a.file));
 
+function normalizePostMedia(rawVal) {
+  if (!rawVal) {
+    return undefined;
+  }
+  return rawVal.startsWith('http://') || rawVal.startsWith('https://') || rawVal.startsWith('/')
+    ? rawVal
+    : `/assets/posts/img/${rawVal}`;
+}
+
 const posts = [];
 
 for (const { dir, file, isDraft } of postEntries) {
@@ -292,15 +306,19 @@ for (const { dir, file, isDraft } of postEntries) {
   const rawPost = fs.readFileSync(path.join(dir, file), 'utf8');
   const { meta: rawMeta, body } = parseFrontMatter(rawPost);
   const meta = decodeFrontMatter(rawMeta);
-  const resolvedImage = meta.image
-    ? meta.image.startsWith('http://') || meta.image.startsWith('https://') || meta.image.startsWith('/')
-      ? meta.image
-      : `/assets/posts/img/${meta.image}`
-    : undefined;
-  if (resolvedImage && resolvedImage.startsWith('/assets/')) {
-    const imgFile = path.join(repoRoot, resolvedImage.slice(1));
-    if (!fs.existsSync(imgFile)) {
-      throw new Error(`Post ${file} references missing image: ${resolvedImage}`);
+  const resolvedImage = normalizePostMedia(meta.image);
+  const resolvedOgImage = normalizePostMedia(meta.og_image) ?? resolvedImage;
+  const resolvedOgVideo = normalizePostMedia(meta.og_video);
+  for (const [label, candidate] of [
+    ['image', resolvedImage],
+    ['og_image', resolvedOgImage],
+    ['og_video', resolvedOgVideo],
+  ]) {
+    if (candidate && candidate.startsWith('/assets/')) {
+      const assetFile = path.join(repoRoot, candidate.slice(1));
+      if (!fs.existsSync(assetFile)) {
+        throw new Error(`Post ${file} references missing ${label}: ${candidate}`);
+      }
     }
   }
 
@@ -404,6 +422,10 @@ for (const { dir, file, isDraft } of postEntries) {
     readtime: meta.readtime || '',
     wordcount: meta.wordcount ? Number(meta.wordcount) : undefined,
     image: resolvedImage,
+    ogTitle: meta.og_title?.trim() || undefined,
+    ogImage: resolvedOgImage,
+    ogImageFit: meta.og_image_fit,
+    ogVideo: resolvedOgVideo,
     draft: isDraft || undefined,
     headings,
     html: postHtml,
@@ -426,6 +448,128 @@ const postSummaries = posts.map(
   })
 );
 
+// 3b. Generate Bannerbear-like Hofmann Split OG PNGs for every static route + blog post
+const staticOgConfig = JSON.parse(
+  fs.readFileSync(path.join(repoRoot, 'src/shared/og-static-routes.json'), 'utf8')
+);
+const ogOutDir = path.join(publicAssetsDir, 'og');
+fs.rmSync(ogOutDir, { recursive: true, force: true });
+fs.mkdirSync(ogOutDir, { recursive: true });
+
+const ogRenderer = createOgRenderer(repoRoot);
+const ogImages = {};
+let ogGeneratedCount = 0;
+let ogCachedCount = 0;
+
+async function emitOgEntry(key, fileStem, opts) {
+  const rendered = await ogRenderer.render({
+    title: opts.ogTitle,
+    image: opts.ogImage,
+    imageFit: opts.ogImageFit ?? 'cover',
+    useCache: true,
+  });
+  const fileName = `${fileStem}.${rendered.hash}.png`;
+  const urlPath = `/assets/og/${fileName}`;
+  fs.writeFileSync(path.join(ogOutDir, fileName), rendered.png);
+  if (rendered.cached) {
+    ogCachedCount += 1;
+  } else {
+    ogGeneratedCount += 1;
+  }
+  const entry = {
+    key,
+    routePath: opts.routePath,
+    path: urlPath,
+    width: OG_WIDTH,
+    height: OG_HEIGHT,
+    type: 'image/png',
+    ogTitle: opts.ogTitle,
+    defaultTitle: opts.defaultTitle,
+    twitterTitle: opts.twitterTitle,
+    fontSize: rendered.fontSize,
+    ogImageFit: opts.ogImageFit ?? 'cover',
+  };
+  if (opts.ogImage) {
+    entry.ogImage = opts.ogImage;
+  }
+  if (opts.ogVideo) {
+    entry.ogVideo = opts.ogVideo;
+  }
+  if (opts.postFile) {
+    entry.postFile = opts.postFile;
+  }
+  if (opts.bodyImages) {
+    entry.bodyImages = opts.bodyImages;
+  }
+  ogImages[key] = entry;
+  imageInfo[urlPath] = { width: OG_WIDTH, height: OG_HEIGHT, type: 'image/png' };
+}
+
+for (const [kind, cfg] of Object.entries(staticOgConfig)) {
+  const ogImg = cfg.ogImage
+    ? cfg.ogImage.startsWith('/')
+      ? cfg.ogImage
+      : `/assets/img/${cfg.ogImage}`
+    : undefined;
+  const ogVid = cfg.ogVideo
+    ? cfg.ogVideo.startsWith('/')
+      ? cfg.ogVideo
+      : `/assets/img/${cfg.ogVideo}`
+    : undefined;
+  await emitOgEntry(kind, kind, {
+    routePath: cfg.routePath,
+    ogTitle: cfg.ogTitle || cfg.twitterTitle,
+    defaultTitle: cfg.twitterTitle,
+    twitterTitle: cfg.twitterTitle,
+    ogImage: ogImg,
+    ogImageFit: cfg.ogImageFit,
+    ogVideo: ogVid,
+  });
+}
+
+for (const post of posts) {
+  const bodyImgSet = new Set();
+  for (const m of post.html.matchAll(/<img[^>]+src="(\/assets\/[^"]+)"/gi)) {
+    bodyImgSet.add(m[1]);
+  }
+  await emitOgEntry(`post:${post.slug}`, `post-${post.slug}`, {
+    routePath: post.url,
+    ogTitle: post.ogTitle || post.title,
+    defaultTitle: post.title,
+    twitterTitle: `${post.title} | Speedshop`,
+    ogImage: post.ogImage,
+    ogImageFit: post.ogImageFit,
+    ogVideo: post.ogVideo,
+    postFile: `_posts/${post.slug}`,
+    bodyImages: Array.from(bodyImgSet),
+  });
+}
+
+fs.writeFileSync(
+  path.join(genDir, 'og-images.ts'),
+  `// Auto-generated by scripts/prepare.mjs
+export interface OgImageEntry {
+  readonly key: string;
+  readonly routePath: string;
+  readonly path: string;
+  readonly width: number;
+  readonly height: number;
+  readonly type: 'image/png';
+  readonly ogTitle: string;
+  readonly defaultTitle: string;
+  readonly twitterTitle: string;
+  readonly fontSize: number;
+  readonly ogImage?: string;
+  readonly ogImageFit: 'cover' | 'contain';
+  readonly ogVideo?: string;
+  readonly postFile?: string;
+  readonly bodyImages?: ReadonlyArray<string>;
+}
+
+export const OG_IMAGES: Readonly<Record<string, OgImageEntry>> = ${JSON.stringify(ogImages, null, 2)};
+`
+);
+
 fs.writeFileSync(
   path.join(genDir, 'posts.ts'),
   `// Auto-generated by scripts/prepare.mjs
@@ -445,6 +589,10 @@ export interface PostSummary {
   readonly readtime: string;
   readonly wordcount?: number;
   readonly image?: string;
+  readonly ogTitle?: string;
+  readonly ogImage?: string;
+  readonly ogImageFit?: 'cover' | 'contain';
+  readonly ogVideo?: string;
 }
 
 export interface BlogPost extends PostSummary {
@@ -669,6 +817,8 @@ const contentHash = createHash('sha256')
   .update('\0')
   .update(fs.readFileSync(path.join(genDir, 'posts.ts')))
   .update('\0')
+  .update(fs.readFileSync(path.join(genDir, 'og-images.ts')))
+  .update('\0')
   .update(fs.readFileSync(path.join(genDir, 'route-css.ts')))
   .update('\0')
   .update(fs.readFileSync(path.join(genDir, 'wordmark-blog.ts')))
@@ -687,12 +837,45 @@ function readDevHtml(name) {
   return fs.readFileSync(p, 'utf8').trim();
 }
 
+const devAssetImages = includeDrafts
+  ? Object.keys(imageInfo)
+      .filter((p) => (p.startsWith('/assets/img/') || p.startsWith('/assets/posts/img/')) && !p.endsWith('.svg'))
+      .sort()
+  : [];
+
+const devAssetVideos = includeDrafts
+  ? fs
+      .readdirSync(path.join(repoRoot, 'assets/posts/img'))
+      .filter((f) => f.endsWith('.mp4'))
+      .map((f) => `/assets/posts/img/${f}`)
+      .sort()
+  : [];
+
+const fontOutDir = path.join(publicAssetsDir, 'fonts');
+if (includeDrafts) {
+  fs.mkdirSync(fontOutDir, { recursive: true });
+  fs.copyFileSync(ogRenderer.fontPath, path.join(fontOutDir, 'og-display.font'));
+} else {
+  fs.rmSync(fontOutDir, { recursive: true, force: true });
+}
+
+const sMarkSvg = fs
+  .readFileSync(path.join(repoRoot, 'assets/icons/speedshop_s.svg'), 'utf8')
+  .replaceAll(/<style>[\s\S]*?<\/style>/g, '')
+  .replace('<svg ', '<svg fill="currentColor" ')
+  .trim();
+
 fs.writeFileSync(
   path.join(genDir, 'dev-tools.ts'),
   `// Auto-generated by scripts/prepare.mjs
 export const TYPE_SPECIMEN_HTML = ${JSON.stringify(readDevHtml('type_specimen.html'))};
 export const VERTICAL_DEBUG_HTML = ${JSON.stringify(readDevHtml('vertical_debug.html'))};
 export const VERTICAL_DEBUG_OVERLAY_HTML = ${JSON.stringify(readDevHtml('vertical_debug_overlay.html'))};
+export const OG_PREVIEW_HTML = ${JSON.stringify(readDevHtml('og_preview.html'))};
+export const DEV_S_MARK_SVG = ${JSON.stringify(sMarkSvg)};
+export const DEV_LIVE_OG = ${JSON.stringify(includeDrafts)};
+export const DEV_ASSET_IMAGES: ReadonlyArray<string> = ${JSON.stringify(devAssetImages)};
+export const DEV_ASSET_VIDEOS: ReadonlyArray<string> = ${JSON.stringify(devAssetVideos)};
 `
 );
 
@@ -838,5 +1021,5 @@ ${sitemapEntries
 
 const cssSummary = ROUTE_KINDS.map((k) => `${k}=${(routeCss[k].length / 1024).toFixed(1)}KB`).join(', ');
 console.log(
-  `Prepared site assets: CSS(${cssSummary}), posts=${posts.length}, images=${Object.keys(imageInfo).length}`
+  `Prepared site assets: CSS(${cssSummary}), posts=${posts.length}, og=${Object.keys(ogImages).length} (generated=${ogGeneratedCount}, cached=${ogCachedCount}), images=${Object.keys(imageInfo).length}`
 );

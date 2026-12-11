@@ -5,6 +5,7 @@ date:   2015-10-15 7:00:00
 summary: New Relic is a great tool for getting the overview of the performance bottlenecks of a Ruby application. But it's pretty extensive - where do you start? What's the most important part to pay attention to?
 readtime: 3493 words/17 minutes
 wordcount: 3493
+og_title: "Ruby Perf With New Relic"
 ---
 
 It's 12pm on a Monday. Your boss walks by: "The site feels...slow. I don't know, it just does." Hmmm. You riposte with the classic developer reply: "Well, it's fast on my local machine." Boom! Boss averted! {% marginnote_lazy /assets/posts/img/D20c1vk.mp4||true %}
