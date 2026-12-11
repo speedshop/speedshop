@@ -1,6 +1,6 @@
 /* Shared boxed invitation: homepage, retainer, and article footers. */
 .contact-cta {
-  border: var(--ui-border-width) solid var(--color-secondary);
+  border: var(--ui-border-width) solid var(--color-ink);
   padding: var(--rhythm-main) var(--ui-space-md);
   margin: var(--rhythm-main) 0;
   text-align: center;
@@ -45,7 +45,7 @@
 }
 
 .contact-cta .button:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--color-accent);
   outline-offset: 4px;
 }
 

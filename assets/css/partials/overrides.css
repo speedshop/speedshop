@@ -1,11 +1,11 @@
 /* Overrides */
 
 a:visited {
-  color: #551A8B;
+  color: var(--color-visited);
 }
 
 .button:visited {
-  color: var(--color-initial);
+  color: var(--color-bg);
 }
 
 ol {
@@ -27,7 +27,7 @@ code {
 }
 
 .disabled {
-  color: #999;
+  color: var(--color-ink-muted);
 }
 
 html {
@@ -64,7 +64,7 @@ h1, h2, h3, h4, h5, h6 {
 a {
   &:hover,
   &:focus {
-    color: rgb(100,100,255);
+    color: var(--color-accent-hover);
   }
 }
 
@@ -79,7 +79,7 @@ a {
 }
 
 hr {
-  border-top: 0.1rem solid var(--color-secondary);
+  border-top: 0.1rem solid var(--color-ink);
 }
 
 /* Grid */

@@ -1,7 +1,7 @@
 /* Blockquote */
 
 blockquote {
-  border-left: .3rem solid var(--color-quaternary);
+  border-left: .3rem solid var(--color-border);
   margin-left: 0;
   margin-right: 0;
   padding: var(--rhythm-main) 1.5rem;

@@ -1,0 +1,96 @@
+/* Speedshop Color Palette — single source of truth for all site colors.
+ * Light mode: harsh Web 1.0 (pure black/white, classic link blue/purple).
+ * Dark mode: stark CRT / inverted Web 1.0 (pure black/white, high-chroma accents).
+ *
+ * Enforced by scripts/lint-css-color.mjs. Do not add raw colors outside this file.
+ */
+
+:root {
+  /* Neutrals (pure achromatic) */
+  --color-bg: #ffffff;
+  --color-surface: #f2f2f2;
+  --color-surface-strong: #e0e0e0;
+  --color-border: #d4d4d4;
+  --color-border-strong: #767676;
+  --color-ink-muted: #595959;
+  --color-ink: #000000;
+
+  /* Links & Interactive */
+  --color-accent: #0000ee;
+  --color-accent-hover: #3333ff;
+  --color-visited: #551a8b;
+
+  /* Status, Data & Highlight */
+  --color-status-ok: #1b7f37;
+  --color-status-ok-fill: #40c463;
+  --color-status-bad: #cf222e;
+  --color-status-bad-fill: #f85149;
+  --color-status-holiday-fill: #79b8ff;
+  --color-highlight-bg: #fff3a3;
+
+  /* Structural & Overlays */
+  --color-scrim: rgb(255 255 255 / 0.7);
+  --color-canvas-black: #000000;
+  --shadow-popup: -10px -10px 20px rgb(0 0 0 / 0.15), 0 6px 6px rgb(0 0 0 / 0.2);
+
+  /* Syntax Highlighting (scoped to syntax_highlighting.css) */
+  --hljs-comment: #57606a;
+  --hljs-keyword: #9a1b30;
+  --hljs-string: #0a5c36;
+  --hljs-number: #0550ae;
+  --hljs-title: #6639ba;
+  --hljs-attr: #005a70;
+  --hljs-symbol: #822659;
+  --hljs-tag: #116329;
+  --hljs-deletion: #82071e;
+  --hljs-deletion-bg: #ffebe9;
+  --hljs-addition: #116329;
+  --hljs-addition-bg: #dafbe1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    /* Neutrals (pure achromatic) */
+    --color-bg: #000000;
+    --color-surface: #141414;
+    --color-surface-strong: #242424;
+    --color-border: #333333;
+    --color-border-strong: #707070;
+    --color-ink-muted: #a3a3a3;
+    --color-ink: #ffffff;
+
+    /* Links & Interactive (electric CRT, zero pastels) */
+    --color-accent: #1a8cff;
+    --color-accent-hover: #5cb8ff;
+    --color-visited: #cc55ff;
+
+    /* Status, Data & Highlight */
+    --color-status-ok: #22d65c;
+    --color-status-ok-fill: #22d65c;
+    --color-status-bad: #ff453a;
+    --color-status-bad-fill: #ff453a;
+    --color-status-holiday-fill: #1a8cff;
+    --color-highlight-bg: #5c4900;
+
+    /* Structural & Overlays */
+    --color-scrim: rgb(0 0 0 / 0.7);
+    --color-canvas-black: #000000;
+    --shadow-popup: -10px -10px 20px rgb(0 0 0 / 0.45), 0 6px 6px rgb(0 0 0 / 0.55);
+
+    /* Syntax Highlighting (scoped to syntax_highlighting.css) */
+    --hljs-comment: #8c8c8c;
+    --hljs-keyword: #ff4d4d;
+    --hljs-string: #2ee66b;
+    --hljs-number: #3399ff;
+    --hljs-title: #cc55ff;
+    --hljs-attr: #00d4ff;
+    --hljs-symbol: #ff9900;
+    --hljs-tag: #2ee66b;
+    --hljs-deletion: #ff8080;
+    --hljs-deletion-bg: #4d0000;
+    --hljs-addition: #66ff99;
+    --hljs-addition-bg: #003d14;
+  }
+}

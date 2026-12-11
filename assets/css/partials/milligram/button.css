@@ -5,10 +5,10 @@ button,
 input[type='button'],
 input[type='reset'],
 input[type='submit'] {
-  background-color: var(--color-primary);
-  border: var(--ui-border-width) solid var(--color-primary);
+  background-color: var(--color-accent);
+  border: var(--ui-border-width) solid var(--color-accent);
   border-radius: var(--ui-radius);
-  color: var(--color-initial);
+  color: var(--color-bg);
   cursor: pointer;
   display: inline-block;
   font-size: 1.1rem;
@@ -24,9 +24,9 @@ input[type='submit'] {
 
   &:focus,
   &:hover {
-    background-color: var(--color-secondary);
-    border-color: var(--color-secondary);
-    color: var(--color-initial);
+    background-color: var(--color-ink);
+    border-color: var(--color-ink);
+    color: var(--color-bg);
     outline: 0;
   }
 
@@ -36,27 +36,27 @@ input[type='submit'] {
 
     &:focus,
     &:hover {
-      background-color: var(--color-primary);
-      border-color: var(--color-primary);
+      background-color: var(--color-accent);
+      border-color: var(--color-accent);
     }
   }
 
   &.button-outline {
     background-color: transparent;
-    color: var(--color-primary);
+    color: var(--color-accent);
 
     &:focus,
     &:hover {
       background-color: transparent;
-      border-color: var(--color-secondary);
-      color: var(--color-secondary);
+      border-color: var(--color-ink);
+      color: var(--color-ink);
     }
 
     &[disabled] {
       &:focus,
       &:hover {
         border-color: inherit;
-        color: var(--color-primary);
+        color: var(--color-accent);
       }
     }
   }
@@ -64,19 +64,19 @@ input[type='submit'] {
   &.button-clear {
     background-color: transparent;
     border-color: transparent;
-    color: var(--color-primary);
+    color: var(--color-accent);
 
     &:focus,
     &:hover {
       background-color: transparent;
       border-color: transparent;
-      color: var(--color-secondary);
+      color: var(--color-ink);
     }
 
     &[disabled] {
       &:focus,
       &:hover {
-        color: var(--color-primary);
+        color: var(--color-accent);
       }
     }
   }

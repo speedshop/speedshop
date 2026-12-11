@@ -1,11 +1,11 @@
 /* Link */
 
 a {
-  color: var(--color-primary);
+  color: var(--color-accent);
   text-decoration: none;
 
   &:focus,
   &:hover {
-    color: var(--color-secondary);
+    color: var(--color-ink);
   }
 }

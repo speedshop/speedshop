@@ -125,7 +125,7 @@ function renderFigure(rawSrc, captionTypst, altFallback) {
   const localPath = resolveLocalImage(rawSrc);
   if (!localPath) {
     const label = altFallback || rawSrc || 'image';
-    return `\n#text(fill: rgb("#596069"), style: "italic")[\\[Image: ${escapeTypst(label)}\\]]\n`;
+    return `\n#text(fill: rgb("#595959"), style: "italic")[\\[Image: ${escapeTypst(label)}\\]]\n`;
   }
   const cap = captionTypst ? `, caption: [${captionTypst}]` : '';
   return `\n#figure(block(breakable: false, image(${typstStr(localPath)}, width: 92%, height: 4.2in, fit: "contain"))${cap})\n`;
@@ -339,7 +339,7 @@ function renderBlockTokens(tokens, sentinels) {
         break;
       }
       case 'hr':
-        out += '#line(length: 100%, stroke: 0.5pt + rgb("#d8dce2"))\n\n';
+        out += '#line(length: 100%, stroke: 0.5pt + rgb("#d4d4d4"))\n\n';
         break;
       case 'html': {
         const snippet = htmlSnippetToTypst(tok.text, sentinels);

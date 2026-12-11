@@ -1,88 +1,9 @@
-/* Dark mode - follows system preference, no toggle */
+/* Dark mode — color tokens live in partials/palette.css.
+ * Only non-color dark adjustments (e.g., raster/SVG logo inversion) belong here.
+ */
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --color-initial: #000;
-    --color-primary: #9e9eff;
-    --color-secondary: #fff;
-    --color-tertiary: #1a1a1a;
-    --color-quaternary: #555;
-    --color-quinary: #333;
-  }
-
-  body {
-    background-color: var(--color-initial);
-  }
-
-  a:visited {
-    color: #d0adf0;
-  }
-
-  .hero {
-    background-color: var(--color-tertiary);
-  }
-
-  .hero-content {
-    background-color: rgba(0, 0, 0, 0.7);
-  }
-
-  .summary {
-    background: var(--color-quinary);
-  }
-
-  div.innocuous {
-    border-color: var(--color-quaternary);
-  }
-
-  div.innocuous h2,
-  div.innocuous h4,
-  div.innocuous p {
-    color: #ccc;
-  }
-
   img[src$="speedshop_s.svg"] {
     filter: brightness(0) invert(1);
-  }
-
-  .calendar-month h3,
-  .calendar-month h4,
-  .status-updated,
-  .stat-label,
-  .four-line-result-count,
-  .four-line-no-results,
-  .four-line-meta {
-    color: #999;
-  }
-
-  .four-line-result {
-    border-top-color: var(--color-quinary);
-  }
-
-  .four-line-highlight {
-    background-color: #3d3200;
-    color: inherit;
-  }
-
-  .threadpilot-coming-soon-hero {
-    background: var(--color-tertiary);
-  }
-
-  .threadpilot-wordmark {
-    color: var(--color-secondary);
-  }
-
-  .work-includes,
-  .work-description,
-  .work-types dd {
-    color: #bbb;
-  }
-
-  .stat-value {
-    color: #40c463;
-
-    &.stat-bad {
-      color: #f85149;
-    }
   }
 }

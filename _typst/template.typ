@@ -9,11 +9,13 @@
   url: "",
   body,
 ) = {
-  let accent = rgb("#0000EE")
-  let ink = rgb("#1a1a1a")
-  let muted = rgb("#596069")
-  let rule-color = rgb("#d8dce2")
-  let surface = rgb("#f6f7f9")
+  // Colors aligned with assets/css/partials/palette.css (light mode)
+  let accent = rgb("#0000ee")
+  let ink = rgb("#000000")
+  let muted = rgb("#595959")
+  let rule-color = rgb("#d4d4d4")
+  let border-strong = rgb("#767676")
+  let surface = rgb("#f2f2f2")
 
   set document(
     title: title,
@@ -129,13 +131,13 @@
     stroke: (left: 2.5pt + rule-color),
     inset: (left: 11pt, y: 2pt),
     breakable: true,
-    text(fill: rgb("#374151"), style: "italic", it.body),
+    text(fill: muted, style: "italic", it.body),
   )
 
   // Tables
   set table(
     stroke: (_, y) => if y == 0 {
-      (bottom: 1pt + rgb("#9ca3af"))
+      (bottom: 1pt + border-strong)
     } else {
       (bottom: 0.5pt + rule-color)
     },
