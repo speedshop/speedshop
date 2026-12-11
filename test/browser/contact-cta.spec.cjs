@@ -88,6 +88,17 @@ test.describe('Shared contact CTA', () => {
         expect(geometry.left).toBeGreaterThanOrEqual(geometry.parentLeft);
         expect(geometry.right).toBeLessThanOrEqual(geometry.parentRight);
         expect(geometry.contentWidth).toBeLessThanOrEqual(geometry.boxWidth);
+
+        if (route === '/blog/the-ruby-gvl-and-scaling/') {
+          const gap = await page.evaluate(() => {
+            const ctaBox = document.querySelector('.post .contact-cta').getBoundingClientRect();
+            const heading = Array.from(document.querySelectorAll('.post h2')).find((el) =>
+              el.textContent?.includes('Products from Speedshop')
+            );
+            return heading.getBoundingClientRect().top - ctaBox.bottom;
+          });
+          expect(gap).toBeGreaterThanOrEqual(20);
+        }
       }
     });
   }

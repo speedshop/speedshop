@@ -8,7 +8,7 @@
 }
 
 .post .contact-cta {
-  margin: 0;
+  margin: 0 0 var(--rhythm-main);
 }
 
 .contact-cta .contact-cta-title {
