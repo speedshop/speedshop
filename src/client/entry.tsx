@@ -1,6 +1,6 @@
 import { hydrate } from 'preact';
 import type { ComponentChildren } from 'preact';
-import { useCallback, useEffect, useLayoutEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { AppShell } from '../shared/AppShell';
 import { RouterContext } from '../shared/LinkContext';
 import { kindFromPath, normalizePathname, toDataEndpoint } from '../shared/routes';
@@ -107,12 +107,38 @@ function isRoutePayload(value: unknown): value is RoutePayload {
   );
 }
 
-function fetchRouteData(pathname: string, lowPriority = false): Promise<RoutePayload> {
+function parseInternalTarget(raw: string) {
+  const url = new URL(raw, window.location.origin);
+  const normalizedPath = normalizePathname(url.pathname);
+  const search = url.search;
+  const hash = url.hash;
+  const cacheKey =
+    normalizedPath === '/four-line-fridays.html' && search
+      ? `${normalizedPath}${search}`
+      : normalizedPath;
+  return {
+    normalizedPath,
+    search,
+    hash,
+    cacheKey,
+    fullUrl: `${normalizedPath}${search}${hash}`,
+  };
+}
+
+function fetchRouteData(
+  pathname: string,
+  lowPriority = false,
+  search = ''
+): Promise<RoutePayload> {
   const normalized = normalizePathname(pathname);
-  const endpoint = toDataEndpoint(normalized);
-  if (!endpoint) {
+  const baseEndpoint = toDataEndpoint(normalized);
+  if (!baseEndpoint) {
     return Promise.reject(new Error(`Unknown route: ${pathname}`));
   }
+  const endpoint =
+    baseEndpoint === '/_data/four-line-fridays' && search
+      ? `${baseEndpoint}${search}`
+      : baseEndpoint;
 
   const init: RequestInit & { priority?: 'low' | 'high' | 'auto' } = {
     headers: { Accept: 'application/json' },
@@ -159,22 +185,22 @@ function loadVizModule(name?: string): Promise<VizModule> | null {
   return p;
 }
 
-function prefetchRoute(pathname: string): void {
-  const normalized = normalizePathname(pathname);
-  if (prefetchCache.has(normalized)) {return;}
+function prefetchRoute(rawTarget: string): void {
+  const { normalizedPath, search, cacheKey } = parseInternalTarget(rawTarget);
+  if (prefetchCache.has(cacheKey)) {return;}
 
-  void preloadChunk(normalized);
-  if (normalized === '/' || normalized === '/retainer.html') {
+  void preloadChunk(normalizedPath);
+  if (normalizedPath === '/' || normalizedPath === '/retainer.html') {
     void loadVizCore();
   }
-  if (normalized === '/retainer.html') {
+  if (normalizedPath === '/retainer.html') {
     void loadVizModule('signal');
   }
-  const promise = fetchRouteData(normalized, true).catch((error: unknown) => {
-    prefetchCache.delete(normalized);
+  const promise = fetchRouteData(normalizedPath, true, search).catch((error: unknown) => {
+    prefetchCache.delete(cacheKey);
     throw error;
   });
-  prefetchCache.set(normalized, promise);
+  prefetchCache.set(cacheKey, promise);
 }
 
 declare global {
@@ -357,35 +383,102 @@ function initPostGifMotion(): () => void {
   };
 }
 
+function updateHeadMeta(normalizedPath: string, data: RoutePayload): void {
+  document.title = data.title.includes('Speedshop') ? data.title : `${data.title} | Speedshop`;
+  const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (canonical) {
+    canonical.href = `https://www.speedshop.co${normalizedPath}`;
+  }
+  const desc = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+  if (desc) {
+    desc.content = data.description;
+  }
+}
+
+function getSavedScrollY(state: unknown): number | null {
+  if (state !== null && typeof state === 'object' && 'scrollY' in state) {
+    const val = state.scrollY;
+    if (typeof val === 'number' && Number.isFinite(val)) {
+      return val;
+    }
+  }
+  return null;
+}
+
+function saveCurrentScrollY(path: string): void {
+  window.history.replaceState({ path, scrollY: window.scrollY }, '');
+}
+
+function scrollToHashOrPosition(hash: string, scrollY: number | null): void {
+  if (hash.length > 1) {
+    let targetId = hash.slice(1);
+    try {
+      targetId = decodeURIComponent(targetId);
+    } catch {
+      // keep raw fragment
+    }
+    const target = document.getElementById(targetId);
+    if (target) {
+      target.scrollIntoView();
+      return;
+    }
+  }
+  window.scrollTo(0, scrollY ?? 0);
+}
+
 function ClientApp({
   initialData,
   initialPath,
+  initialSearch,
   initialRenderPage,
   initialCss,
 }: {
   readonly initialData: RoutePayload;
   readonly initialPath: string;
+  readonly initialSearch: string;
   readonly initialRenderPage: PageRenderer;
   readonly initialCss: string;
 }) {
   const [routeState, setRouteState] = useState<{
     path: string;
+    search: string;
     data: RoutePayload;
     renderPage: PageRenderer;
     css: string;
+    navSeq: number;
   }>({
     path: initialPath,
+    search: initialSearch,
     data: initialData,
     renderPage: initialRenderPage,
     css: initialCss,
+    navSeq: 0,
   });
 
+  const navSeqRef = useRef(0);
+  const currentLocRef = useRef({ path: initialPath, search: initialSearch });
+  const pendingScrollRef = useRef<{
+    readonly hash: string;
+    readonly scrollY: number | null;
+    readonly focusMain: boolean;
+  } | null>(null);
+
   useLayoutEffect(() => {
+    currentLocRef.current = { path: routeState.path, search: routeState.search };
     const styleEl = document.getElementById('inline-css');
     if (styleEl && styleEl.textContent !== routeState.css) {
       styleEl.textContent = routeState.css;
     }
-  }, [routeState.css]);
+  }, [routeState.css, routeState.path, routeState.search]);
+
+  useEffect(() => {
+    if (!('scrollRestoration' in window.history)) {return;}
+    const prev = window.history.scrollRestoration;
+    window.history.scrollRestoration = 'manual';
+    return () => {
+      window.history.scrollRestoration = prev;
+    };
+  }, []);
 
   useEffect(() => {
     initMobileSidenotes();
@@ -395,43 +488,82 @@ function ClientApp({
       cleanupGifs();
       cleanupViz();
     };
-  }, [routeState.path]);
+  }, [routeState.path, routeState.navSeq]);
+
+  useEffect(() => {
+    const pending = pendingScrollRef.current;
+    if (!pending) {return;}
+    pendingScrollRef.current = null;
+    scrollToHashOrPosition(pending.hash, pending.scrollY);
+    if (pending.focusMain) {
+      const main = document.querySelector<HTMLElement>('main');
+      main?.focus({ preventScroll: true });
+    }
+  }, [routeState.navSeq]);
 
   const navigateInternal = useCallback(
-    (to: string, pushHistory: boolean) => {
-      const normalized = normalizePathname(to);
-      if (normalized === routeState.path) {return;}
-      const kind = kindFromPath(normalized);
-      if (!kind) {
-        window.location.href = normalized;
+    (to: string, pushHistory: boolean, popScrollY: number | null = null) => {
+      const { normalizedPath, search, hash, cacheKey, fullUrl } = parseInternalTarget(to);
+      const cur = currentLocRef.current;
+
+      if (normalizedPath === cur.path && search === cur.search) {
+        if (pushHistory && hash && hash !== window.location.hash) {
+          saveCurrentScrollY(cur.path);
+          window.history.pushState({ path: normalizedPath, scrollY: 0 }, '', fullUrl);
+        }
+        if (hash || popScrollY !== null) {
+          scrollToHashOrPosition(hash, popScrollY);
+        }
         return;
       }
 
-      const dataPromise = prefetchCache.get(normalized) ?? fetchRouteData(normalized);
+      const kind = kindFromPath(normalizedPath);
+      if (!kind) {
+        window.location.href = fullUrl;
+        return;
+      }
+
+      const seq = navSeqRef.current + 1;
+      navSeqRef.current = seq;
+
+      const dataPromise =
+        prefetchCache.get(cacheKey) ?? fetchRouteData(normalizedPath, false, search);
       const pagePromise = loadPageChunk(kind);
       const cssPromise = loadRouteCss(kind);
 
       Promise.all([dataPromise, pagePromise, cssPromise])
         .then(([data, renderPage, css]) => {
+          if (seq !== navSeqRef.current) {return;}
           if (pushHistory) {
-            window.history.pushState({ path: normalized }, '', normalized);
+            saveCurrentScrollY(cur.path);
+            window.history.pushState({ path: normalizedPath, scrollY: 0 }, '', fullUrl);
           }
-          document.title = data.title;
-          window.scrollTo(0, 0);
-          setRouteState({ path: normalized, data, renderPage, css });
+          updateHeadMeta(normalizedPath, data);
+          pendingScrollRef.current = {
+            hash,
+            scrollY: pushHistory ? null : popScrollY,
+            focusMain: pushHistory,
+          };
+          setRouteState({ path: normalizedPath, search, data, renderPage, css, navSeq: seq });
         })
         .catch(() => {
-          window.location.href = normalized;
+          if (seq !== navSeqRef.current) {return;}
+          window.location.href = fullUrl;
         });
     },
-    [routeState.path]
+    []
   );
 
   const navigate = useCallback((to: string) => navigateInternal(to, true), [navigateInternal]);
 
   useEffect(() => {
-    const onPopState = () => {
-      navigateInternal(window.location.pathname, false);
+    const onPopState = (event: PopStateEvent) => {
+      const savedY = getSavedScrollY(event.state);
+      navigateInternal(
+        `${window.location.pathname}${window.location.search}${window.location.hash}`,
+        false,
+        savedY
+      );
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -488,14 +620,20 @@ async function hydrateApp() {
     };
   }
   const initialPath = normalizePathname(window.location.pathname);
+  const initialSearch = window.location.search;
+  const initialCacheKey =
+    initialPath === '/four-line-fridays.html' && initialSearch
+      ? `${initialPath}${initialSearch}`
+      : initialPath;
   const initialCss = document.getElementById('inline-css')?.textContent ?? '';
   loadedCss.set(initialData.kind, initialCss);
-  prefetchCache.set(initialPath, Promise.resolve(initialData));
+  prefetchCache.set(initialCacheKey, Promise.resolve(initialData));
   const initialRenderPage = await loadPageChunk(initialData.kind);
   hydrate(
     <ClientApp
       initialData={initialData}
       initialPath={initialPath}
+      initialSearch={initialSearch}
       initialRenderPage={initialRenderPage}
       initialCss={initialCss}
     />,
