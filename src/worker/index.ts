@@ -4,6 +4,12 @@ import { VERTICAL_DEBUG_OVERLAY_HTML } from '../generated/dev-tools';
 import { ContentService, ContentServiceLive } from './services/content';
 import { BUILD_ID, renderDevToolHtml, renderDocumentHtml, renderNotFoundHtml } from './ssr';
 import { buildEdgeCacheKeyUrl, normalizeRequestPath } from './cache-key';
+import {
+  CACHE_CONTROL_DATA,
+  CACHE_CONTROL_NO_STORE,
+  CACHE_CONTROL_SSR,
+  isResponseCacheableAtEdge,
+} from './cache-policy';
 import { handleCardRoute } from './card';
 import { BASE_SECURITY_HEADERS, HTML_SECURITY_HEADERS } from './security';
 import type { RoutePayload } from '../shared/routes';
@@ -15,7 +21,7 @@ function renderSsrResponse(pathname: string, data: RoutePayload, startedAt: numb
     contentType: 'text/html; charset=utf-8',
     headers: {
       ...HTML_SECURITY_HEADERS,
-      'cache-control': 'public, max-age=60, s-maxage=86400, stale-while-revalidate=86400',
+      'cache-control': CACHE_CONTROL_SSR,
       'server-timing': `ssr;dur=${dur}`,
     },
   });
@@ -26,7 +32,7 @@ function renderJsonResponse(data: RoutePayload, startedAt: number) {
   return HttpServerResponse.unsafeJson(data, {
     headers: {
       ...BASE_SECURITY_HEADERS,
-      'cache-control': 'public, max-age=60, s-maxage=86400, stale-while-revalidate=86400',
+      'cache-control': CACHE_CONTROL_DATA,
       'server-timing': `loader;dur=${dur}`,
     },
   });
@@ -38,7 +44,7 @@ function renderNotFoundSsrResponse() {
     contentType: 'text/html; charset=utf-8',
     headers: {
       ...HTML_SECURITY_HEADERS,
-      'cache-control': 'no-store',
+      'cache-control': CACHE_CONTROL_NO_STORE,
     },
   });
 }
@@ -128,7 +134,13 @@ const dataRouter = HttpRouter.empty.pipe(
       Effect.catchTag('PostNotFound', (err) =>
         HttpServerResponse.unsafeJson(
           { error: 'PostNotFound', slug: err.slug },
-          { status: 404, headers: BASE_SECURITY_HEADERS }
+          {
+            status: 404,
+            headers: {
+              ...BASE_SECURITY_HEADERS,
+              'cache-control': CACHE_CONTROL_NO_STORE,
+            },
+          }
         )
       )
     )
@@ -187,12 +199,18 @@ export default {
     // Dev-only typography & vertical rhythm tools (404 in production)
     if (isLocal && (url.pathname === '/type_specimen.html' || url.pathname === '/type_specimen')) {
       return new Response(renderDevToolHtml('type_specimen'), {
-        headers: { 'content-type': 'text/html; charset=utf-8' },
+        headers: {
+          'content-type': 'text/html; charset=utf-8',
+          'cache-control': CACHE_CONTROL_NO_STORE,
+        },
       });
     }
     if (isLocal && (url.pathname === '/vertical_debug.html' || url.pathname === '/vertical_debug')) {
       return new Response(renderDevToolHtml('vertical_debug'), {
-        headers: { 'content-type': 'text/html; charset=utf-8' },
+        headers: {
+          'content-type': 'text/html; charset=utf-8',
+          'cache-control': CACHE_CONTROL_NO_STORE,
+        },
       });
     }
 
@@ -229,7 +247,7 @@ export default {
             headers: {
               ...BASE_SECURITY_HEADERS,
               'content-type': 'application/json; charset=utf-8',
-              'cache-control': 'no-store',
+              'cache-control': CACHE_CONTROL_NO_STORE,
             },
           });
         }
@@ -239,7 +257,7 @@ export default {
           headers: {
             ...HTML_SECURITY_HEADERS,
             'content-type': 'text/html; charset=utf-8',
-            'cache-control': 'no-store',
+            'cache-control': CACHE_CONTROL_NO_STORE,
           },
         });
       }
@@ -254,7 +272,7 @@ export default {
       response = new Response(html, { status: response.status, headers: response.headers });
     }
 
-    if (isCacheable && edgeCache && response.status === 200) {
+    if (isCacheable && edgeCache && isResponseCacheableAtEdge(response)) {
       ctx.waitUntil(edgeCache.put(cacheKey, response.clone()));
     }
 

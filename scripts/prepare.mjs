@@ -13,6 +13,7 @@ import { createHeadingSlugger, extractHeadingText } from './markdown-headings.mj
 import { renderRssFeed } from './rss-feed.mjs';
 import { highlightCodeBlock } from './syntax-highlight.mjs';
 import { buildDataFromSnapshot } from './snapshot-schema.mjs';
+import { STATIC_HEADERS } from './static-headers.mjs';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
 const genDir = path.join(repoRoot, 'src/generated');
@@ -27,6 +28,9 @@ function copyDir(srcDir, dstDir) {
   if (!fs.existsSync(srcDir)) {return;}
   fs.mkdirSync(dstDir, { recursive: true });
   for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
+    if (entry.name === '.DS_Store') {
+      continue;
+    }
     const src = path.join(srcDir, entry.name);
     const dst = path.join(dstDir, entry.name);
     if (entry.isDirectory()) {
@@ -769,37 +773,7 @@ if (fs.existsSync(archivesSrc)) {
 }
 
 // 6. Generate _headers (Workers Static Assets), robots.txt, llms.txt, feed.xml, sitemap.xml into public/
-fs.writeFileSync(
-  path.join(publicDir, '_headers'),
-  `/*
-  X-Content-Type-Options: nosniff
-  Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
-  X-Frame-Options: SAMEORIGIN
-
-/assets/*.js
-  Cache-Control: public, max-age=31536000, immutable
-
-/assets/*.js.map
-  Cache-Control: public, max-age=31536000, immutable
-
-/assets/css/*.css.map
-  Cache-Control: public, max-age=86400
-
-/assets/img/*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
-
-/assets/icons/*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
-
-/assets/posts/*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
-
-/assets/js/viz/*
-  ! Cache-Control
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
-`
-);
+fs.writeFileSync(path.join(publicDir, '_headers'), STATIC_HEADERS);
 
 fs.writeFileSync(
   path.join(publicDir, 'robots.txt'),
