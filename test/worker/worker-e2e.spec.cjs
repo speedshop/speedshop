@@ -340,4 +340,50 @@ test.describe('Workers + Effect + Preact E2E', () => {
     await expect(page.locator('object.sla-histogram')).toBeVisible();
     expect(cspErrors).toEqual([]);
   });
+
+  test('SPA router guards against out-of-order navigations, restores scroll on popstate, and updates canonical/meta', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    // 1. Rapid navigation race: slow /_data/retainer must not overwrite faster /_data/blog
+    let releaseRetainer;
+    const retainerGate = new Promise((resolve) => {
+      releaseRetainer = resolve;
+    });
+    await page.route('**/_data/retainer', async (route) => {
+      await retainerGate;
+      await route.continue();
+    });
+
+    await page.goto('/', { waitUntil: 'load' });
+    await page.waitForFunction(() => document.querySelector('#sslogocanvas')?.dataset.viz === '1');
+    await page.evaluate(() => window.scrollTo(0, 500));
+    const scrolledBefore = await page.evaluate(() => window.scrollY);
+    expect(scrolledBefore).toBeGreaterThan(200);
+
+    await page.getByRole('link', { name: 'Ongoing support' }).click();
+    await page.getByRole('link', { name: 'Speedshop Blog' }).click();
+    await page.waitForURL('**/blog/');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      'https://www.speedshop.co/blog/'
+    );
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+      'content',
+      /#1 Rails performance blog/
+    );
+
+    // Release delayed retainer fetch; page must stay on /blog/
+    releaseRetainer();
+    await page.waitForTimeout(250);
+    await expect(page).toHaveURL(/\/blog\/$/);
+
+    // 2. Going back restores previous scroll position on /
+    await page.goBack();
+    await page.waitForURL(/\/$/);
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(200);
+  });
 });

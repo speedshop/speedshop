@@ -39,7 +39,9 @@ export function Link({
 }: LinkProps) {
   const { navigate, prefetch } = useRouter();
   const ref = useRef<HTMLAnchorElement>(null);
-  const isInternal = href.startsWith('/') && toDataEndpoint(href) !== null;
+  const hrefPathname = href.split('#')[0].split('?')[0];
+  const isInternal =
+    href.startsWith('/') && !href.startsWith('//') && toDataEndpoint(hrefPathname) !== null;
 
   useEffect(() => {
     if (!isInternal || prefetchMode !== 'viewport') {return;}
