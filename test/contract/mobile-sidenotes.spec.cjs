@@ -1,8 +1,8 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
 
-test.describe('Mobile post sidenotes and marginnote images', () => {
-  test('unnumbered sidenotes expand via inline pill and marginnote images stay inline on mobile', async ({ page }) => {
+test.describe('Blog post sidenotes and margin images must adapt cleanly between mobile and desktop', () => {
+  test('expands unnumbered sidenotes via inline pills and keeps marginnote images inline on mobile', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/blog/the-ruby-gvl-and-scaling/');
 
@@ -31,7 +31,7 @@ test.describe('Mobile post sidenotes and marginnote images', () => {
     expect(overflow).toBe(false);
   });
 
-  test('numbered sidenotes toggle via numbered pill on mobile and remain in margin on desktop', async ({ page }) => {
+  test('toggles numbered sidenotes via numbered pills on mobile while keeping them in the margin on desktop', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/blog/what-i-learned-teaching-rails-performance/');
 

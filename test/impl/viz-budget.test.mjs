@@ -12,8 +12,8 @@ const vizFiles = fs
 const MAX_MODULE_BYTES = 12 * 1024;
 const MAX_GLSL_LOOP_ITERATIONS = 100;
 
-describe('Visualization static performance budgets (assets/js/viz/*.js)', () => {
-  it('discovers visualization modules', () => {
+describe('Every visualization module must stay within static size, privacy, and shader budgets', () => {
+  it('discovers at least six visualization modules in assets/js/viz/', () => {
     assert.ok(vizFiles.length >= 6, `expected >= 6 viz modules, found ${vizFiles.length}`);
   });
 
@@ -23,24 +23,24 @@ describe('Visualization static performance budgets (assets/js/viz/*.js)', () => 
     const bytes = Buffer.byteLength(source, 'utf8');
 
     describe(file, () => {
-      it(`stays within ${MAX_MODULE_BYTES / 1024} KB raw size budget`, () => {
+      it(`stays within the ${MAX_MODULE_BYTES / 1024} KB raw size budget`, () => {
         assert.ok(
           bytes <= MAX_MODULE_BYTES,
           `${file} is ${(bytes / 1024).toFixed(1)} KB (limit: ${MAX_MODULE_BYTES / 1024} KB)`
         );
       });
 
-      it('makes no external network requests or imports', () => {
+      it('makes no external network requests or remote imports', () => {
         assert.doesNotMatch(source, /\bfetch\s*\(/, `${file} should not call fetch()`);
         assert.doesNotMatch(source, /XMLHttpRequest/, `${file} should not use XMLHttpRequest`);
         assert.doesNotMatch(source, /https?:\/\//, `${file} should not reference external URLs`);
       });
 
-      it('defines staticT for prefers-reduced-motion support', () => {
+      it('defines a static frame (staticT) for reduced-motion users', () => {
         assert.match(source, /\bstaticT\s*:/, `${file} must define staticT for reduced motion`);
       });
 
-      it('keeps raymarching shaders at pixel >= 2 (no pixel: 1 on 3D raymarchers)', () => {
+      it('runs 3D raymarching shaders at pixel scale >= 2', () => {
         const usesRaymarch = /\bMARCH\b/.test(source) || /\bmh\s*\(/.test(source);
         if (usesRaymarch) {
           assert.doesNotMatch(
@@ -51,7 +51,7 @@ describe('Visualization static performance budgets (assets/js/viz/*.js)', () => 
         }
       });
 
-      it(`keeps GLSL loop bounds <= ${MAX_GLSL_LOOP_ITERATIONS} and avoids nested raymarching`, () => {
+      it(`caps GLSL loop bounds at <= ${MAX_GLSL_LOOP_ITERATIONS} and avoids nested raymarching`, () => {
         // Extract GLSL shader template strings (arguments to mkProg)
         const glslLoopRe = /for\s*\(\s*int\s+\w+\s*=\s*\d+\s*;\s*\w+\s*<=?\s*(\d+)/g;
         let match;
@@ -72,7 +72,7 @@ describe('Visualization static performance budgets (assets/js/viz/*.js)', () => 
         );
       });
 
-      it('normalizes UV coordinates by min(R.x, R.y) so portrait viewports do not clip', () => {
+      it('normalizes UV coordinates by min(width, height) so portrait viewports do not clip', () => {
         const isWebGL = /\bmkProg\s*\(/.test(source);
         if (isWebGL) {
           assert.match(

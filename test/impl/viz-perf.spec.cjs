@@ -8,9 +8,9 @@ const RAYMARCH_VIZZES = new Set(['dazzle', 'xerox', 'copper', 'ansi']);
 // Exercise WebGL rendering even when headless Chromium has no hardware GPU.
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] } });
 
-test.describe('Visualization runtime performance budgets', () => {
+test.describe('Visualizations must meet runtime performance budgets and release GPU resources', () => {
   for (const name of VISUALIZATIONS) {
-    test(`${name} respects pixel budget, GL error=0, and frame-time ceiling`, async ({ page }) => {
+    test(`${name} stays within its pixel budget, produces zero WebGL errors, and meets the frame-time ceiling`, async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 900 });
       const errors = [];
       page.on('pageerror', (err) => errors.push(err.message));
@@ -85,7 +85,7 @@ test.describe('Visualization runtime performance budgets', () => {
     });
   }
 
-  test('stops drawing frames under prefers-reduced-motion and when scrolled offscreen', async ({
+  test('stops drawing frames when prefers-reduced-motion is enabled or when scrolled offscreen', async ({
     page,
   }) => {
     // 1. Reduced motion: draws 1 static frame, then 0 frames over 400ms

@@ -6,8 +6,8 @@ const VISUALIZATIONS = ['dazzle', 'xerox', 'copper', 'ansi', 'rave', 'tunnel'];
 // Exercise WebGL rendering even when headless Chromium has no hardware GPU.
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] } });
 
-test.describe('Homepage visualization', () => {
-  test('keeps the wordmark inside the content column with larger default fonts', async ({
+test.describe('The homepage visualization must boot reliably and stay responsive', () => {
+  test('keeps the wordmark inside the content column at larger default font sizes', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1394, height: 1110 });
@@ -64,7 +64,7 @@ test.describe('Homepage visualization', () => {
     }
   }
 
-  test('reflows the mobile visualization on rotation and preserves reduced motion', async ({
+  test('reflows cleanly on mobile orientation changes and respects reduced motion', async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });

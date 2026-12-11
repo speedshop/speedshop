@@ -17,7 +17,7 @@ const VIEWPORTS = [
   { name: 'mobile', width: 390, height: 844 },
 ];
 
-test.describe('No-JS graceful degradation', () => {
+test.describe('The site must degrade gracefully without JavaScript', () => {
   for (const route of CANONICAL_ROUTES) {
     test(`renders ${route} cleanly without JavaScript`, async ({ page }) => {
       for (const vp of VIEWPORTS) {
@@ -51,7 +51,7 @@ test.describe('No-JS graceful degradation', () => {
     });
   }
 
-  test('internal links navigate via standard full-page loads without JS', async ({ page }) => {
+  test('navigates internal links via standard full-page loads', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/', { waitUntil: 'load' });
     await page.getByRole('link', { name: 'Ongoing support' }).click();
@@ -64,7 +64,7 @@ test.describe('No-JS graceful degradation', () => {
     await expect(page.locator('[data-post-body]')).toBeVisible();
   });
 
-  test('supports server-side search on Four Line Fridays without JavaScript', async ({ page }) => {
+  test('supports server-side search on Four Line Fridays', async ({ page }) => {
     await page.goto('/four-line-fridays.html', { waitUntil: 'load' });
     await expect(page.locator('#four-line-search-controls')).toBeVisible();
     await expect(page.locator('.four-line-search-submit')).toBeVisible();

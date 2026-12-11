@@ -47,6 +47,10 @@ run = "npm run typecheck"
 description = "Run Playwright E2E and browser specs against Miniflare"
 run = "npm run build && npm test"
 
+[tasks."test:docs"]
+description = "List all tests in plain English without running them"
+run = "npm run test:docs"
+
 [tasks."test:contract"]
 description = "Run portable black-box site contract specs"
 run = "npm run build && npm run test:contract"

@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
-test.describe('Post table of contents layout and interaction', () => {
-  test('renders summary before collapsible ToC on mobile and expands cleanly', async ({ page }) => {
+test.describe('Blog post tables of contents must adapt between mobile and desktop layouts', () => {
+  test('renders the article summary before a collapsible ToC on mobile and expands cleanly', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/blog/cybersecurity-and-ai/', { waitUntil: 'networkidle' });
 
@@ -48,7 +48,7 @@ test.describe('Post table of contents layout and interaction', () => {
     await expect(list).toBeHidden();
   });
 
-  test('renders expanded ToC in right margin on desktop without toggle', async ({ page }) => {
+  test('renders an always-expanded ToC in the right margin on desktop without a toggle', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/blog/cybersecurity-and-ai/', { waitUntil: 'networkidle' });
 

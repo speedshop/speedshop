@@ -21,8 +21,8 @@ async function discoverBlogPostUrls(request) {
   return [...urls];
 }
 
-test.describe('RSS feed, syntax highlighting, and heading/TOC rendering', () => {
-  test('/feed.xml is valid XML with full absolutized HTML content and no duplicate margin sidenotes', async ({
+test.describe('Blog feeds, syntax highlighting, and headings must render cleanly', () => {
+  test('publishes /feed.xml as valid XML with full absolutized HTML content and no duplicate margin sidenotes', async ({
     request,
     page,
   }) => {
@@ -76,7 +76,7 @@ test.describe('RSS feed, syntax highlighting, and heading/TOC rendering', () => 
     expect(issues, issues.join('\n')).toEqual([]);
   });
 
-  test('blog posts render styled syntax-highlighted Ruby and HTML code blocks in light and dark modes', async ({
+  test('renders styled syntax-highlighted Ruby and HTML code blocks in light and dark modes', async ({
     page,
   }) => {
     const cases = [
@@ -125,7 +125,7 @@ test.describe('RSS feed, syntax highlighting, and heading/TOC rendering', () => 
     }
   });
 
-  test('all blog posts have unique heading IDs and entity-free TOC text', async ({
+  test('gives every blog post unique heading IDs and entity-free TOC text', async ({
     request,
     page,
   }) => {

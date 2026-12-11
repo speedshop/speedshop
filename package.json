@@ -13,6 +13,7 @@
     "lint": "oxlint src/ scripts/ && node scripts/lint-css-rhythm.mjs && node scripts/lint-css-color.mjs",
     "typecheck": "tsc --noEmit",
     "test": "playwright test --config playwright.config.cjs",
+    "test:docs": "node scripts/test-docs.mjs",
     "test:contract": "playwright test --config playwright.config.cjs --project=contract --project=no-js",
     "test:impl": "playwright test --config playwright.config.cjs --project=impl",
     "test:unit": "node --test test/impl/*.test.mjs",

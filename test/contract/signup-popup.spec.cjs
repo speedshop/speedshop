@@ -22,15 +22,15 @@ async function advancePastPopupDelay(page) {
   await page.clock.runFor(50);
 }
 
-test.describe('Newsletter signup popup', () => {
-  test('popup is hidden by default', async ({ page }) => {
+test.describe('The newsletter signup popup must appear, dismiss, and persist cleanly', () => {
+  test('stays hidden by default on initial page load', async ({ page }) => {
     await page.goto('/blog/100-ms-to-glass-with-rails-and-turbolinks/');
 
     const popup = page.locator('#innocuous');
     await expect(popup).toBeHidden();
   });
 
-  test('popup appears after timeout', async ({ page }) => {
+  test('appears automatically after the reading delay', async ({ page }) => {
     await page.clock.install();
     await page.goto('/blog/100-ms-to-glass-with-rails-and-turbolinks/', { waitUntil: 'networkidle' });
 
@@ -41,7 +41,7 @@ test.describe('Newsletter signup popup', () => {
     await expect(popup).toBeVisible();
   });
 
-  test('close button hides popup and persists dismissal across reloads', async ({ page }) => {
+  test('hides when dismissed via the close button and remembers dismissal across reloads', async ({ page }) => {
     await page.clock.install();
     await page.goto('/blog/100-ms-to-glass-with-rails-and-turbolinks/', { waitUntil: 'networkidle' });
 
@@ -59,7 +59,7 @@ test.describe('Newsletter signup popup', () => {
     await expect(popup).toBeHidden();
   });
 
-  test('popup does not appear on non-post pages', async ({ page }) => {
+  test('does not appear on non-post pages', async ({ page }) => {
     await page.clock.install();
     await page.goto('/', { waitUntil: 'networkidle' });
 
@@ -67,7 +67,7 @@ test.describe('Newsletter signup popup', () => {
     await expect(page.locator('#innocuous')).toHaveCount(0);
   });
 
-  test('popup initializes after navigating from a non-post page to a post', async ({ page }) => {
+  test('initializes after navigating from a non-post page to a post', async ({ page }) => {
     await page.clock.install();
     await page.goto('/blog/', { waitUntil: 'networkidle' });
     await expect(page.locator('#innocuous')).toHaveCount(0);
@@ -80,7 +80,7 @@ test.describe('Newsletter signup popup', () => {
     await expect(page.locator('#innocuous')).toBeVisible();
   });
 
-  test('popup stays dismissed after navigating to another post', async ({ page }) => {
+  test('stays dismissed after navigating to another post', async ({ page }) => {
     await page.clock.install();
     await page.goto('/blog/100-ms-to-glass-with-rails-and-turbolinks/', { waitUntil: 'networkidle' });
 
@@ -101,7 +101,7 @@ test.describe('Newsletter signup popup', () => {
     await expect(page.locator('#innocuous')).toBeHidden();
   });
 
-  test('popup uses accessible dialog semantics, button close control, and Escape dismissal', async ({
+  test('uses accessible dialog semantics, a real close button, and Escape key dismissal', async ({
     page,
   }) => {
     await page.clock.install();

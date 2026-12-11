@@ -8,6 +8,7 @@ const TEST_SERVER_URL = EXTERNAL_BASE_URL || `http://127.0.0.1:${TEST_SERVER_POR
 
 module.exports = defineConfig({
   fullyParallel: true,
+  testMatch: /\.spec\.cjs$/,
   timeout: 15000,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

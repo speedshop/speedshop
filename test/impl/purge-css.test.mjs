@@ -6,7 +6,7 @@ import { purgeCssBundle } from '../../scripts/purge-css.mjs';
 
 const repoRoot = path.resolve(import.meta.dirname, '../..');
 
-describe('Per-route PurgeCSS helper', () => {
+describe('Per-route CSS pruning must remove dead styles without breaking pages', () => {
   it('drops unused selectors while keeping used and safelisted runtime selectors', async () => {
     const sampleCss = `
       .used-class { color: red; }
@@ -34,7 +34,7 @@ describe('Per-route PurgeCSS helper', () => {
     assert.match(css, /img\[src\$="speedshop_s\.svg"\]/);
   });
 
-  it('generated ROUTE_CSS drops dead and cross-route rules while preserving each route and runtime styles', () => {
+  it('strips dead and cross-route rules from generated bundles while preserving runtime styles', () => {
     const routeCssPath = path.join(repoRoot, 'src/generated/route-css.ts');
     assert.ok(fs.existsSync(routeCssPath), 'src/generated/route-css.ts should exist');
 

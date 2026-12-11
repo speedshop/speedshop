@@ -54,8 +54,8 @@ async function req(urlPath, headers = {}, method = 'GET') {
   return { status: res.status, headers: res.headers, body };
 }
 
-describe('Production Markdown for Agents system tests', () => {
-  it('explicit .md aliases match Accept: text/markdown responses', async () => {
+describe('Production must serve Markdown for Agents consistently without cache leaks', () => {
+  it('serves identical Markdown from explicit .md aliases and Accept: text/markdown requests', async () => {
     for (const [canonical, aliases] of Object.entries(ALIASES)) {
       const expected = await req(canonical, { Accept: 'text/markdown' });
       assert.equal(expected.status, 200, canonical);
@@ -73,7 +73,7 @@ describe('Production Markdown for Agents system tests', () => {
     }
   });
 
-  it('HTML and Markdown representations do not leak between requests', async () => {
+  it('never leaks HTML and Markdown responses across consecutive requests', async () => {
     for (const [canonical, aliases] of Object.entries(ALIASES)) {
       const html = await req(canonical, { Accept: 'text/html' });
       assert.equal(html.status, 200, canonical);
@@ -98,7 +98,7 @@ describe('Production Markdown for Agents system tests', () => {
     }
   });
 
-  it('returns 404 on missing aliases and serves /llms.txt discovery headers', async () => {
+  it('returns 404 for unknown .md aliases and advertises /llms.txt in discovery headers', async () => {
     assert.equal((await req('/missing-markdown-system-test.md')).status, 404);
     assert.equal((await req('/llms-full.txt')).status, 404);
 

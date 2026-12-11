@@ -1,8 +1,8 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
 
-test.describe('Site routes, SEO, cards, and security headers', () => {
-  test('all canonical, archive, and Cloudflare Markdown rewrite routes return 200', async ({
+test.describe('All canonical routes, archives, and blog posts must render cleanly', () => {
+  test('serves HTTP 200 for every canonical, archive, and legacy route alias', async ({
     request,
   }) => {
     const requiredRoutes = [
@@ -32,7 +32,7 @@ test.describe('Site routes, SEO, cards, and security headers', () => {
     expect(missing, `Missing routes: ${missing.join(', ')}`).toEqual([]);
   });
 
-  test('all blog posts render with 0 leaked Liquid tags, 0 broken TOC anchors, and 0 404 assets', async ({
+  test('renders every blog post without leaked Liquid tags, broken TOC anchors, missing assets, or console errors', async ({
     request,
     page,
   }) => {
@@ -99,7 +99,10 @@ test.describe('Site routes, SEO, cards, and security headers', () => {
     expect(consoleErrors).toEqual([]);
   });
 
-  test('SEO metadata and JSON-LD @graph types are valid on key routes', async ({ request }) => {
+});
+
+test.describe('Key pages must publish valid SEO metadata, structured data, and discovery feeds', () => {
+  test('includes valid Open Graph, Twitter, canonical, and JSON-LD @graph metadata on key routes', async ({ request }) => {
     const checkRoutes = [
       { route: '/', expectedOgType: 'website', expectedTypes: ['Person', 'Organization', 'WebSite', 'ImageObject'] },
       { route: '/retainer.html', expectedOgType: 'website', expectedTypes: ['Person', 'Organization', 'WebSite', 'Service'] },
@@ -144,7 +147,10 @@ test.describe('Site routes, SEO, cards, and security headers', () => {
     }
   });
 
-  test('Back/Forward (popstate) and TOC hash anchor navigation work cleanly', async ({ page }) => {
+});
+
+test.describe('Client navigation must preserve browser history, anchors, metadata, and scroll position', () => {
+  test('handles browser Back/Forward history and in-page TOC hash navigation cleanly', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
     await page.getByRole('link', { name: 'Speedshop Blog' }).click();
     await page.waitForURL('**/blog/');
@@ -177,6 +183,9 @@ test.describe('Site routes, SEO, cards, and security headers', () => {
     await page.waitForURL('**/blog/');
   });
 
+});
+
+test.describe('Discovery feeds, security headers, and 404 pages must be served consistently', () => {
   test('serves discovery endpoints (robots.txt, llms.txt, feed.xml, sitemap.xml, holidays.ics)', async ({
     request,
   }) => {
@@ -186,7 +195,7 @@ test.describe('Site routes, SEO, cards, and security headers', () => {
     }
   });
 
-  test('sets baseline security headers and serves styled HTML 404 pages', async ({
+  test('sets baseline security headers and returns styled HTML 404 pages for missing routes', async ({
     request,
     page,
   }) => {
@@ -224,7 +233,10 @@ test.describe('Site routes, SEO, cards, and security headers', () => {
     expect(cspErrors).toEqual([]);
   });
 
-  test('navigation updates canonical/description metadata and Back restores scroll position', async ({
+});
+
+test.describe('Navigation must keep document metadata and scroll position in sync', () => {
+  test('updates canonical and description metadata on navigation and restores scroll position on Back', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -250,7 +262,10 @@ test.describe('Site routes, SEO, cards, and security headers', () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
   });
 
-  test('status page histogram SVG, tooltips, and holidays.ics work', async ({ request, page }) => {
+});
+
+test.describe('Status and /card endpoints must serve their specialized assets and headers', () => {
+  test('serves the SLA reply histogram SVG, holidays.ics calendar, and interactive status page', async ({ request, page }) => {
     const svg = await request.get('/assets/generated/sla-reply-histogram.svg');
     expect(svg.status()).toBe(200);
     expect(svg.headers()['content-type']).toContain('image/svg+xml');
@@ -264,7 +279,7 @@ test.describe('Site routes, SEO, cards, and security headers', () => {
     await expect(page.locator('.work-term').first()).toBeVisible();
   });
 
-  test('/card handles content negotiation, formats, OPTIONS CORS, unknown person 404, and wav headers', async ({
+  test('handles content negotiation, formats, OPTIONS CORS, unknown person 404s, and byte-range WAV headers on /card', async ({
     request,
   }) => {
     const txt = await request.get('/card');
@@ -300,7 +315,10 @@ test.describe('Site routes, SEO, cards, and security headers', () => {
     expect(wav.headers()['accept-ranges']).toBe('bytes');
   });
 
-  test('dark mode renders cleanly without console errors or horizontal overflow', async ({
+});
+
+test.describe('Dark mode must render cleanly on mobile viewports', () => {
+  test('renders key routes in dark mode without console errors or horizontal overflow', async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme: 'dark' });

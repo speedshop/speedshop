@@ -1,8 +1,8 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
 
-test.describe('Workers + Effect + Preact + Vite implementation internals', () => {
-  test('soft-navigates / -> /retainer.html via JSON (0 HTML on wire) and preloads signal.js', async ({
+test.describe('Client-side navigation and prefetching must feel instant and avoid prefetch storms', () => {
+  test('soft-navigates from / to /retainer.html via JSON without requesting HTML and preloads signal.js', async ({
     page,
   }) => {
     const requests = [];
@@ -38,7 +38,7 @@ test.describe('Workers + Effect + Preact + Vite implementation internals', () =>
     expect(afterClick.filter((r) => r.type.includes('text/html'))).toEqual([]);
   });
 
-  test('prefetches internal link on pointerdown before click', async ({ page }) => {
+  test('prefetches internal links on pointerdown before click', async ({ page }) => {
     const dataRequests = [];
     page.on('request', (req) => {
       const pathname = new URL(req.url()).pathname;
@@ -60,7 +60,7 @@ test.describe('Workers + Effect + Preact + Vite implementation internals', () =>
     await expect.poll(() => dataRequests).toContain(expectedEndpoint);
   });
 
-  test('/blog/ uses intent prefetch for post links (no viewport prefetch storm)', async ({
+  test('prefetches blog post links on user intent rather than triggering a viewport prefetch storm', async ({
     page,
   }) => {
     const postDataRequests = [];
@@ -84,6 +84,9 @@ test.describe('Workers + Effect + Preact + Vite implementation internals', () =>
     await expect.poll(() => postDataRequests).toContain(`/_data/blog/${slug}`);
   });
 
+});
+
+test.describe('Build assets and SSR payloads must be lean, cacheable, and ship sourcemaps', () => {
   test('emits inline CSS, Vite chunk splits, modulepreload hints, edge caching headers, and dev tools', async ({
     request,
   }) => {
@@ -125,7 +128,7 @@ test.describe('Workers + Effect + Preact + Vite implementation internals', () =>
     }
   });
 
-  test('omits duplicated post.html from __ROUTE_DATA__ on cold post SSR and hydrates cleanly', async ({
+  test('omits duplicated post HTML from the cold hydration payload and hydrates cleanly', async ({
     request,
     page,
   }) => {
@@ -150,7 +153,7 @@ test.describe('Workers + Effect + Preact + Vite implementation internals', () =>
     expect(errors).toEqual([]);
   });
 
-  test('ships valid sourcemaps for minified CSS, Vite JS, and viz JS', async ({ request }) => {
+  test('ships valid sourcemaps for minified CSS, client JS, and visualization JS', async ({ request }) => {
     const homeHtml = await (await request.get('/')).text();
     expect(homeHtml).toContain('/*# sourceMappingURL=/assets/css/home.css.map */');
 
@@ -194,7 +197,7 @@ test.describe('Workers + Effect + Preact + Vite implementation internals', () =>
     expect(coreRes.status()).toBe(404);
   });
 
-  test('deduplicates Four Line Fridays cold SSR payload and omits unused line_markdown from /_data', async ({
+  test('deduplicates Four Line Fridays cold SSR payloads and omits unused markdown from /_data', async ({
     request,
   }) => {
     const ssrRes = await request.get('/four-line-fridays.html');
@@ -215,6 +218,9 @@ test.describe('Workers + Effect + Preact + Vite implementation internals', () =>
     expect('line_markdown' in dataJson.archive.lines[0]).toBe(false);
   });
 
+});
+
+test.describe('Internal data endpoints and client router must fail safely under errors and races', () => {
   test('sets security headers on /_data/* endpoints and returns JSON 404 for missing data routes', async ({
     request,
   }) => {
@@ -228,7 +234,7 @@ test.describe('Workers + Effect + Preact + Vite implementation internals', () =>
     expect(missingData.headers()['content-type']).toContain('application/json');
   });
 
-  test('SPA router guards against out-of-order /_data/* responses and falls back to full nav on 500', async ({
+  test('guards against out-of-order /_data/* responses and falls back to full navigation on HTTP 500', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });

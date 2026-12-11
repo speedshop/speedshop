@@ -1,8 +1,8 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
 
-test.describe('Threadpilot coming soon page', () => {
-  test('describes the product and offers the newsletter signup', async ({ page }) => {
+test.describe('The Threadpilot coming-soon page must stay unlisted while capturing signups', () => {
+  test('describes the product and offers the newsletter signup form', async ({ page }) => {
     await page.goto('/threadpilot.html');
 
     await expect(page).toHaveTitle(/Threadpilot/);
