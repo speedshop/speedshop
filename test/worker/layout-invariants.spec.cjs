@@ -46,7 +46,44 @@ async function waitTwoFrames(page) {
   );
 }
 
+async function waitForEagerImages(page) {
+  await page.evaluate(async () => {
+    const imgs = Array.from(document.querySelectorAll('img')).filter((img) => {
+      const style = window.getComputedStyle(img);
+      return (
+        style.display !== 'none' &&
+        style.visibility !== 'hidden' &&
+        img.getAttribute('loading') !== 'lazy'
+      );
+    });
+    await Promise.all(
+      imgs.map((img) => {
+        if (img.complete) {
+          return img.decode().catch(() => {});
+        }
+        return new Promise((resolve) => {
+          const timer = setTimeout(resolve, 5000);
+          const done = () => {
+            clearTimeout(timer);
+            resolve();
+          };
+          img.addEventListener(
+            'load',
+            () => {
+              img.decode().catch(() => {}).finally(done);
+            },
+            { once: true }
+          );
+          img.addEventListener('error', done, { once: true });
+        });
+      })
+    );
+  });
+}
+
 async function assertLayoutInvariants(page, label) {
+  await waitTwoFrames(page);
+  await waitForEagerImages(page);
   await waitTwoFrames(page);
   const metrics = await page.evaluate(() => {
     const overflow = document.documentElement.scrollWidth - window.innerWidth;
@@ -95,13 +132,13 @@ test.describe('CLS and layout invariants', () => {
 
     await page.getByRole('link', { name: 'Ongoing support' }).click();
     await page.waitForURL('**/retainer.html');
-    await page.waitForLoadState('networkidle');
+    await page.locator('.retainer-title').waitFor();
     await assertLayoutInvariants(page, '/retainer.html soft (desktop)');
 
     await page.goto('/blog/', { waitUntil: 'networkidle' });
     await page.locator('a[href="/blog/cybersecurity-and-ai/"]').first().click();
     await page.waitForURL('**/blog/cybersecurity-and-ai/');
-    await page.waitForLoadState('networkidle');
+    await page.locator('.post').waitFor();
     await assertLayoutInvariants(page, '/blog/cybersecurity-and-ai/ soft (desktop)');
   });
 });

@@ -268,7 +268,8 @@ test.describe('Workers + Effect + Preact E2E', () => {
     expect(totalCount).toBeGreaterThan(1);
 
     // Pick two distinct words from the last entry in reverse order so the test works with any archive
-    const sampleText = await page.locator('.four-line-result .four-line-body').last().innerText();
+    const sampleText =
+      (await page.locator('.four-line-result .four-line-body').last().textContent()) || '';
     const sampleWords = [...new Set(sampleText.toLowerCase().match(/[a-z]{4,}/g) || [])];
     expect(sampleWords.length).toBeGreaterThanOrEqual(2);
     const multiTermQuery = `${sampleWords.at(-1)} ${sampleWords[0]}`;
