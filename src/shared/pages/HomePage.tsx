@@ -68,7 +68,14 @@ export default function HomePage({ data }: { readonly data: HomeRouteData }) {
                   <b>The Speedshop Newsletter</b>
                 </a>
                 , an email newsletter that talks about issues surrounding optimizing and scaling
-                Ruby web applications.
+                Ruby web applications (browse the{' '}
+                <Link href="/four-line-fridays.html">Four Line Fridays archive</Link>).
+              </li>
+              <li>
+                <Link href="/status.html">
+                  <b>SLA Status</b>
+                </Link>
+                , our live client response-time SLA history and 12-month work log.
               </li>
             </ul>
 

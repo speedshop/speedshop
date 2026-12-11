@@ -419,6 +419,15 @@ button {
   min-height: 400px;
 }
 
+.retainer-logo-viz-link {
+  display: block;
+}
+
+.page-back-home {
+  font-family: 'Helvetica Neue', Inter, Roboto, 'Arial Nova', 'Nimbus Sans', Arial, sans-serif;
+  margin-bottom: 1.5rem;
+}
+
 .retainer-logo-viz {
   position: relative;
   height: clamp(220px, 30vw, 400px);

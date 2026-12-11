@@ -1,4 +1,5 @@
 import type { StatusRouteData } from '../routes';
+import { Link } from '../LinkContext';
 import { WorkLast12Months } from '../components';
 
 function getMonthsInRange(startStr: string, endStr: string): Array<{ year: number; month: number }> {
@@ -37,6 +38,9 @@ export default function StatusPage({ data }: { readonly data: StatusRouteData })
     <div className="container status-page">
       <div className="row" style={{ marginTop: '3.5rem' }}>
         <div className="column">
+          <p className="page-back-home">
+            <Link href="/">&larr; Speedshop</Link>
+          </p>
           <h1>Response Time Status</h1>
           <p>
             Starting in 2026, Speedshop clients receive guaranteed responses to inquiries according

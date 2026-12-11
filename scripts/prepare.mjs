@@ -846,7 +846,11 @@ const llmsLines = [
   '',
   `- [Homepage](${SITE_URL}/)`,
   `- [Performance retainer](${SITE_URL}/retainer.html)`,
+  `- [Threadpilot](${SITE_URL}/threadpilot.html)`,
   `- [Rails Performance Slack](${SITE_URL}/slack.html)`,
+  `- [SLA Status](${SITE_URL}/status.html)`,
+  `- [Four Line Fridays Archive](${SITE_URL}/four-line-fridays.html)`,
+  `- [Speedshop Blog](${SITE_URL}/blog/)`,
   '',
   '## Blog posts',
   ...posts.map((p) => `- [${p.title}](${SITE_URL}${p.url}): ${p.summary.slice(0, 160)}`),
@@ -882,20 +886,39 @@ ${rssItems}
 `
 );
 
-const sitemapUrls = [
-  '/',
-  '/retainer.html',
-  '/slack.html',
-  '/threadpilot.html',
-  '/blog/',
-  ...posts.map((p) => p.url),
+function toIsoDate(raw) {
+  if (!raw) {return null;}
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) {return null;}
+  return d.toISOString().slice(0, 10);
+}
+
+const latestPostDate = toIsoDate(posts[0]?.date);
+const statusLastMod = toIsoDate(slaStatus?.generated_at);
+const fourLineLastMod = toIsoDate(fourLineArchive?.generated_at);
+
+const sitemapEntries = [
+  { url: '/', lastmod: latestPostDate },
+  { url: '/retainer.html', lastmod: statusLastMod },
+  { url: '/slack.html', lastmod: null },
+  { url: '/threadpilot.html', lastmod: null },
+  { url: '/status.html', lastmod: statusLastMod },
+  { url: '/four-line-fridays.html', lastmod: fourLineLastMod },
+  { url: '/blog/', lastmod: latestPostDate },
+  ...posts.map((p) => ({ url: p.url, lastmod: toIsoDate(p.date) })),
 ];
 
 fs.writeFileSync(
   path.join(publicDir, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${sitemapUrls.map((u) => `  <url><loc>${SITE_URL}${u}</loc></url>`).join('\n')}
+${sitemapEntries
+  .map(({ url, lastmod }) =>
+    lastmod
+      ? `  <url><loc>${SITE_URL}${url}</loc><lastmod>${lastmod}</lastmod></url>`
+      : `  <url><loc>${SITE_URL}${url}</loc></url>`
+  )
+  .join('\n')}
 </urlset>
 `
 );

@@ -1,20 +1,23 @@
 import type { RetainerRouteData } from '../routes';
+import { Link } from '../LinkContext';
 import { ContactCta, WorkLast12Months } from '../components';
 
 export default function RetainerPage({ data }: { readonly data: RetainerRouteData }) {
   return (
     <>
-      <div className="retainer-logo-viz">
-        <img
-          src="/assets/icons/speedshop_s.svg"
-          alt="Speedshop"
-          width={72}
-          height={60}
-          loading="eager"
-          decoding="async"
-        />
-        <canvas id="sslogocanvas" data-viz-name="signal" aria-hidden="true" />
-      </div>
+      <Link href="/" className="retainer-logo-viz-link" aria-label="Speedshop homepage">
+        <div className="retainer-logo-viz">
+          <img
+            src="/assets/icons/speedshop_s.svg"
+            alt="Speedshop"
+            width={72}
+            height={60}
+            loading="eager"
+            decoding="async"
+          />
+          <canvas id="sslogocanvas" data-viz-name="signal" aria-hidden="true" />
+        </div>
+      </Link>
 
       <div className="container retainer-page">
         <div className="row">
