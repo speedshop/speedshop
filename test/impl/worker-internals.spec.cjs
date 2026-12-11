@@ -232,6 +232,43 @@ test.describe('Internal data endpoints and client router must fail safely under 
     const missingData = await request.get('/_data/nope-404');
     expect(missingData.status()).toBe(404);
     expect(missingData.headers()['content-type']).toContain('application/json');
+    expect(missingData.headers()['cache-control']).toBe('no-store');
+
+    const missingPostData = await request.get('/_data/blog/does-not-exist-999');
+    expect(missingPostData.status()).toBe(404);
+    expect(missingPostData.headers()['content-type']).toContain('application/json');
+    expect(missingPostData.headers()['cache-control']).toBe('no-store');
+
+    const missingCard = await request.get('/card/nobody-404');
+    expect(missingCard.status()).toBe(404);
+    expect(missingCard.headers()['cache-control']).toBe('no-store');
+
+    const validCard = await request.get('/card?format=json');
+    expect(validCard.status()).toBe(200);
+    expect(validCard.headers()['cache-control']).toContain('max-age=3600');
+    expect(validCard.headers()['cache-control']).toContain('stale-while-revalidate=86400');
+    expect(validCard.headers()['vary']).toContain('Accept');
+
+    for (const staticPath of [
+      '/robots.txt',
+      '/llms.txt',
+      '/feed.xml',
+      '/sitemap.xml',
+      '/holidays.ics',
+      '/assets/generated/sla-reply-histogram.svg',
+      '/archives/tune.html',
+      '/.well-known/openpgpkey/policy',
+    ]) {
+      const res = await request.get(staticPath);
+      expect(res.status(), staticPath).toBe(200);
+      const cc = res.headers()['cache-control'] || '';
+      expect(cc, staticPath).toContain('public');
+      expect(cc, staticPath).not.toContain('max-age=0');
+      expect(cc, staticPath).not.toContain('immutable');
+    }
+
+    const vizRes = await request.get('/assets/js/viz/dazzle.js');
+    expect(vizRes.headers()['cache-control']).not.toContain('immutable');
   });
 
   test('guards against out-of-order /_data/* responses and falls back to full navigation on HTTP 500', async ({

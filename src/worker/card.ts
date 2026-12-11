@@ -1,6 +1,9 @@
 // Business card content negotiation ported from workers/worker.js,
 // served directly from Workers Static Assets (/_card/...) with zero S3 dependency.
 
+import { CACHE_CONTROL_CARD, CACHE_CONTROL_NO_STORE } from './cache-policy';
+import { BASE_SECURITY_HEADERS } from './security';
+
 const FORMATS = {
   json: { ext: 'json', type: 'application/json' },
   html: { ext: 'html', type: 'text/html' },
@@ -38,8 +41,14 @@ const PEOPLE = {
 type PersonKey = keyof typeof PEOPLE;
 
 const DEFAULT_PERSON: PersonKey = 'nate';
-const COMMON_HEADERS = {
-  'Cache-Control': 'public, max-age=3600',
+const CARD_OK_HEADERS = {
+  ...BASE_SECURITY_HEADERS,
+  'Cache-Control': CACHE_CONTROL_CARD,
+  Vary: 'Accept',
+} as const;
+const CARD_NO_STORE_HEADERS = {
+  ...BASE_SECURITY_HEADERS,
+  'Cache-Control': CACHE_CONTROL_NO_STORE,
   Vary: 'Accept',
 } as const;
 
@@ -99,7 +108,7 @@ export async function handleCardRoute(request: Request, assets: Fetcher): Promis
   if (!route.validPerson) {
     return new Response(`Unknown business card: ${route.person}`, {
       status: 404,
-      headers: { ...COMMON_HEADERS, 'Content-Type': 'text/plain' },
+      headers: { ...CARD_NO_STORE_HEADERS, 'Content-Type': 'text/plain' },
     });
   }
 
@@ -107,7 +116,7 @@ export async function handleCardRoute(request: Request, assets: Fetcher): Promis
     return new Response(null, {
       status: 204,
       headers: {
-        ...COMMON_HEADERS,
+        ...CARD_NO_STORE_HEADERS,
         'Access-Control-Allow-Methods': 'GET, OPTIONS',
         'Access-Control-Allow-Headers': 'Accept',
         'Access-Control-Max-Age': '86400',
@@ -121,7 +130,7 @@ export async function handleCardRoute(request: Request, assets: Fetcher): Promis
   if (format === 'help') {
     return new Response(
       `Available people:\n/card                 (Nate)\n/card/yuki            (Yuki)\n\nAvailable formats:\n/card                 (text)\n/card?format=json     (JSON)\n/card?format=html     (HTML)\n/card?format=vcard    (vCard)\n/card?format=wav      (Audio)\n/card?format=qrcode   (SVG)\n/card?format=xml      (XML)\n/card?format=yaml     (YAML)\n\nExtensions also work:\n/card.vcf\n/card/yuki.vcf`,
-      { headers: { ...COMMON_HEADERS, 'Content-Type': 'text/plain' } }
+      { headers: { ...CARD_OK_HEADERS, 'Content-Type': 'text/plain' } }
     );
   }
 
@@ -131,12 +140,12 @@ export async function handleCardRoute(request: Request, assets: Fetcher): Promis
   if (!assetRes.ok) {
     return new Response(
       `Error loading ${PEOPLE[route.person].name}'s business card format (${format})`,
-      { status: 500, headers: { ...COMMON_HEADERS, 'Content-Type': 'text/plain' } }
+      { status: 500, headers: { ...CARD_NO_STORE_HEADERS, 'Content-Type': 'text/plain' } }
     );
   }
 
   const headers = new Headers({
-    ...COMMON_HEADERS,
+    ...CARD_OK_HEADERS,
     'Content-Type': type,
   });
   if (format === 'wav') {
