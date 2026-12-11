@@ -184,4 +184,49 @@ test.describe('Blog feeds, syntax highlighting, and headings must render cleanly
     await expect(tocLink).toHaveText("Build, Don't Buy");
     await expect(page.locator('#build-dont-buy')).toBeVisible();
   });
+
+  test('scrolls wide code blocks horizontally inside <pre> without wrapping or overflowing the page', async ({
+    page,
+  }) => {
+    for (const vp of [
+      { name: 'desktop', width: 1280, height: 800 },
+      { name: 'mobile', width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.goto('/blog/three-activerecord-mistakes/', { waitUntil: 'networkidle' });
+
+      const result = await page.evaluate(() => {
+        const pres = Array.from(document.querySelectorAll('.post pre'));
+        const scrollable = pres.filter((pre) => pre.scrollWidth > pre.clientWidth + 1);
+        const target = scrollable[0];
+        if (!target) {
+          return {
+            preCount: pres.length,
+            scrollableCount: 0,
+            pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
+          };
+        }
+        const code = target.querySelector('code');
+        const preStyle = window.getComputedStyle(target);
+        const codeStyle = code ? window.getComputedStyle(code) : null;
+        target.scrollLeft = 40;
+        return {
+          preCount: pres.length,
+          scrollableCount: scrollable.length,
+          overflowX: preStyle.overflowX,
+          whiteSpace: codeStyle?.whiteSpace ?? null,
+          tabIndex: target.getAttribute('tabindex'),
+          scrolledTo: target.scrollLeft,
+          pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
+        };
+      });
+
+      expect(result.scrollableCount, `${vp.name} should have scrollable wide code blocks`).toBeGreaterThan(0);
+      expect(result.overflowX, `${vp.name} pre overflow-x`).toBe('auto');
+      expect(result.whiteSpace, `${vp.name} code white-space`).toBe('pre');
+      expect(result.tabIndex, `${vp.name} pre tabindex`).toBe('0');
+      expect(result.scrolledTo, `${vp.name} pre actually scrolls`).toBeGreaterThan(0);
+      expect(result.pageOverflow, `${vp.name} zero page overflow`).toBeLessThanOrEqual(1);
+    }
+  });
 });

@@ -61,8 +61,8 @@ export function highlightCodeBlock(code, rawLang) {
   if (lang && lang !== 'plaintext' && hljs.getLanguage(lang)) {
     const highlighted = hljs.highlight(code, { language: lang, ignoreIllegals: true }).value;
     const safeLang = rawToken.replaceAll(/[^a-z0-9_-]/g, '');
-    return `<div class="highlight"><pre><code class="hljs language-${safeLang}">${highlighted}</code></pre></div>\n`;
+    return `<div class="highlight"><pre tabindex="0"><code class="hljs language-${safeLang}">${highlighted}</code></pre></div>\n`;
   }
   const classAttr = rawToken ? ` class="language-${rawToken.replaceAll(/[^a-z0-9_-]/g, '')}"` : '';
-  return `<pre><code${classAttr}>${escapeHtml(code)}</code></pre>\n`;
+  return `<pre tabindex="0"><code${classAttr}>${escapeHtml(code)}</code></pre>\n`;
 }
