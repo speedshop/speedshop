@@ -250,16 +250,16 @@ test.describe('Built-output link, anchor, and feed integrity', () => {
     const homepageLinkedPages = [
       '/retainer.html',
       '/slack.html',
-      '/status.html',
       '/four-line-fridays.html',
       '/blog/',
     ];
-    const publicPages = [...homepageLinkedPages, '/threadpilot.html'];
+    const publicPages = [...homepageLinkedPages, '/status.html', '/threadpilot.html'];
 
     const homeHtml = await (await request.get('/')).text();
     for (const p of homepageLinkedPages) {
       expect(homeHtml, `homepage should link to ${p}`).toContain(`href="${p}"`);
     }
+    expect(homeHtml, 'homepage should not link to /status.html').not.toContain('href="/status.html"');
 
     for (const p of publicPages) {
       const html = await (await request.get(p)).text();
