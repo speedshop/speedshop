@@ -16,6 +16,7 @@ import { highlightCodeBlock } from './syntax-highlight.mjs';
 import { buildDataFromSnapshot } from './snapshot-schema.mjs';
 import { STATIC_HEADERS } from './static-headers.mjs';
 import { OG_HEIGHT, OG_WIDTH, createOgRenderer } from './og-renderer.mjs';
+import { createOgVideoRenderer, pickDefaultViz } from './og-video-renderer.mjs';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
 const genDir = path.join(repoRoot, 'src/generated');
@@ -130,6 +131,9 @@ const PostFrontMatterSchema = Schema.Struct({
   og_image: Schema.optional(Schema.String),
   og_image_fit: Schema.optional(Schema.Literal('cover', 'contain')),
   og_video: Schema.optional(Schema.String),
+  og_video_viz: Schema.optional(
+    Schema.Literal('dazzle', 'xerox', 'copper', 'ansi', 'rave', 'tunnel')
+  ),
 });
 
 const decodeFrontMatter = Schema.decodeUnknownSync(PostFrontMatterSchema);
@@ -308,11 +312,12 @@ for (const { dir, file, isDraft } of postEntries) {
   const meta = decodeFrontMatter(rawMeta);
   const resolvedImage = normalizePostMedia(meta.image);
   const resolvedOgImage = normalizePostMedia(meta.og_image) ?? resolvedImage;
-  const resolvedOgVideo = normalizePostMedia(meta.og_video);
+  const resolvedOgVideo =
+    meta.og_video === 'none' ? 'none' : normalizePostMedia(meta.og_video);
   for (const [label, candidate] of [
     ['image', resolvedImage],
     ['og_image', resolvedOgImage],
-    ['og_video', resolvedOgVideo],
+    ['og_video', resolvedOgVideo === 'none' ? undefined : resolvedOgVideo],
   ]) {
     if (candidate && candidate.startsWith('/assets/')) {
       const assetFile = path.join(repoRoot, candidate.slice(1));
@@ -426,6 +431,7 @@ for (const { dir, file, isDraft } of postEntries) {
     ogImage: resolvedOgImage,
     ogImageFit: meta.og_image_fit,
     ogVideo: resolvedOgVideo,
+    ogVideoViz: meta.og_video_viz,
     draft: isDraft || undefined,
     headings,
     html: postHtml,
@@ -457,9 +463,28 @@ fs.rmSync(ogOutDir, { recursive: true, force: true });
 fs.mkdirSync(ogOutDir, { recursive: true });
 
 const ogRenderer = createOgRenderer(repoRoot);
+const ogVideoRenderer = createOgVideoRenderer(repoRoot, ogRenderer);
 const ogImages = {};
 let ogGeneratedCount = 0;
 let ogCachedCount = 0;
+let ogVidGeneratedCount = 0;
+let ogVidCachedCount = 0;
+
+function resolveVideoSource(key, opts) {
+  if (opts.ogVideo === 'none') {
+    return null;
+  }
+  if (opts.ogVideoViz) {
+    return { kind: 'viz', name: opts.ogVideoViz };
+  }
+  if (opts.ogVideo) {
+    return { kind: 'clip', path: opts.ogVideo };
+  }
+  if (opts.bodyVideos && opts.bodyVideos.length > 0) {
+    return { kind: 'clip', path: opts.bodyVideos[0] };
+  }
+  return { kind: 'viz', name: pickDefaultViz(key) };
+}
 
 async function emitOgEntry(key, fileStem, opts) {
   const rendered = await ogRenderer.render({
@@ -492,14 +517,44 @@ async function emitOgEntry(key, fileStem, opts) {
   if (opts.ogImage) {
     entry.ogImage = opts.ogImage;
   }
-  if (opts.ogVideo) {
+
+  const videoSource = resolveVideoSource(key, opts);
+  if (ogVideoRenderer && videoSource) {
+    const vid = await ogVideoRenderer.renderVideo({
+      title: opts.ogTitle,
+      source: videoSource,
+      imageFit: opts.ogImageFit ?? 'cover',
+      useCache: true,
+    });
+    const vidName = `${fileStem}.${vid.hash}.mp4`;
+    const vidUrlPath = `/assets/og/${vidName}`;
+    fs.writeFileSync(path.join(ogOutDir, vidName), vid.mp4);
+    if (vid.cached) {
+      ogVidCachedCount += 1;
+    } else {
+      ogVidGeneratedCount += 1;
+    }
+    entry.ogVideo = vidUrlPath;
+    entry.ogVideoSource = vid.sourceLabel;
+    entry.ogVideoBytes = vid.sizeBytes;
+  } else if (opts.ogVideo && opts.ogVideo !== 'none') {
     entry.ogVideo = opts.ogVideo;
+  }
+
+  if (opts.ogVideo) {
+    entry.ogVideoOverride = opts.ogVideo;
+  }
+  if (opts.ogVideoViz) {
+    entry.ogVideoViz = opts.ogVideoViz;
   }
   if (opts.postFile) {
     entry.postFile = opts.postFile;
   }
   if (opts.bodyImages) {
     entry.bodyImages = opts.bodyImages;
+  }
+  if (opts.bodyVideos && opts.bodyVideos.length > 0) {
+    entry.bodyVideos = opts.bodyVideos;
   }
   ogImages[key] = entry;
   imageInfo[urlPath] = { width: OG_WIDTH, height: OG_HEIGHT, type: 'image/png' };
@@ -511,11 +566,14 @@ for (const [kind, cfg] of Object.entries(staticOgConfig)) {
       ? cfg.ogImage
       : `/assets/img/${cfg.ogImage}`
     : undefined;
-  const ogVid = cfg.ogVideo
-    ? cfg.ogVideo.startsWith('/')
-      ? cfg.ogVideo
-      : `/assets/img/${cfg.ogVideo}`
-    : undefined;
+  const ogVid =
+    cfg.ogVideo === 'none'
+      ? 'none'
+      : cfg.ogVideo
+        ? cfg.ogVideo.startsWith('/')
+          ? cfg.ogVideo
+          : `/assets/img/${cfg.ogVideo}`
+        : undefined;
   await emitOgEntry(kind, kind, {
     routePath: cfg.routePath,
     ogTitle: cfg.ogTitle || cfg.twitterTitle,
@@ -524,6 +582,7 @@ for (const [kind, cfg] of Object.entries(staticOgConfig)) {
     ogImage: ogImg,
     ogImageFit: cfg.ogImageFit,
     ogVideo: ogVid,
+    ogVideoViz: cfg.ogVideoViz,
   });
 }
 
@@ -531,6 +590,10 @@ for (const post of posts) {
   const bodyImgSet = new Set();
   for (const m of post.html.matchAll(/<img[^>]+src="(\/assets\/[^"]+)"/gi)) {
     bodyImgSet.add(m[1]);
+  }
+  const bodyVidSet = new Set();
+  for (const m of post.html.matchAll(/<source[^>]+src="(\/assets\/[^"]+\.mp4)"/gi)) {
+    bodyVidSet.add(m[1]);
   }
   await emitOgEntry(`post:${post.slug}`, `post-${post.slug}`, {
     routePath: post.url,
@@ -540,8 +603,10 @@ for (const post of posts) {
     ogImage: post.ogImage,
     ogImageFit: post.ogImageFit,
     ogVideo: post.ogVideo,
+    ogVideoViz: post.ogVideoViz,
     postFile: `_posts/${post.slug}`,
     bodyImages: Array.from(bodyImgSet),
+    bodyVideos: Array.from(bodyVidSet),
   });
 }
 
@@ -562,8 +627,13 @@ export interface OgImageEntry {
   readonly ogImage?: string;
   readonly ogImageFit: 'cover' | 'contain';
   readonly ogVideo?: string;
+  readonly ogVideoSource?: string;
+  readonly ogVideoBytes?: number;
+  readonly ogVideoOverride?: string;
+  readonly ogVideoViz?: string;
   readonly postFile?: string;
   readonly bodyImages?: ReadonlyArray<string>;
+  readonly bodyVideos?: ReadonlyArray<string>;
 }
 
 export const OG_IMAGES: Readonly<Record<string, OgImageEntry>> = ${JSON.stringify(ogImages, null, 2)};
@@ -593,6 +663,7 @@ export interface PostSummary {
   readonly ogImage?: string;
   readonly ogImageFit?: 'cover' | 'contain';
   readonly ogVideo?: string;
+  readonly ogVideoViz?: 'dazzle' | 'xerox' | 'copper' | 'ansi' | 'rave' | 'tunnel';
 }
 
 export interface BlogPost extends PostSummary {
@@ -1021,5 +1092,5 @@ ${sitemapEntries
 
 const cssSummary = ROUTE_KINDS.map((k) => `${k}=${(routeCss[k].length / 1024).toFixed(1)}KB`).join(', ');
 console.log(
-  `Prepared site assets: CSS(${cssSummary}), posts=${posts.length}, og=${Object.keys(ogImages).length} (generated=${ogGeneratedCount}, cached=${ogCachedCount}), images=${Object.keys(imageInfo).length}`
+  `Prepared site assets: CSS(${cssSummary}), posts=${posts.length}, og=${Object.keys(ogImages).length} (png: gen=${ogGeneratedCount}/cache=${ogCachedCount}, mp4: gen=${ogVidGeneratedCount}/cache=${ogVidCachedCount}), images=${Object.keys(imageInfo).length}`
 );

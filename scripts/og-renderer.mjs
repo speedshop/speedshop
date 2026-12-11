@@ -322,9 +322,9 @@ export function createOgRenderer(repoRoot) {
     return loaded;
   }
 
-  function buildElement({ title, imageAsset, imageFit }) {
+  function buildElement({ title, imageAsset, imageFit, forceSplitWidth = false }) {
     const hasImg = Boolean(imageAsset);
-    const rightW = hasImg ? 470 : 370;
+    const rightW = hasImg || forceSplitWidth ? 470 : 370;
     const leftW = OG_WIDTH - rightW;
     const padX = 42;
     const safeZoneH = 520;
@@ -509,6 +509,7 @@ export function createOgRenderer(repoRoot) {
     title,
     image = null,
     imageFit = 'cover',
+    forceSplitWidth = false,
     useCache = true,
     includePixels = false,
   }) {
@@ -528,6 +529,8 @@ export function createOgRenderer(repoRoot) {
       .update(imageAsset ? imageAsset.hash : '')
       .update('\0')
       .update(normalizedFit)
+      .update('\0')
+      .update(forceSplitWidth ? 'split470' : 'auto')
       .digest('hex')
       .slice(0, 12);
 
@@ -535,6 +538,7 @@ export function createOgRenderer(repoRoot) {
       title: cleanTitle,
       imageAsset,
       imageFit: normalizedFit,
+      forceSplitWidth,
     });
 
     if (useCache) {
@@ -583,6 +587,7 @@ export function createOgRenderer(repoRoot) {
   return {
     fontPath,
     fontHash,
+    wordmarkWhiteUri,
     metrics,
     render,
   };

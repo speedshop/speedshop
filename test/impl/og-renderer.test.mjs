@@ -8,6 +8,7 @@ import {
   computeHeadlineLayout,
   createOgRenderer,
 } from '../../scripts/og-renderer.mjs';
+import { OG_VIZ_NAMES, pickDefaultViz } from '../../scripts/og-video-renderer.mjs';
 
 const repoRoot = path.resolve(import.meta.dirname, '../..');
 
@@ -96,5 +97,45 @@ describe('OG image renderer & generated assets', () => {
       const diskPath = path.join(repoRoot, 'dist/client', entry.path.slice(1));
       assert.ok(fs.existsSync(diskPath), `missing built OG PNG: ${diskPath}`);
     }
+  });
+
+  it('excludes signal shader and builds valid <1MB og:video MP4s for Option A + Option B routes', async () => {
+    assert.ok(!OG_VIZ_NAMES.includes('signal'), 'signal shader must be excluded from OG videos');
+    assert.deepEqual(OG_VIZ_NAMES, ['dazzle', 'xerox', 'copper', 'ansi', 'rave', 'tunnel']);
+    for (let i = 0; i < 30; i += 1) {
+      assert.notEqual(pickDefaultViz(`route-${i}`), 'signal');
+    }
+
+    const { OG_IMAGES } = await import('../../src/generated/og-images.ts');
+    const entries = Object.values(OG_IMAGES);
+    let clipCount = 0;
+    let vizCount = 0;
+
+    for (const entry of entries) {
+      assert.ok(entry.ogVideo, `missing ogVideo for ${entry.key}`);
+      assert.match(entry.ogVideo, /^\/assets\/og\/[a-z0-9-]+\.[0-9a-f]{12}\.mp4$/);
+      assert.ok(entry.ogVideoSource, `missing ogVideoSource for ${entry.key}`);
+      assert.notEqual(entry.ogVideoSource, 'viz:signal', `signal must never be used (${entry.key})`);
+
+      if (entry.ogVideoSource.startsWith('clip:')) {
+        clipCount += 1;
+      } else {
+        assert.match(entry.ogVideoSource, /^viz:(dazzle|xerox|copper|ansi|rave|tunnel)$/);
+        vizCount += 1;
+      }
+
+      const diskPath = path.join(repoRoot, 'dist/client', entry.ogVideo.slice(1));
+      assert.ok(fs.existsSync(diskPath), `missing built OG MP4: ${diskPath}`);
+      const mp4 = fs.readFileSync(diskPath);
+      assert.equal(mp4.subarray(4, 8).toString('ascii'), 'ftyp', `invalid MP4 header: ${diskPath}`);
+      assert.ok(
+        mp4.length < 1_048_576,
+        `expected ${entry.ogVideo} to be < 1 MB for iMessage/Discord/Telegram, got ${mp4.length} bytes`
+      );
+      assert.equal(entry.ogVideoBytes, mp4.length);
+    }
+
+    assert.ok(clipCount >= 10, `expected Option B post MP4 clips, got ${clipCount}`);
+    assert.ok(vizCount >= 10, `expected Option A shader MP4s for non-clip routes, got ${vizCount}`);
   });
 });

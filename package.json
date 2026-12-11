@@ -9,6 +9,7 @@
     "build": "npm run build:client && npm run typecheck",
     "dev": "node scripts/dev.mjs",
     "new:post": "node scripts/new-post.mjs",
+    "og:capture-viz": "node scripts/capture-og-viz.mjs",
     "deploy": "npm run build && npm run build:docs && wrangler deploy",
     "lint": "oxlint src/ scripts/ && node scripts/lint-css-rhythm.mjs && node scripts/lint-css-color.mjs && node scripts/lint-http-cache.mjs",
     "typecheck": "tsc --noEmit",
