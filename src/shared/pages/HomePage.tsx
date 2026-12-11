@@ -7,9 +7,10 @@ export default function HomePage({ data }: { readonly data: HomeRouteData }) {
     <div className="container home-page">
       <div className="row margin-top-xl">
         <div className="column column-50 column-mobile-100">
-          <div className="home-wordmark">
+          <h1 className="home-wordmark">
             <WordmarkSvg />
-          </div>
+            <span className="sr-only">Speedshop</span>
+          </h1>
           <div id="big-black-bar">
             <canvas
               id="sslogocanvas"

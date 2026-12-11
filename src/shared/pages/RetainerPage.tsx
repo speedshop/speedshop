@@ -16,7 +16,7 @@ export default function RetainerPage({ data }: { readonly data: RetainerRouteDat
         <canvas id="sslogocanvas" data-viz-name="signal" aria-hidden="true" />
       </div>
 
-      <div className="container">
+      <div className="container retainer-page">
         <div className="row">
           <h1 className="retainer-title">
             Performance monitoring, roadmapping, and support.
@@ -35,7 +35,7 @@ export default function RetainerPage({ data }: { readonly data: RetainerRouteDat
               any idea where to even start.
             </p>
 
-            <h3>Slow site, but you don&apos;t know where to start?</h3>
+            <h2>Slow site, but you don&apos;t know where to start?</h2>
 
             <p>
               You know you want to improve the performance of your Ruby web application. Perhaps{' '}
@@ -61,7 +61,7 @@ export default function RetainerPage({ data }: { readonly data: RetainerRouteDat
               complaining?
             </p>
 
-            <h3>Replicating a proven playbook at your business</h3>
+            <h2>Replicating a proven playbook at your business</h2>
 
             <p>
               From 2022 to 2024,{' '}
@@ -81,7 +81,7 @@ export default function RetainerPage({ data }: { readonly data: RetainerRouteDat
               improve over the 6 month contract period.
             </p>
 
-            <h3>What we&apos;ve done in the last 365 days</h3>
+            <h2>What we&apos;ve done in the last 365 days</h2>
 
             <p>
               These <b>{data.trackRecord.work_total}</b> individual pieces of work are logged and
@@ -90,7 +90,7 @@ export default function RetainerPage({ data }: { readonly data: RetainerRouteDat
 
             <WorkLast12Months categories={data.trackRecord.work_last_12_months} expanded />
 
-            <h3>An optimized app, delivered continuously</h3>
+            <h2>An optimized app, delivered continuously</h2>
 
             <p>There are three critical components to any successful performance effort:</p>
 
@@ -122,7 +122,7 @@ export default function RetainerPage({ data }: { readonly data: RetainerRouteDat
               Let&apos;s fix your background jobs!
             </p>
 
-            <h3>What does the service entail?</h3>
+            <h2>What does the service entail?</h2>
 
             <p>
               This is a monthly retainer that provides <b>a performance product owner</b> for your
@@ -173,14 +173,14 @@ export default function RetainerPage({ data }: { readonly data: RetainerRouteDat
               </li>
             </ol>
 
-            <h3>Let&apos;s get started.</h3>
+            <h2>Let&apos;s get started.</h2>
 
             <p>
               This ongoing retainer service is available for $3,000 USD, monthly. Contracts are a
               six-month term. Many of our customers end up renewing.
             </p>
 
-            <h3>Availability</h3>
+            <h2>Availability</h2>
 
             <table className="availability-table">
               <thead>
@@ -227,7 +227,7 @@ export default function RetainerPage({ data }: { readonly data: RetainerRouteDat
               copy="Let Speedshop own your Rails application's performance. Book a call to discuss your app, confirm availability, and get started with ongoing monitoring, roadmapping, and support."
             />
 
-            <h3>Who&apos;s this?</h3>
+            <h2>Who&apos;s this?</h2>
             <div className="row">
               <div className="column column-75">
                 <p>

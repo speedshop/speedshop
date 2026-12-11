@@ -39,10 +39,23 @@
     line-height: var(--rhythm-main);
   }
 
-  & h4 {
+  & h4,
+  & .more-posts h3 {
     margin-top: var(--rhythm-main); /* 1 unit top */
     margin-bottom: 0; /* 0 bottom = 1 unit total */
     line-height: 1.1; /* 3.0rem * 1.1 = 3.3rem (1 rhythm unit) */
+  }
+
+  & .more-posts h3 {
+    font-size: 2.5rem;
+    letter-spacing: -.08rem;
+  }
+
+  @media screen and (min-width: 639px) {
+    & .more-posts h3 {
+      font-size: 3.0rem;
+      line-height: 1.1;
+    }
   }
 
   & h5 {
@@ -134,7 +147,8 @@
       margin-bottom: var(--rhythm-main);
     }
 
-    & h4 {
+    & h4,
+    & .more-posts h3 {
       font-size: 1.6rem;
       line-height: 1.3125; /* 1.6rem * 1.3125 = 2.1rem (1 rhythm unit) */
       margin-top: var(--rhythm-main);
@@ -348,7 +362,11 @@
       display: none;
     }
 
-    & h4 {
+    & h4,
+    & .toc-heading {
+      font-family: 'Helvetica Neue', Inter, Roboto, 'Arial Nova', 'Nimbus Sans', Arial, sans-serif;
+      font-weight: 600;
+      letter-spacing: -.08rem;
       font-size: 1.3rem;
       line-height: var(--rhythm-side);
       margin: 0 0 calc(var(--rhythm-side) * 0.75) 0;
@@ -504,7 +522,8 @@
     }
 
     @media screen and (max-width: 544px) {
-      & h4 {
+      & h4,
+      & .more-posts h3 {
         font-size: 1.6rem;
         line-height: 1.3125; /* 1.6rem * 1.3125 = 2.1rem (1 rhythm unit) */
         margin-top: var(--rhythm-main);
@@ -540,11 +559,15 @@ div.innocuous {
   display: none;
 }
 
-a.innocuous-close {
+.innocuous-close {
   position: absolute;
   top: var(--ui-card-padding);
   right: var(--ui-card-padding);
   display: block;
+  background: none;
+  border: 0;
+  padding: 0;
+  line-height: inherit;
   text-decoration: underline;
   font-weight: bold;
   letter-spacing: 1px;
@@ -555,6 +578,7 @@ a.innocuous-close {
   user-select: none;
 }
 
+div.innocuous h2,
 div.innocuous h4 {
   margin: 0px;
   font-size: 2.2rem;

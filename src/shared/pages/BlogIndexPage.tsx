@@ -13,7 +13,10 @@ export default function BlogIndexPage({ data }: { readonly data: BlogIndexRouteD
     <div className="container">
       <div className="row" style={{ marginTop: '3rem' }}>
         <div className="column">
-          <span dangerouslySetInnerHTML={{ __html: WORDMARK_BLOG_SVG }} />
+          <h1 className="blog-wordmark">
+            <span dangerouslySetInnerHTML={{ __html: WORDMARK_BLOG_SVG }} />
+            <span className="sr-only">The Speedshop Ruby on Rails Performance Blog</span>
+          </h1>
           <Link style={{ fontWeight: 300 }} href="/">
             (what&apos;s Speedshop?)
           </Link>

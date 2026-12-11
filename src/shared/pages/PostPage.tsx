@@ -42,6 +42,23 @@ export default function PostPage({ data }: { readonly data: PostRouteData }) {
 
   const tocSections = buildTocSections(post.headings);
 
+  const dismissPopup = () => {
+    setPopupVisible(false);
+    document.cookie =
+      'nateberkopecShowSignup=true; expires=Fri, 31 Dec 9999 23:59:59 GMT;SameSite=Strict';
+  };
+
+  useEffect(() => {
+    if (!popupVisible) {return;}
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        dismissPopup();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [popupVisible]);
+
   const moreRows: Array<typeof morePosts> = [];
   for (let i = 0; i < morePosts.length; i += 2) {
     moreRows.push(morePosts.slice(i, i + 2));
@@ -94,7 +111,7 @@ export default function PostPage({ data }: { readonly data: PostRouteData }) {
                         {tocOpen ? '\u2212' : '+'}
                       </span>
                     </button>
-                    <h4 className="toc-heading">Contents</h4>
+                    <p className="toc-heading">Contents</p>
                     <ol id="post-toc-list" className="toc-list">
                       {tocSections.map((section) => (
                         <li key={section.heading.id}>
@@ -133,9 +150,9 @@ export default function PostPage({ data }: { readonly data: PostRouteData }) {
             <div className="row" key={idx}>
               {pair.map((p) => (
                 <div className="column column-50 column-collapsible" key={p.slug}>
-                  <h4>
+                  <h3>
                     <Link href={p.url} prefetchMode="intent">{p.title}</Link>
-                  </h4>
+                  </h3>
                   <p>{p.shortSummary}</p>
                   <p>
                     <Link href={p.url} prefetchMode="intent">Read more</Link>
@@ -150,20 +167,20 @@ export default function PostPage({ data }: { readonly data: PostRouteData }) {
       <div
         id="innocuous"
         className="fader-fast innocuous"
+        role="dialog"
+        aria-labelledby="innocuous-heading"
+        aria-hidden={!popupVisible}
         style={popupVisible ? { display: 'block' } : undefined}
       >
-        <a
+        <button
+          type="button"
           id="innocuous-close"
           className="innocuous-close"
-          onClick={() => {
-            setPopupVisible(false);
-            document.cookie =
-              'nateberkopecShowSignup=true; expires=Fri, 31 Dec 9999 23:59:59 GMT;SameSite=Strict';
-          }}
+          onClick={dismissPopup}
         >
           Close
-        </a>
-        <h4>Get notified on new posts.</h4>
+        </button>
+        <h2 id="innocuous-heading">Get notified on new posts.</h2>
         <p>Straight from the author. No spam, no bullshit. Frequent email-only content.</p>
         <MailchimpForm />
       </div>

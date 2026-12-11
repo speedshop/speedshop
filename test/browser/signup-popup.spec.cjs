@@ -182,4 +182,32 @@ test.describe('Newsletter signup popup', () => {
     await expect(page.locator('#innocuous')).toBeHidden();
   });
 
+  test('popup uses accessible dialog semantics, button close control, and Escape dismissal', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const originalSetTimeout = window.setTimeout;
+      window.setTimeout = function(fn, delay, ...args) {
+        if (delay === 60000) {
+          return originalSetTimeout(fn, 100, ...args);
+        }
+        return originalSetTimeout(fn, delay, ...args);
+      };
+    });
+
+    await page.goto('/blog/100-ms-to-glass-with-rails-and-turbolinks/');
+    const popup = page.locator('#innocuous');
+    await expect(popup).toBeVisible({ timeout: 5000 });
+    await expect(popup).toHaveAttribute('role', 'dialog');
+
+    const closeBtn = page.locator('button#innocuous-close');
+    await expect(closeBtn).toHaveAttribute('type', 'button');
+
+    await page.keyboard.press('Escape');
+    await expect(popup).toBeHidden();
+
+    const cookies = await page.context().cookies();
+    expect(cookies.find((c) => c.name === 'nateberkopecShowSignup')?.value).toBe('true');
+  });
+
 });

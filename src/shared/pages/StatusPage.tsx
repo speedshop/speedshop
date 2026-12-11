@@ -20,6 +20,14 @@ function getMonthsInRange(startStr: string, endStr: string): Array<{ year: numbe
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DAY_HEADERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const STATUS_LABELS = new Map<string, string>([
+  ['green', 'SLA met'],
+  ['red', 'SLA missed'],
+  ['holiday', 'Holiday'],
+  ['weekend', 'Weekend'],
+  ['future', 'Future'],
+  ['unknown', 'No data'],
+]);
 
 export default function StatusPage({ data }: { readonly data: StatusRouteData }) {
   const { slaStatus, trackRecord } = data;
@@ -77,33 +85,37 @@ export default function StatusPage({ data }: { readonly data: StatusRouteData })
             </span>
           </div>
 
+          <h2 className="sr-only">Daily SLA Calendar</h2>
           <div className="status-calendar" id="status-calendar">
             {months.map(({ year, month }) => {
               const firstDow = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
               const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
               return (
                 <div className="calendar-month" key={`${year}-${month}`}>
-                  <h4>
+                  <h3>
                     {MONTH_NAMES[month - 1]} {year}
-                  </h4>
+                  </h3>
                   <div className="calendar-grid">
                     {DAY_HEADERS.map((d, i) => (
-                      <div className="day-header" key={i}>
+                      <div className="day-header" key={i} aria-hidden="true">
                         {d}
                       </div>
                     ))}
                     {Array.from({ length: firstDow }, (_, i) => (
-                      <div key={`pad-${i}`} />
+                      <div key={`pad-${i}`} aria-hidden="true" />
                     ))}
                     {Array.from({ length: daysInMonth }, (_, i) => {
                       const day = i + 1;
                       const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
                       const status = slaStatus.days[dateStr] || 'unknown';
+                      const statusLabel = STATUS_LABELS.get(status) ?? status;
                       return (
                         <div
                           key={dateStr}
                           className={`status-cell ${status}`}
-                          title={`${dateStr}: ${status}`}
+                          role="img"
+                          aria-label={`${dateStr}: ${statusLabel}`}
+                          title={`${dateStr}: ${statusLabel}`}
                         />
                       );
                     })}
@@ -114,7 +126,7 @@ export default function StatusPage({ data }: { readonly data: StatusRouteData })
           </div>
 
           <div className="status-section sla-histogram-section">
-            <h3>Hours Until Reply</h3>
+            <h2>Hours Until Reply</h2>
             <p>
               I clear my inbox to zero once per day and track the time this occurs. The chart below
               graphs the time between inbox zero events, and so represents the worst possible reply
@@ -142,7 +154,7 @@ export default function StatusPage({ data }: { readonly data: StatusRouteData })
           </div>
 
           <div className="status-section">
-            <h3>Client work, last 12 months</h3>
+            <h2>Client work, last 12 months</h2>
             <p>
               Across every Speedshop client in the last 12 months: <b>{trackRecord.work_total}</b>{' '}
               logged pieces of work.
@@ -153,7 +165,7 @@ export default function StatusPage({ data }: { readonly data: StatusRouteData })
           <p className="status-updated">Last updated: {slaStatus.generated_at}</p>
 
           <div className="status-section">
-            <h3>Japanese Holiday Calendar</h3>
+            <h2>Japanese Holiday Calendar</h2>
             <p>
               For your convenience, you may use this .ics calendar to get add Japanese holidays to
               your calendar app.

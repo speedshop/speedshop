@@ -43,5 +43,24 @@ test.describe('Accessibility (axe-core)', () => {
         ).toEqual([]);
       });
     }
+
+    test(`${route} has one <h1> and non-skipping heading hierarchy`, async ({ page }) => {
+      await page.goto(route, { waitUntil: 'networkidle' });
+      const levels = await page.evaluate(() =>
+        Array.from(document.querySelectorAll('h1, h2, h3, h4, h5, h6'))
+          .filter((el) => {
+            const hiddenDialog = el.closest('[aria-hidden="true"]');
+            return !hiddenDialog;
+          })
+          .map((el) => Number(el.tagName.slice(1)))
+      );
+      expect(levels.filter((l) => l === 1).length, `${route} h1 count`).toBe(1);
+      for (let i = 1; i < levels.length; i += 1) {
+        expect(
+          levels[i] - levels[i - 1],
+          `${route} skipped heading level: h${levels[i - 1]} -> h${levels[i]}`
+        ).toBeLessThanOrEqual(1);
+      }
+    });
   }
 });
