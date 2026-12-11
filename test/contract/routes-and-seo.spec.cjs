@@ -1,7 +1,7 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
 
-test.describe('Oracle Parity & Full Coverage', () => {
+test.describe('Site routes, SEO, cards, and security headers', () => {
   test('all canonical, archive, and Cloudflare Markdown rewrite routes return 200', async ({
     request,
   }) => {
@@ -177,21 +177,77 @@ test.describe('Oracle Parity & Full Coverage', () => {
     await page.waitForURL('**/blog/');
   });
 
-  test('returns 404 on unknown blog post and falls back to full nav when /_data/* fails', async ({
+  test('serves discovery endpoints (robots.txt, llms.txt, feed.xml, sitemap.xml, holidays.ics)', async ({
+    request,
+  }) => {
+    for (const path of ['/robots.txt', '/llms.txt', '/feed.xml', '/sitemap.xml', '/holidays.ics']) {
+      const res = await request.get(path);
+      expect(res.status(), path).toBe(200);
+    }
+  });
+
+  test('sets baseline security headers and serves styled HTML 404 pages', async ({
     request,
     page,
   }) => {
-    const notFound = await request.get('/blog/does-not-exist-999/');
-    expect(notFound.status()).toBe(404);
+    const homeRes = await request.get('/');
+    expect(homeRes.status()).toBe(200);
+    expect(homeRes.headers()['x-content-type-options']).toBe('nosniff');
+    expect(homeRes.headers()['referrer-policy']).toBe('strict-origin-when-cross-origin');
+    expect(homeRes.headers()['x-frame-options']).toBe('DENY');
+    expect(homeRes.headers()['permissions-policy']).toContain('camera=()');
+    expect(homeRes.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
+    expect(homeRes.headers()['content-security-policy']).toContain("object-src 'self'");
 
-    // Intercept /_data/retainer with 500 to verify <Link> gracefully falls back to full navigation
-    await page.route('**/_data/retainer', (route) =>
-      route.fulfill({ status: 500, body: 'boom' })
+    const imgRes = await request.get('/assets/img/nate.png');
+    expect(imgRes.status()).toBe(200);
+    expect(imgRes.headers()['x-content-type-options']).toBe('nosniff');
+
+    for (const missingPath of ['/definitely-missing-page', '/blog/does-not-exist-999/']) {
+      const notFound = await request.get(missingPath);
+      expect(notFound.status(), missingPath).toBe(404);
+      expect(notFound.headers()['content-type'], missingPath).toContain('text/html');
+      expect(notFound.headers()['x-content-type-options'], missingPath).toBe('nosniff');
+      const body = await notFound.text();
+      expect(body).toContain('Page not found');
+      expect(body).toContain('href="/"');
+      expect(body).toContain('href="/blog/"');
+    }
+
+    // Verify CSP does not break /status.html SVG <object> or cause console errors
+    const cspErrors = [];
+    page.on('console', (m) => {
+      if (m.type() === 'error') cspErrors.push(m.text());
+    });
+    await page.goto('/status.html', { waitUntil: 'networkidle' });
+    await expect(page.locator('object.sla-histogram')).toBeVisible();
+    expect(cspErrors).toEqual([]);
+  });
+
+  test('navigation updates canonical/description metadata and Back restores scroll position', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/', { waitUntil: 'load' });
+    await expect(page.locator('#sslogocanvas')).toHaveCSS('opacity', '1');
+    await page.evaluate(() => window.scrollTo(0, 500));
+    const scrolledBefore = await page.evaluate(() => window.scrollY);
+    expect(scrolledBefore).toBeGreaterThan(200);
+
+    await page.getByRole('link', { name: 'Speedshop Blog' }).click();
+    await page.waitForURL('**/blog/');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      'https://www.speedshop.co/blog/'
     );
-    await page.goto('/', { waitUntil: 'networkidle' });
-    await page.getByRole('link', { name: 'Ongoing support' }).click();
-    await page.waitForURL('**/retainer.html');
-    await expect(page.locator('.retainer-title')).toBeVisible();
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+      'content',
+      /#1 Rails performance blog/
+    );
+
+    await page.goBack();
+    await page.waitForURL(/\/$/);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
   });
 
   test('status page histogram SVG, tooltips, and holidays.ics work', async ({ request, page }) => {
@@ -208,9 +264,25 @@ test.describe('Oracle Parity & Full Coverage', () => {
     await expect(page.locator('.work-term').first()).toBeVisible();
   });
 
-  test('/card handles OPTIONS CORS, Accept negotiation, unknown person 404, and wav headers', async ({
+  test('/card handles content negotiation, formats, OPTIONS CORS, unknown person 404, and wav headers', async ({
     request,
   }) => {
+    const txt = await request.get('/card');
+    expect(txt.status()).toBe(200);
+    expect(txt.headers()['content-type']).toContain('text/plain');
+
+    const json = await request.get('/card?format=json');
+    expect(json.status()).toBe(200);
+    expect(json.headers()['content-type']).toContain('application/json');
+
+    const vcf = await request.get('/card/yuki.vcf');
+    expect(vcf.status()).toBe(200);
+    expect(vcf.headers()['content-type']).toContain('text/vcard');
+
+    const help = await request.get('/card?format=help');
+    expect(help.status()).toBe(200);
+    expect(await help.text()).toContain('/card/yuki');
+
     const opt = await request.fetch('/card', { method: 'OPTIONS' });
     expect(opt.status()).toBe(204);
     expect(opt.headers()['access-control-allow-methods']).toContain('GET');

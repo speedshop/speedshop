@@ -97,8 +97,10 @@ jobs:
           CI: true
         run: |
           aube exec -- playwright test --config playwright.config.cjs \
-            test/worker/worker-e2e.spec.cjs \
-            test/worker/link-and-feed-integrity.spec.cjs \
+            test/impl/worker-internals.spec.cjs \
+            test/contract/routes-and-seo.spec.cjs \
+            test/contract/link-and-feed-integrity.spec.cjs \
+            test/contract/feed-and-content.spec.cjs \
             test/no-js/graceful-degradation.spec.cjs
       - name: Promote preview version to 100% production traffic
         env:

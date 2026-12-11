@@ -1,8 +1,8 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
 
-test.describe('Workers + Effect + Preact E2E', () => {
-  test('soft-navigates / -> /retainer.html via JSON (0 HTML on wire) and stops home viz', async ({
+test.describe('Workers + Effect + Preact + Vite implementation internals', () => {
+  test('soft-navigates / -> /retainer.html via JSON (0 HTML on wire) and preloads signal.js', async ({
     page,
   }) => {
     const requests = [];
@@ -84,47 +84,12 @@ test.describe('Workers + Effect + Preact E2E', () => {
     await expect.poll(() => postDataRequests).toContain(`/_data/blog/${slug}`);
   });
 
-  test('signup popup initializes after soft navigation from /blog/ to a post', async ({ page }) => {
-    await page.clock.install();
-    await page.goto('/blog/', { waitUntil: 'networkidle' });
-    await expect(page.locator('#innocuous')).toHaveCount(0);
-
-    await page.locator('a[href="/blog/announcing-apocrypha/"]').first().click();
-    await page.waitForURL('**/blog/announcing-apocrypha/');
-    await expect(page.locator('#innocuous')).toBeHidden();
-
-    await page.clock.runFor(50);
-    await page.clock.fastForward(60_000);
-    await expect(page.locator('#innocuous')).toBeVisible();
-  });
-
-  test('serves /card content negotiation from Workers Static Assets', async ({ request }) => {
-    const txt = await request.get('/card');
-    expect(txt.status()).toBe(200);
-    expect(txt.headers()['content-type']).toContain('text/plain');
-
-    const json = await request.get('/card?format=json');
-    expect(json.status()).toBe(200);
-    expect(json.headers()['content-type']).toContain('application/json');
-
-    const vcf = await request.get('/card/yuki.vcf');
-    expect(vcf.status()).toBe(200);
-    expect(vcf.headers()['content-type']).toContain('text/vcard');
-
-    const help = await request.get('/card?format=help');
-    expect(help.status()).toBe(200);
-    expect(await help.text()).toContain('/card/yuki');
-  });
-
-  test('serves SEO, JSON-LD, feeds, llms.txt, robots.txt, and status calendar', async ({
+  test('emits inline CSS, Vite chunk splits, modulepreload hints, edge caching headers, and dev tools', async ({
     request,
-    page,
   }) => {
     const home = await request.get('/');
     expect(home.headers()['cache-control']).toContain('s-maxage=86400');
     const homeHtml = await home.text();
-    expect(homeHtml).toContain('application/ld+json');
-    expect(homeHtml).toContain('property="og:title"');
     expect(homeHtml).toContain('id="inline-css"');
 
     const retainerHtml = await (await request.get('/retainer.html')).text();
@@ -146,16 +111,10 @@ test.describe('Workers + Effect + Preact E2E', () => {
     for (const assetPath of ['/assets/img/nate.png', '/assets/js/viz/dazzle.js']) {
       const assetRes = await request.get(assetPath);
       expect(assetRes.status(), assetPath).toBe(200);
-      expect(assetRes.headers()['cache-control'], assetPath).toContain('stale-while-revalidate=604800');
+      expect(assetRes.headers()['cache-control'], assetPath).toContain(
+        'stale-while-revalidate=604800'
+      );
     }
-
-    for (const path of ['/robots.txt', '/llms.txt', '/feed.xml', '/sitemap.xml', '/holidays.ics']) {
-      const res = await request.get(path);
-      expect(res.status(), path).toBe(200);
-    }
-
-    await page.goto('/status.html');
-    await expect(page.locator('#status-calendar .calendar-month').first()).toBeVisible();
 
     if (!process.env.BASE_URL) {
       for (const devPath of ['/type_specimen.html', '/vertical_debug.html']) {
@@ -173,14 +132,18 @@ test.describe('Workers + Effect + Preact E2E', () => {
     const res = await request.get('/blog/cybersecurity-and-ai/');
     expect(res.status()).toBe(200);
     const html = await res.text();
-    const match = html.match(/<script id="__ROUTE_DATA__" type="application\/json">([\s\S]*?)<\/script>/);
+    const match = html.match(
+      /<script id="__ROUTE_DATA__" type="application\/json">([\s\S]*?)<\/script>/
+    );
     expect(match).not.toBeNull();
     const parsed = JSON.parse(match[1]);
     expect(parsed.post.html).toBe('');
     expect(match[1].length).toBeLessThan(8000);
 
     const errors = [];
-    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text());
+    });
     page.on('pageerror', (e) => errors.push(String(e)));
     await page.goto('/blog/cybersecurity-and-ai/', { waitUntil: 'networkidle' });
     await expect(page.locator('[data-post-body]')).toContainText('Eye of Sauron');
@@ -231,11 +194,9 @@ test.describe('Workers + Effect + Preact E2E', () => {
     expect(coreRes.status()).toBe(404);
   });
 
-  test('Four Line Fridays deduplicates cold SSR payload, syncs ?q= URL, highlights multi-term matches, and hydrates from filtered SSR', async ({
+  test('deduplicates Four Line Fridays cold SSR payload and omits unused line_markdown from /_data', async ({
     request,
-    page,
   }) => {
-    // 1. Cold unfiltered SSR omits archive.lines from __ROUTE_DATA__ and /_data omits unused line_markdown
     const ssrRes = await request.get('/four-line-fridays.html');
     expect(ssrRes.status()).toBe(200);
     const ssrHtml = await ssrRes.text();
@@ -252,93 +213,22 @@ test.describe('Workers + Effect + Preact E2E', () => {
     const dataJson = await dataRes.json();
     expect(dataJson.archive.lines.length).toBeGreaterThan(0);
     expect('line_markdown' in dataJson.archive.lines[0]).toBe(false);
-
-    // 2. Client search hydrates from DOM, matches multi-term queries out of order, highlights, and syncs ?q=
-    const errors = [];
-    page.on('console', (m) => {
-      if (m.type() === 'error') errors.push(m.text());
-    });
-    page.on('pageerror', (e) => errors.push(String(e)));
-
-    await page.goto('/four-line-fridays.html', { waitUntil: 'networkidle' });
-    const totalCount = await page.locator('.four-line-result').count();
-    expect(totalCount).toBeGreaterThan(1);
-
-    // Pick two distinct words from the last entry in reverse order so the test works with any archive
-    const sampleText =
-      (await page.locator('.four-line-result .four-line-body').last().textContent()) || '';
-    const sampleWords = [...new Set(sampleText.toLowerCase().match(/[a-z]{4,}/g) || [])];
-    expect(sampleWords.length).toBeGreaterThanOrEqual(2);
-    const multiTermQuery = `${sampleWords.at(-1)} ${sampleWords[0]}`;
-
-    await page.locator('#four-line-search').fill(multiTermQuery);
-    await expect(page).toHaveURL(
-      new RegExp(`/four-line-fridays\\.html\\?q=${sampleWords.at(-1)}\\+${sampleWords[0]}$`)
-    );
-    const matchedCount = await page.locator('.four-line-result').count();
-    expect(matchedCount).toBeGreaterThan(0);
-    expect(matchedCount).toBeLessThanOrEqual(totalCount);
-    expect(await page.locator('.four-line-highlight').count()).toBeGreaterThanOrEqual(2);
-
-    // 3. Reloading filtered ?q= URL renders filtered SSR and background-fetches full archive so clearing restores all rows
-    await page.reload({ waitUntil: 'networkidle' });
-    await expect(page.locator('#four-line-search')).toHaveValue(multiTermQuery);
-    await expect(page.locator('.four-line-result')).toHaveCount(matchedCount);
-
-    await page.locator('.four-line-clear').click();
-    await expect(page).toHaveURL(/\/four-line-fridays\.html$/);
-    await expect(page.locator('.four-line-result')).toHaveCount(totalCount);
-    expect(errors).toEqual([]);
   });
 
-  test('sets baseline security headers and serves a styled HTML 404 page for missing routes', async ({
+  test('sets security headers on /_data/* endpoints and returns JSON 404 for missing data routes', async ({
     request,
-    page,
   }) => {
-    const homeRes = await request.get('/');
-    expect(homeRes.status()).toBe(200);
-    expect(homeRes.headers()['x-content-type-options']).toBe('nosniff');
-    expect(homeRes.headers()['referrer-policy']).toBe('strict-origin-when-cross-origin');
-    expect(homeRes.headers()['x-frame-options']).toBe('DENY');
-    expect(homeRes.headers()['permissions-policy']).toContain('camera=()');
-    expect(homeRes.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
-    expect(homeRes.headers()['content-security-policy']).toContain("object-src 'self'");
-
     const jsonRes = await request.get('/_data/home');
     expect(jsonRes.status()).toBe(200);
     expect(jsonRes.headers()['x-content-type-options']).toBe('nosniff');
     expect(jsonRes.headers()['referrer-policy']).toBe('strict-origin-when-cross-origin');
 
-    const imgRes = await request.get('/assets/img/nate.png');
-    expect(imgRes.status()).toBe(200);
-    expect(imgRes.headers()['x-content-type-options']).toBe('nosniff');
-
-    for (const missingPath of ['/definitely-missing-page', '/blog/does-not-exist-999/']) {
-      const notFound = await request.get(missingPath);
-      expect(notFound.status(), missingPath).toBe(404);
-      expect(notFound.headers()['content-type'], missingPath).toContain('text/html');
-      expect(notFound.headers()['x-content-type-options'], missingPath).toBe('nosniff');
-      const body = await notFound.text();
-      expect(body).toContain('Page not found');
-      expect(body).toContain('href="/"');
-      expect(body).toContain('href="/blog/"');
-    }
-
     const missingData = await request.get('/_data/nope-404');
     expect(missingData.status()).toBe(404);
     expect(missingData.headers()['content-type']).toContain('application/json');
-
-    // Verify CSP does not break /status.html SVG <object> or cause console errors
-    const cspErrors = [];
-    page.on('console', (m) => {
-      if (m.type() === 'error') cspErrors.push(m.text());
-    });
-    await page.goto('/status.html', { waitUntil: 'networkidle' });
-    await expect(page.locator('object.sla-histogram')).toBeVisible();
-    expect(cspErrors).toEqual([]);
   });
 
-  test('SPA router guards against out-of-order navigations, restores scroll on popstate, and updates canonical/meta', async ({
+  test('SPA router guards against out-of-order /_data/* responses and falls back to full nav on 500', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -354,33 +244,25 @@ test.describe('Workers + Effect + Preact E2E', () => {
     });
 
     await page.goto('/', { waitUntil: 'load' });
-    await page.waitForFunction(() => document.querySelector('#sslogocanvas')?.dataset.viz === '1');
-    await page.evaluate(() => window.scrollTo(0, 500));
-    const scrolledBefore = await page.evaluate(() => window.scrollY);
-    expect(scrolledBefore).toBeGreaterThan(200);
+    await expect(page.locator('#sslogocanvas')).toHaveCSS('opacity', '1');
 
     await page.getByRole('link', { name: 'Ongoing support' }).click();
     await page.getByRole('link', { name: 'Speedshop Blog' }).click();
     await page.waitForURL('**/blog/');
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
-      'href',
-      'https://www.speedshop.co/blog/'
-    );
-    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
-      'content',
-      /#1 Rails performance blog/
-    );
 
     // Release delayed retainer fetch; page must stay on /blog/
     releaseRetainer();
     await page.waitForTimeout(250);
     await expect(page).toHaveURL(/\/blog\/$/);
 
-    // 2. Going back restores previous scroll position on /
-    await page.goBack();
-    await page.waitForURL(/\/$/);
-    await expect
-      .poll(() => page.evaluate(() => window.scrollY))
-      .toBeGreaterThan(200);
+    // 2. Intercept /_data/retainer with 500 to verify <Link> gracefully falls back to full navigation
+    await page.unroute('**/_data/retainer');
+    await page.route('**/_data/retainer', (route) =>
+      route.fulfill({ status: 500, body: 'boom' })
+    );
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.getByRole('link', { name: 'Ongoing support' }).click();
+    await page.waitForURL('**/retainer.html');
+    await expect(page.locator('.retainer-title')).toBeVisible();
   });
 });
