@@ -241,4 +241,38 @@ test.describe('Built-output link, anchor, and feed integrity', () => {
 
     expect(violations, 'images missing explicit performance attributes').toEqual([]);
   });
+
+  test('navigation, sitemap.xml, and llms.txt cover all public pages with home return links', async ({
+    request,
+  }) => {
+    const homepageLinkedPages = [
+      '/retainer.html',
+      '/slack.html',
+      '/status.html',
+      '/four-line-fridays.html',
+      '/blog/',
+    ];
+    const publicPages = [...homepageLinkedPages, '/threadpilot.html'];
+
+    const homeHtml = await (await request.get('/')).text();
+    for (const p of homepageLinkedPages) {
+      expect(homeHtml, `homepage should link to ${p}`).toContain(`href="${p}"`);
+    }
+
+    for (const p of publicPages) {
+      const html = await (await request.get(p)).text();
+      expect(html, `${p} should link back to /`).toContain('href="/"');
+    }
+
+    const sitemap = await (await request.get('/sitemap.xml')).text();
+    for (const p of ['/', ...publicPages]) {
+      expect(sitemap, `sitemap.xml should include ${p}`).toContain(`<loc>${SITE_ORIGIN}${p}</loc>`);
+    }
+    expect(sitemap).toMatch(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
+
+    const llms = await (await request.get('/llms.txt')).text();
+    for (const p of ['/', ...publicPages]) {
+      expect(llms, `llms.txt should include ${p}`).toContain(`${SITE_ORIGIN}${p})`);
+    }
+  });
 });

@@ -6,14 +6,16 @@ export default function SlackPage({ data: _data }: { readonly data: SlackRouteDa
     <div className="container slack-page">
       <div className="row" style={{ marginTop: '3.5rem' }}>
         <div className="hero-content">
-          <img
-            src="/assets/icons/speedshop_s.svg"
-            alt="Speedshop"
-            width={72}
-            height={60}
-            loading="eager"
-            decoding="async"
-          />
+          <Link href="/" aria-label="Speedshop homepage">
+            <img
+              src="/assets/icons/speedshop_s.svg"
+              alt="Speedshop"
+              width={72}
+              height={60}
+              loading="eager"
+              decoding="async"
+            />
+          </Link>
           <h1>
             6,000 experienced Rails devs, gathered together.
             <br />

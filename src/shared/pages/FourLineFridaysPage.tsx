@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { FourLineEntry } from '../../generated/site-data';
 import type { FourLineRouteData } from '../routes';
+import { Link } from '../LinkContext';
 import { MailchimpForm } from '../components';
 import {
   formatIssueDate,
@@ -118,6 +119,9 @@ export default function FourLineFridaysPage({ data }: { readonly data: FourLineR
     <div className="container four-line-page">
       <div className="row" style={{ marginTop: '3.5rem' }}>
         <div className="column">
+          <p className="page-back-home">
+            <Link href="/">&larr; Speedshop</Link>
+          </p>
           <h1>Four Line Fridays Archive</h1>
           <p>
             Four Line Fridays is our weekly email with four short links and notes on Ruby
