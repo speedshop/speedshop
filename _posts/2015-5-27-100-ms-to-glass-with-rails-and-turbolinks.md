@@ -126,5 +126,3 @@ Integration testing is still a pain. Capybara and selenium-webdriver, though wid
 ### Conclusion: "View-over-the-wire" is better than it got credit for
 
 Overall, I quite enjoyed the Turbolinks development experience, and mostly, as a user, I'm extremely impressed with the user experience it produces. Getting serious about Rails performance and using a "view-over-the-wire" technology means that Rails apps will deliver top-shelf experiences on par with any clientside framework.
-
-UPdate
