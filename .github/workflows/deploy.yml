@@ -27,6 +27,8 @@ jobs:
           minimum_release_age: 3d
       - name: Install dependencies
         run: aube ci
+      - name: Install ffmpeg for OG video compositing
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Download public website snapshot
         env:
           SNAPSHOT_URL: ${{ vars.WEBSITE_SNAPSHOT_URL }}

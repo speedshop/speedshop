@@ -117,11 +117,23 @@ test.describe('Key pages must publish valid SEO metadata, structured data, and d
       const ogImage = (html.match(/<meta property="og:image" content="([^"]+)"/i) || [])[1];
       const ogWidth = (html.match(/<meta property="og:image:width" content="([^"]+)"/i) || [])[1];
       const ogHeight = (html.match(/<meta property="og:image:height" content="([^"]+)"/i) || [])[1];
+      const ogVideo = (html.match(/<meta property="og:video" content="([^"]+)"/i) || [])[1];
+      const ogVideoType = (html.match(/<meta property="og:video:type" content="([^"]+)"/i) || [])[1];
       const twitterCard = (html.match(/<meta name="twitter:card" content="([^"]+)"/i) || [])[1];
       const ldMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/i);
       const ld = ldMatch ? JSON.parse(ldMatch[1]) : null;
       const graphTypes = (ld?.['@graph'] || []).map((n) => n['@type']).sort();
-      return { canonical, ogType, ogImage, ogWidth, ogHeight, twitterCard, graphTypes };
+      return {
+        canonical,
+        ogType,
+        ogImage,
+        ogWidth,
+        ogHeight,
+        ogVideo,
+        ogVideoType,
+        twitterCard,
+        graphTypes,
+      };
     };
 
     for (const { route, expectedOgType, expectedTypes } of checkRoutes) {
@@ -141,6 +153,19 @@ test.describe('Key pages must publish valid SEO metadata, structured data, and d
       );
       expect(w.ogWidth).toBe('1200');
       expect(w.ogHeight).toBe('630');
+      expect(w.ogVideo, `${route} generated og:video`).toMatch(
+        /^https:\/\/www\.speedshop\.co\/assets\/og\/[a-z0-9-]+\.[a-f0-9]{12}\.mp4$/
+      );
+      expect(w.ogVideoType, `${route} og:video:type`).toBe('video/mp4');
+      const vidPath = new URL(w.ogVideo).pathname;
+      const vidRes = await request.get(vidPath);
+      expect(vidRes.status(), `${route} og:video 200`).toBe(200);
+      expect(vidRes.headers()['content-type'], `${route} og:video content-type`).toContain(
+        'video/mp4'
+      );
+      const vidBuf = await vidRes.body();
+      expect(vidBuf.subarray(4, 8).toString('ascii'), `${route} og:video ftyp`).toBe('ftyp');
+      expect(vidBuf.length, `${route} og:video < 1MB`).toBeLessThan(1_048_576);
       for (const reqType of expectedTypes) {
         expect(w.graphTypes, `${route} JSON-LD missing ${reqType}`).toContain(reqType);
       }
@@ -353,6 +378,10 @@ test.describe('Dark mode must render cleanly on mobile viewports', () => {
     const cards = page.locator('#galleryGrid .card-slot');
     expect(await cards.count()).toBeGreaterThanOrEqual(36);
     await expect(page.locator('#edSnippet')).toContainText('Rails Made Fast.');
+
+    await page.locator('[data-media="video"]').click();
+    const videos = page.locator('#galleryGrid .card-slot video.og-img');
+    expect(await videos.count()).toBeGreaterThanOrEqual(36);
     expect(errors).toEqual([]);
   });
 });

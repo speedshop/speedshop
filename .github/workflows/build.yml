@@ -20,6 +20,8 @@ jobs:
           minimum_release_age: 3d
       - name: Install dependencies
         run: aube ci
+      - name: Install ffmpeg for OG video compositing
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Build and typecheck
         env:
           GENERATED_DATA_FIXTURES_PATH: test/fixtures/generated_data
@@ -41,6 +43,8 @@ jobs:
           minimum_release_age: 3d
       - name: Install dependencies
         run: aube ci
+      - name: Install ffmpeg for OG video compositing
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Build client bundle
         env:
           GENERATED_DATA_FIXTURES_PATH: test/fixtures/generated_data
@@ -91,6 +95,7 @@ jobs:
       - name: Build PR and base client bundles
         env:
           GENERATED_DATA_FIXTURES_PATH: test/fixtures/generated_data
+          SKIP_OG_VIDEOS: '1'
         run: |
           aube run build
           (cd .base-checkout && aube run build)

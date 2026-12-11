@@ -270,7 +270,8 @@
     background: #fff;
     cursor: zoom-in;
   }
-  .og-frame > img.og-img {
+  .og-frame > img.og-img,
+  .og-frame > video.og-img {
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -389,13 +390,15 @@
     color: #fff;
     font-size: 14px;
   }
-  .modal-img {
+  .modal-img,
+  .modal-video {
     width: 100%;
     height: auto;
     border-radius: 8px;
     display: block;
     background: #fff;
   }
+  .modal-hidden { display: none; }
 </style>
 </head>
 <body class="show-x-chrome">
@@ -407,6 +410,10 @@
   </div>
   <div class="topbar-controls">
     <input class="input search-input" id="filterInput" type="search" placeholder="Filter pages..." />
+    <div class="btn-group" role="group">
+      <button class="btn active" data-media="png" type="button">Static PNG</button>
+      <button class="btn" data-media="video" type="button">Video MP4</button>
+    </div>
     <div class="btn-group" role="group">
       <button class="btn active" data-size="default" type="button">X 516×271</button>
       <button class="btn" data-size="size-x-2to1" type="button">X 2:1 516×258</button>
@@ -425,6 +432,7 @@
       <h2>Live Frontmatter Editor / Tryout</h2>
       <div style="display:flex;align-items:center;gap:10px;">
         <span class="status-badge" id="renderStatus">Checking live Satori server...</span>
+        <button class="btn" id="previewVideoBtn" type="button">Inspect Built MP4</button>
         <button class="btn" id="downloadPngBtn" type="button">Download PNG</button>
       </div>
     </div>
@@ -468,12 +476,26 @@
         </div>
 
         <div class="field">
+          <label for="edVideoViz"><code>og_video_viz</code> (shader loop for iMessage / Discord / Telegram)</label>
+          <select class="select" id="edVideoViz">
+            <option value="">auto (body MP4 if present, else deterministic shader)</option>
+            <option value="dazzle">dazzle</option>
+            <option value="xerox">xerox</option>
+            <option value="copper">copper</option>
+            <option value="ansi">ansi</option>
+            <option value="rave">rave</option>
+            <option value="tunnel">tunnel</option>
+          </select>
+        </div>
+
+        <div class="field">
           <label for="edVideo">
-            <span><code>og_video</code> (optional MP4 for iMessage / Discord / Telegram)</span>
+            <span><code>og_video</code> (explicit MP4 override, or <code>none</code> to opt out)</span>
             <button type="button" id="edClearVideo">Clear</button>
           </label>
-          <input class="input" id="edVideo" type="text" list="allVideosList" placeholder="/assets/posts/img/..." />
+          <input class="input" id="edVideo" type="text" list="allVideosList" placeholder="/assets/posts/img/... or none" />
           <datalist id="allVideosList"></datalist>
+          <div class="thumb-strip" id="edBodyVideos"></div>
         </div>
       </div>
 
@@ -516,6 +538,7 @@
       <button class="btn" id="modalClose" type="button" style="background:#fff;color:#000;">Close (Esc)</button>
     </div>
     <img class="modal-img" id="modalImg" alt="Full size 1200×630 OpenGraph preview" />
+    <video class="modal-video modal-hidden" id="modalVideo" autoplay loop muted playsinline controls></video>
   </div>
 </div>
 
@@ -528,6 +551,7 @@ const RENDER_ORIGIN = PAYLOAD.renderServerUrl || 'http://127.0.0.1:8789';
 let satoriLive = false;
 let lastBlobUrl = null;
 let renderTimer = null;
+let galleryMediaMode = 'png';
 
 const edState = {
   key: ENTRIES[0]?.key || 'home',
@@ -535,7 +559,8 @@ const edState = {
   twitterTitle: ENTRIES[0]?.twitterTitle || 'Speedshop',
   ogImage: ENTRIES[0]?.ogImage || '',
   ogImageFit: ENTRIES[0]?.ogImageFit || 'cover',
-  ogVideo: ENTRIES[0]?.ogVideo || '',
+  ogVideo: ENTRIES[0]?.ogVideoOverride || '',
+  ogVideoViz: ENTRIES[0]?.ogVideoViz || '',
 };
 
 function esc(s) {
@@ -576,19 +601,28 @@ function loadEntryIntoEditor(key) {
   edState.twitterTitle = entry.twitterTitle;
   edState.ogImage = entry.ogImage || '';
   edState.ogImageFit = entry.ogImageFit || 'cover';
-  edState.ogVideo = entry.ogVideo || '';
+  edState.ogVideo = entry.ogVideoOverride || '';
+  edState.ogVideoViz = entry.ogVideoViz || '';
 
   pageSel.value = entry.key;
   document.getElementById('edTitle').value = edState.ogTitle;
   document.getElementById('edTwitterTitle').value = edState.twitterTitle;
   document.getElementById('edImage').value = edState.ogImage;
   document.getElementById('edVideo').value = edState.ogVideo;
+  document.getElementById('edVideoViz').value = edState.ogVideoViz;
+
+  const previewVideoBtn = document.getElementById('previewVideoBtn');
+  previewVideoBtn.disabled = !entry.ogVideo;
+  previewVideoBtn.textContent = entry.ogVideo
+    ? `Inspect MP4 (${entry.ogVideoSource || 'mp4'}${entry.ogVideoBytes ? ` · ${Math.round(entry.ogVideoBytes / 1024)} KB` : ''})`
+    : 'No Built MP4';
 
   document.querySelectorAll('[data-fit]').forEach((b) => {
     b.classList.toggle('active', b.dataset.fit === edState.ogImageFit);
   });
 
   renderBodyThumbs(entry);
+  renderBodyVideos(entry);
   updateSnippet();
   scheduleLiveRender();
 }
@@ -618,6 +652,32 @@ function renderBodyThumbs(entry) {
   }
 }
 
+function renderBodyVideos(entry) {
+  const host = document.getElementById('edBodyVideos');
+  host.innerHTML = '';
+  const candidates = [];
+  if (entry?.ogVideoOverride && entry.ogVideoOverride !== 'none') {
+    candidates.push(entry.ogVideoOverride);
+  }
+  for (const vid of entry?.bodyVideos || []) {
+    if (!candidates.includes(vid)) candidates.push(vid);
+  }
+  for (const vid of candidates.slice(0, 6)) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'thumb-btn' + (edState.ogVideo === vid ? ' active' : '');
+    const base = vid.split('/').pop();
+    b.innerHTML = `<span>▶ ${esc(base)}</span>`;
+    b.addEventListener('click', () => {
+      edState.ogVideo = vid;
+      document.getElementById('edVideo').value = vid;
+      renderBodyVideos(entry);
+      updateSnippet();
+    });
+    host.appendChild(b);
+  }
+}
+
 function effectiveTitle() {
   const entry = getSelectedEntry();
   return edState.ogTitle.trim() || entry?.defaultTitle || 'Speedshop';
@@ -642,11 +702,14 @@ function updateSnippet() {
         lines.push('og_image_fit: contain');
       }
     }
+    if (edState.ogVideoViz.trim()) {
+      lines.push(`og_video_viz: ${edState.ogVideoViz.trim()}`);
+    }
     if (edState.ogVideo.trim()) {
       const shortVid = edState.ogVideo.trim().replace(/^\/assets\/posts\/img\//, '');
       lines.push(`og_video: ${shortVid}`);
     }
-    pre.textContent = lines.length > 0 ? lines.join('\n') : '# No overrides — uses default post title + black S panel';
+    pre.textContent = lines.length > 0 ? lines.join('\n') : '# No overrides — uses default post title + black S panel + auto OG video';
   } else {
     label.textContent = `Entry in src/shared/og-static-routes.json ("${entry?.key || 'home'}")`;
     const obj = {
@@ -657,6 +720,9 @@ function updateSnippet() {
     if (edState.ogImage.trim()) {
       obj.ogImage = edState.ogImage.trim();
       if (edState.ogImageFit === 'contain') obj.ogImageFit = 'contain';
+    }
+    if (edState.ogVideoViz.trim()) {
+      obj.ogVideoViz = edState.ogVideoViz.trim();
     }
     if (edState.ogVideo.trim()) {
       obj.ogVideo = edState.ogVideo.trim();
@@ -776,34 +842,54 @@ function renderGallery(query = '') {
       e.routePath.toLowerCase().includes(q) ||
       e.ogTitle.toLowerCase().includes(q) ||
       e.twitterTitle.toLowerCase().includes(q) ||
-      (e.ogImage || '').toLowerCase().includes(q)
+      (e.ogImage || '').toLowerCase().includes(q) ||
+      (e.ogVideoSource || '').toLowerCase().includes(q)
     );
   });
 
-  document.getElementById('summary-count').textContent = `${ENTRIES.length} OpenGraph cards (1200×630 PNG)`;
-  document.getElementById('galleryVisibleCount').textContent = `Showing ${filtered.length} of ${ENTRIES.length}`;
+  const videoCount = ENTRIES.filter((e) => Boolean(e.ogVideo)).length;
+  document.getElementById('summary-count').textContent = `${ENTRIES.length} OpenGraph cards (1200×630 PNG · ${videoCount} MP4)`;
+  document.getElementById('galleryVisibleCount').textContent = `Showing ${filtered.length} of ${ENTRIES.length} (${galleryMediaMode === 'video' ? 'Video MP4' : 'Static PNG'})`;
 
   for (const e of filtered) {
     const slot = document.createElement('div');
     slot.className = 'card-slot';
 
+    const vidTag = e.ogVideo
+      ? ` · ${esc(e.ogVideoSource || 'mp4')}${e.ogVideoBytes ? ` (${Math.round(e.ogVideoBytes / 1024)} KB)` : ''}`
+      : '';
     const meta = document.createElement('div');
     meta.className = 'card-meta';
     meta.innerHTML = `
       <div class="card-meta-left">
         <a class="card-route" href="${esc(e.routePath)}" target="_blank">${esc(e.routePath)}</a>
-        <span class="card-info">${e.fontSize}px${e.ogImage ? ` · ${esc(e.ogImageFit)}` : ''}${e.ogVideo ? ' · mp4' : ''}</span>
+        <span class="card-info">${e.fontSize}px${e.ogImage ? ` · ${esc(e.ogImageFit)}` : ''}${vidTag}</span>
       </div>
       <div class="card-actions">
         <button class="btn" type="button" data-edit="${esc(e.key)}">Tryout</button>
       </div>
     `;
 
+    const showVideo = galleryMediaMode === 'video' && Boolean(e.ogVideo);
     const frame = document.createElement('div');
     frame.className = 'og-frame';
-    frame.title = 'Click to inspect full 1200×630 PNG';
-    frame.innerHTML = `<img class="og-img" src="${esc(e.path)}" loading="lazy" alt="${esc(e.ogTitle)}" /><div class="x-pill">${esc(e.twitterTitle)}</div>`;
-    frame.addEventListener('click', () => openModal(`${e.routePath} — ${e.ogTitle} (${e.fontSize}px)`, e.path));
+    frame.title = showVideo
+      ? 'Click to inspect full 1200×630 MP4'
+      : 'Click to inspect full 1200×630 PNG';
+    frame.innerHTML = showVideo
+      ? `<video class="og-img" src="${esc(e.ogVideo)}" poster="${esc(e.path)}" autoplay loop muted playsinline preload="metadata"></video><div class="x-pill">${esc(e.twitterTitle)}</div>`
+      : `<img class="og-img" src="${esc(e.path)}" loading="lazy" alt="${esc(e.ogTitle)}" /><div class="x-pill">${esc(e.twitterTitle)}</div>`;
+    frame.addEventListener('click', () => {
+      if (showVideo) {
+        openModal(
+          `${e.routePath} — ${e.ogTitle} (${e.ogVideoSource || 'mp4'}${e.ogVideoBytes ? `, ${Math.round(e.ogVideoBytes / 1024)} KB` : ''})`,
+          e.ogVideo,
+          'video'
+        );
+      } else {
+        openModal(`${e.routePath} — ${e.ogTitle} (${e.fontSize}px)`, e.path, 'image');
+      }
+    });
 
     const from = document.createElement('div');
     from.className = 'x-from';
@@ -826,12 +912,30 @@ function renderGallery(query = '') {
 
 // Modal
 const modal = document.getElementById('modal');
-function openModal(label, src) {
+const modalImg = document.getElementById('modalImg');
+const modalVideo = document.getElementById('modalVideo');
+function openModal(label, src, kind = 'image') {
   document.getElementById('modalLabel').textContent = label;
-  document.getElementById('modalImg').src = src;
+  if (kind === 'video') {
+    modalImg.classList.add('modal-hidden');
+    modalImg.removeAttribute('src');
+    modalVideo.classList.remove('modal-hidden');
+    modalVideo.src = src;
+    modalVideo.play().catch(() => {});
+  } else {
+    modalVideo.pause();
+    modalVideo.removeAttribute('src');
+    modalVideo.classList.add('modal-hidden');
+    modalImg.classList.remove('modal-hidden');
+    modalImg.src = src;
+  }
   modal.classList.add('open');
 }
-function closeModal() { modal.classList.remove('open'); }
+function closeModal() {
+  modalVideo.pause();
+  modalVideo.removeAttribute('src');
+  modal.classList.remove('open');
+}
 document.getElementById('modalClose').addEventListener('click', closeModal);
 modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
@@ -868,14 +972,29 @@ document.getElementById('edClearImage').addEventListener('click', () => {
   updateSnippet();
   scheduleLiveRender();
 });
+document.getElementById('edVideoViz').addEventListener('change', (e) => {
+  edState.ogVideoViz = e.target.value;
+  updateSnippet();
+});
 document.getElementById('edVideo').addEventListener('input', (e) => {
   edState.ogVideo = e.target.value;
+  renderBodyVideos(getSelectedEntry());
   updateSnippet();
 });
 document.getElementById('edClearVideo').addEventListener('click', () => {
   edState.ogVideo = '';
   document.getElementById('edVideo').value = '';
+  renderBodyVideos(getSelectedEntry());
   updateSnippet();
+});
+document.getElementById('previewVideoBtn').addEventListener('click', () => {
+  const entry = getSelectedEntry();
+  if (!entry?.ogVideo) return;
+  openModal(
+    `${entry.routePath} — ${entry.ogTitle} (${entry.ogVideoSource || 'mp4'}${entry.ogVideoBytes ? `, ${Math.round(entry.ogVideoBytes / 1024)} KB` : ''})`,
+    entry.ogVideo,
+    'video'
+  );
 });
 document.querySelectorAll('[data-fit]').forEach((b) => {
   b.addEventListener('click', () => {
@@ -912,6 +1031,14 @@ document.getElementById('copySnippetBtn').addEventListener('click', async (e) =>
 });
 
 document.getElementById('filterInput').addEventListener('input', (e) => renderGallery(e.target.value));
+document.querySelectorAll('[data-media]').forEach((b) => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('[data-media]').forEach((x) => x.classList.remove('active'));
+    b.classList.add('active');
+    galleryMediaMode = b.dataset.media;
+    renderGallery(document.getElementById('filterInput').value);
+  });
+});
 document.querySelectorAll('[data-size]').forEach((b) => {
   b.addEventListener('click', () => {
     document.querySelectorAll('[data-size]').forEach((x) => x.classList.remove('active'));
