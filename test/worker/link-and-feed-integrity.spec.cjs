@@ -53,6 +53,8 @@ test.describe('Built-output link, anchor, and feed integrity', () => {
     const feedRes = await request.get('/feed.xml');
     expect(feedRes.status()).toBe(200);
     const feed = await feedRes.text();
+    expect(feed).toContain('xmlns:content="http://purl.org/rss/1.0/modules/content/"');
+    expect(feed).toContain('<content:encoded><![CDATA[');
     for (const match of feed.matchAll(/<link>([^<]+)<\/link>/g)) {
       urls.add(match[1].trim());
     }

@@ -10,6 +10,7 @@ import path from 'node:path';
 import { marked } from 'marked';
 import { purgeCssBundle } from './purge-css.mjs';
 import { createHeadingSlugger, extractHeadingText } from './markdown-headings.mjs';
+import { renderRssFeed } from './rss-feed.mjs';
 import { highlightCodeBlock } from './syntax-highlight.mjs';
 import { buildDataFromSnapshot } from './snapshot-schema.mjs';
 
@@ -292,15 +293,6 @@ function truncateWords(text, count) {
   const plain = text.replaceAll(/<[^>]+>/g, '').replaceAll(/\s+/g, ' ').trim();
   const words = plain.split(' ');
   return words.length > count ? `${words.slice(0, count).join(' ')}...` : plain;
-}
-
-function escapeXml(str) {
-  return str
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll('\'', '&apos;');
 }
 
 const postsDir = path.join(repoRoot, '_posts');
@@ -858,33 +850,7 @@ const llmsLines = [
 ];
 fs.writeFileSync(path.join(publicDir, 'llms.txt'), llmsLines.join('\n'));
 
-const rssItems = posts
-  .slice(0, 20)
-  .map(
-    (p) => `    <item>
-      <title>${escapeXml(p.title)}</title>
-      <description>${escapeXml(p.summary)}</description>
-      <pubDate>${new Date(p.date).toUTCString()}</pubDate>
-      <link>${SITE_URL}${p.url}</link>
-      <guid isPermaLink="true">${SITE_URL}${p.url}</guid>
-    </item>`
-  )
-  .join('\n');
-
-fs.writeFileSync(
-  path.join(publicDir, 'feed.xml'),
-  `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
-  <channel>
-    <title>Speedshop - Ruby on Rails performance consulting</title>
-    <description>Ruby on Rails performance articles from Speedshop about profiling, optimization, scaling, memory, and web performance.</description>
-    <link>${SITE_URL}/</link>
-    <atom:link href="${SITE_URL}/feed.xml" rel="self" type="application/rss+xml"/>
-${rssItems}
-  </channel>
-</rss>
-`
-);
+fs.writeFileSync(path.join(publicDir, 'feed.xml'), renderRssFeed(posts, SITE_URL));
 
 function toIsoDate(raw) {
   if (!raw) {return null;}
