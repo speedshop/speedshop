@@ -1,7 +1,7 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
 
-const VISUALIZATIONS = ['dazzle', 'xerox', 'copper', 'ansi', 'rave', 'tunnel'];
+const VISUALIZATIONS = ['dazzle', 'xerox', 'copper', 'ansi', 'rave', 'tunnel', 'dos-memories'];
 
 const VIEWPORTS = [
   { name: 'tall-desktop', width: 1000, height: 1400 },
