@@ -1,8 +1,8 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
 
-const VISUALIZATIONS = ['dazzle', 'xerox', 'ttt', 'copper', 'ansi', 'rave', 'tunnel'];
-const WEBGL_VIZZES = new Set(['dazzle', 'xerox', 'copper', 'ansi', 'rave', 'tunnel']);
+const VISUALIZATIONS = ['dazzle', 'xerox', 'ttt', 'copper', 'ansi', 'rave', 'tunnel', 'c64-plasma', 'c64-petscii'];
+const WEBGL_VIZZES = new Set(['dazzle', 'xerox', 'copper', 'ansi', 'rave', 'tunnel', 'c64-plasma', 'c64-petscii']);
 const RAYMARCH_VIZZES = new Set(['dazzle', 'xerox', 'copper', 'ansi']);
 
 // Exercise WebGL rendering even when headless Chromium has no hardware GPU.
