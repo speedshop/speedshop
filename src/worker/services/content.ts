@@ -11,6 +11,7 @@ import type {
   BlogIndexRouteData,
   FourLineRouteData,
   HomeRouteData,
+  JpHomeRouteData,
   PostRouteData,
   RetainerRouteData,
   RpwSuccessRouteData,
@@ -27,6 +28,7 @@ export class ContentService extends Context.Tag('speedshop/ContentService')<
   ContentService,
   {
     readonly getHomeData: Effect.Effect<HomeRouteData>;
+    readonly getJpHomeData: Effect.Effect<JpHomeRouteData>;
     readonly getRetainerData: Effect.Effect<RetainerRouteData>;
     readonly getBlogIndexData: Effect.Effect<BlogIndexRouteData>;
     readonly getPostData: (slug: string) => Effect.Effect<PostRouteData, PostNotFound>;
@@ -44,6 +46,14 @@ export const ContentServiceLive = Layer.succeed(ContentService, {
     title: 'Speedshop - the Ruby on Rails performance company',
     description:
       'Speedshop is a Ruby on Rails performance consultancy that optimizes the full stack - frontend, backend and environment - to generate revenue and cut scaling costs for businesses on Rails. Fast sites are profitable sites. Speed is a feature.',
+    clients: TRACK_RECORD.clients,
+  })),
+
+  getJpHomeData: Effect.sync(() => ({
+    kind: 'jp-home' as const,
+    title: 'スピードショップ - Ruby on Rails のパフォーマンスカンパニー',
+    description:
+      'スピードショップ株式会社は、Ruby on Rails のパフォーマンスコンサルティング企業です。ツール、情報、トレーニングを通じて、Rails を使ったビジネスの収益を上げ、スケーリングコストを削減するためにすべてのスタック（フロントエンド、バックエンド、インフラ）を最適化します。高速なサイトは収益性の高いサイトであり、スピードは価値です。',
     clients: TRACK_RECORD.clients,
   })),
 

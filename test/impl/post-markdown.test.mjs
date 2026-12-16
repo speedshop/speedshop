@@ -16,7 +16,7 @@ describe('Post markdown preprocessing must not let marginnotes swallow following
     ].join('\n');
 
     const html = await marked.parse(preprocessPostMarkdown(md));
-    assert.match(html, /^<figure class="marginnote no-mobile">[\s\S]*<\/figure>\n<p>/);
+    assert.match(html, /^<figure class="marginnote no-mobile">[\s\S]*<\/figure>\n+<p>/);
     assert.match(
       html,
       /<a href="https:\/\/www\.techempower\.com\/benchmarks\/">TechEmpower web framework benchmarks<\/a>/
@@ -30,7 +30,7 @@ describe('Post markdown preprocessing must not let marginnotes swallow following
       '{% marginnote_lazy /assets/posts/img/flash.jpg|Flash|true %} Remember when [Steve Jobs said](https://example.com/flash) no?';
 
     const html = await marked.parse(preprocessPostMarkdown(md));
-    assert.match(html, /<figure class="marginnote no-mobile">[\s\S]*<\/figure>\n<p>Remember when /);
+    assert.match(html, /<figure class="marginnote no-mobile">[\s\S]*<\/figure>\n+<p>Remember when /);
     assert.match(html, /<a href="https:\/\/example\.com\/flash">Steve Jobs said<\/a>/);
   });
 

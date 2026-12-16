@@ -20,6 +20,10 @@ const chunkLoaders: Record<RoutePayload['kind'], () => Promise<PageRenderer>> = 
     import('../shared/pages/HomePage').then(
       (mod) => (data) => (data.kind === 'home' ? <mod.default data={data} /> : null)
     ),
+  'jp-home': () =>
+    import('../shared/pages/JpHomePage').then(
+      (mod) => (data) => (data.kind === 'jp-home' ? <mod.default data={data} /> : null)
+    ),
   retainer: () =>
     import('../shared/pages/RetainerPage').then(
       (mod) => (data) => (data.kind === 'retainer' ? <mod.default data={data} /> : null)
@@ -56,6 +60,7 @@ const chunkLoaders: Record<RoutePayload['kind'], () => Promise<PageRenderer>> = 
 
 const cssLoaders: Record<RoutePayload['kind'], () => Promise<string>> = {
   home: () => import('../generated/css/home').then((mod) => mod.default),
+  'jp-home': () => import('../generated/css/jp-home').then((mod) => mod.default),
   retainer: () => import('../generated/css/retainer').then((mod) => mod.default),
   blog: () => import('../generated/css/blog').then((mod) => mod.default),
   post: () => import('../generated/css/post').then((mod) => mod.default),

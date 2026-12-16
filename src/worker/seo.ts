@@ -1,8 +1,9 @@
 import { OG_IMAGES } from '../generated/og-images';
 import { IMAGE_INFO } from '../generated/site-data';
+import { EN_SITE_URL, JP_SITE_URL } from './host';
 import type { RoutePayload } from '../shared/routes';
 
-const SITE_URL = 'https://www.speedshop.co';
+const SITE_URL = EN_SITE_URL;
 const SITE_NAME = 'Speedshop';
 const AUTHOR_NAME = 'Nate Berkopec';
 const AUTHOR_URL = 'https://www.nateberkopec.com/';
@@ -61,6 +62,14 @@ interface OrganizationNode {
   url: string;
   logo: ImageObjectNode;
   founder: IdRef;
+  email: string;
+  address: {
+    '@type': 'PostalAddress';
+    streetAddress: string;
+    addressLocality: string;
+    postalCode: string;
+    addressCountry: string;
+  };
 }
 
 interface WebSiteNode {
@@ -144,13 +153,20 @@ function buildImageObject(
 }
 
 export function buildSeoHeadTags(pathname: string, data: RoutePayload): string {
-  const canonicalUrl = `${SITE_URL}${pathname}`;
+  const isJpHome = data.kind === 'jp-home';
+  const isHome = data.kind === 'home';
+  const pageOrigin = isJpHome ? JP_SITE_URL : SITE_URL;
+  const canonicalUrl = isJpHome ? `${JP_SITE_URL}/` : `${SITE_URL}${pathname}`;
+  const inLanguage = isJpHome ? 'ja' : 'en';
+  const ogLocale = isJpHome ? 'ja_JP' : 'en_US';
   const rawTitle = data.title;
-  const titleTag = rawTitle.includes('Speedshop') ? rawTitle : `${rawTitle} | Speedshop`;
+  const titleTag =
+    isJpHome || rawTitle.includes('Speedshop') ? rawTitle : `${rawTitle} | Speedshop`;
   const description = truncate(data.description, 160);
   const socialDesc = truncate(data.description, 200);
 
-  const ogKey = data.kind === 'post' ? `post:${data.post.slug}` : data.kind;
+  const ogKey =
+    data.kind === 'post' ? `post:${data.post.slug}` : isJpHome ? 'home' : data.kind;
   const ogEntry = OG_IMAGES[ogKey];
   const rawImagePath = ogEntry?.path ?? DEFAULT_OG_IMAGE;
   const imagePath =
@@ -209,6 +225,15 @@ export function buildSeoHeadTags(pathname: string, data: RoutePayload): string {
       '@id': `${SITE_URL}/#organization`,
       name: SITE_NAME,
       url: SITE_URL,
+      // Public work contact details from card/card.vcf.
+      email: 'nate@speedshop.co',
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: '1-1-30-1 Hamatake',
+        addressLocality: 'Chigasaki',
+        postalCode: '253-0021',
+        addressCountry: 'JP',
+      },
       logo: buildImageObject(
         `${SITE_URL}/#logo`,
         `${SITE_URL}${LOGO_IMAGE}`,
@@ -220,13 +245,13 @@ export function buildSeoHeadTags(pathname: string, data: RoutePayload): string {
     },
     {
       '@type': 'WebSite',
-      '@id': `${SITE_URL}/#website`,
-      url: SITE_URL,
-      name: SITE_NAME,
-      alternateName: 'speedshop.co',
+      '@id': `${pageOrigin}/#website`,
+      url: pageOrigin,
+      name: isJpHome ? 'スピードショップ' : SITE_NAME,
+      alternateName: isJpHome ? 'speedshop.co.jp' : 'speedshop.co',
       publisher: { '@id': `${SITE_URL}/#organization` },
       image: { '@id': `${SITE_URL}/#logo` },
-      inLanguage: 'en',
+      inLanguage,
     },
     buildImageObject(`${canonicalUrl}#primaryimage`, imageUrl, rawTitle, imgMeta, true),
     {
@@ -235,9 +260,9 @@ export function buildSeoHeadTags(pathname: string, data: RoutePayload): string {
       url: canonicalUrl,
       name: rawTitle,
       description,
-      isPartOf: { '@id': `${SITE_URL}/#website` },
+      isPartOf: { '@id': `${pageOrigin}/#website` },
       primaryImageOfPage: { '@id': `${canonicalUrl}#primaryimage` },
-      inLanguage: 'en',
+      inLanguage,
     },
   ];
 
@@ -287,7 +312,12 @@ export function buildSeoHeadTags(pathname: string, data: RoutePayload): string {
     ? `<meta property="og:video" content="${escapeHtml(ogVideoUrl)}"><meta property="og:video:secure_url" content="${escapeHtml(ogVideoUrl)}"><meta property="og:video:type" content="video/mp4"><meta property="og:video:width" content="${ogEntry?.width ?? 1200}"><meta property="og:video:height" content="${ogEntry?.height ?? 630}">`
     : '';
 
-  return `<title>${escapeHtml(titleTag)}</title><meta name="description" content="${escapeHtml(description)}"><meta name="author" content="${AUTHOR_NAME}"><link rel="canonical" href="${canonicalUrl}"><link rel="alternate" type="application/rss+xml" title="Speedshop - Ruby on Rails performance consulting" href="${SITE_URL}/feed.xml"><link rel="icon" type="image/svg+xml" href="/assets/icons/speedshop_s.svg" sizes="any"><link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-icon-180x180.png"><link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/android-icon-192x192.png"><meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="${TWITTER_HANDLE}"><meta name="twitter:creator" content="${TWITTER_HANDLE}"><meta name="twitter:title" content="${escapeHtml(rawTitle)}"><meta name="twitter:description" content="${escapeHtml(socialDesc)}"><meta name="twitter:image" content="${imageUrl}"><meta name="twitter:image:alt" content="${escapeHtml(rawTitle)}"><meta property="og:site_name" content="${SITE_NAME}"><meta property="og:locale" content="en_US"><meta property="og:type" content="${isPost ? 'article' : 'website'}"><meta property="og:url" content="${canonicalUrl}"><meta property="og:title" content="${escapeHtml(rawTitle)}"><meta property="og:description" content="${escapeHtml(socialDesc)}"><meta property="og:image" content="${imageUrl}"><meta property="og:image:secure_url" content="${imageUrl}">${
+  const hreflangTags =
+    isHome || isJpHome
+      ? `<link rel="alternate" hreflang="en" href="${EN_SITE_URL}/"><link rel="alternate" hreflang="ja" href="${JP_SITE_URL}/"><link rel="alternate" hreflang="x-default" href="${EN_SITE_URL}/">`
+      : '';
+
+  return `<title>${escapeHtml(titleTag)}</title><meta name="description" content="${escapeHtml(description)}"><meta name="author" content="${AUTHOR_NAME}"><link rel="canonical" href="${canonicalUrl}">${hreflangTags}<link rel="alternate" type="application/rss+xml" title="Speedshop - Ruby on Rails performance consulting" href="${SITE_URL}/feed.xml"><link rel="icon" type="image/svg+xml" href="/assets/icons/speedshop_s.svg" sizes="any"><link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-icon-180x180.png"><link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/android-icon-192x192.png"><meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="${TWITTER_HANDLE}"><meta name="twitter:creator" content="${TWITTER_HANDLE}"><meta name="twitter:title" content="${escapeHtml(rawTitle)}"><meta name="twitter:description" content="${escapeHtml(socialDesc)}"><meta name="twitter:image" content="${imageUrl}"><meta name="twitter:image:alt" content="${escapeHtml(rawTitle)}"><meta property="og:site_name" content="${SITE_NAME}"><meta property="og:locale" content="${ogLocale}"><meta property="og:type" content="${isPost ? 'article' : 'website'}"><meta property="og:url" content="${canonicalUrl}"><meta property="og:title" content="${escapeHtml(rawTitle)}"><meta property="og:description" content="${escapeHtml(socialDesc)}"><meta property="og:image" content="${imageUrl}"><meta property="og:image:secure_url" content="${imageUrl}">${
     imgMeta
       ? `<meta property="og:image:type" content="${imgMeta.type}"><meta property="og:image:width" content="${imgMeta.width}"><meta property="og:image:height" content="${imgMeta.height}">`
       : ''
