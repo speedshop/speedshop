@@ -720,6 +720,7 @@ const rawFullCss = rawFullCssResult.outputFiles[0].text;
 
 const ROUTE_KINDS = [
   'home',
+  'jp-home',
   'retainer',
   'blog',
   'post',
@@ -735,6 +736,7 @@ async function renderRouteHtmlByKind() {
 import { renderToString } from 'preact-render-to-string';
 import { AppShell } from './src/shared/AppShell';
 import HomePage from './src/shared/pages/HomePage';
+import JpHomePage from './src/shared/pages/JpHomePage';
 import RetainerPage from './src/shared/pages/RetainerPage';
 import BlogIndexPage from './src/shared/pages/BlogIndexPage';
 import PostPage from './src/shared/pages/PostPage';
@@ -750,6 +752,7 @@ export function renderAll() {
   const samplePost = POSTS.find((p) => p.headings.length > 0 && p.summary) ?? POSTS[0];
   return {
     home: renderToString(<AppShell><HomePage data={{ kind: 'home', title: '', description: '', clients: TRACK_RECORD.clients }} /></AppShell>),
+    'jp-home': renderToString(<AppShell><JpHomePage data={{ kind: 'jp-home', title: '', description: '', clients: TRACK_RECORD.clients }} /></AppShell>),
     retainer: renderToString(<AppShell><RetainerPage data={{ kind: 'retainer', title: '', description: '', trackRecord: TRACK_RECORD, availability: AVAILABILITY.months }} /></AppShell>),
     blog: renderToString(<AppShell><BlogIndexPage data={{ kind: 'blog', title: '', description: '', posts: POST_SUMMARIES }} /></AppShell>),
     post: [
@@ -790,6 +793,7 @@ export function renderAll() {
 
 const ROUTE_SAFELIST = {
   home: { standard: ['html', 'body'] },
+  'jp-home': { standard: ['html', 'body'] },
   retainer: {
     standard: [
       'html',

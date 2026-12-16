@@ -1,5 +1,10 @@
 /* Home Specific */
 
+.jp-home-page {
+  font-family:
+    'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', 'Noto Sans JP', sans-serif;
+}
+
 .home-page .row > .column {
   display: flex;
   flex-direction: column;

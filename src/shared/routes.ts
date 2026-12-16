@@ -13,6 +13,13 @@ export interface HomeRouteData {
   readonly clients: ReadonlyArray<string>;
 }
 
+export interface JpHomeRouteData {
+  readonly kind: 'jp-home';
+  readonly title: string;
+  readonly description: string;
+  readonly clients: ReadonlyArray<string>;
+}
+
 export interface RetainerRouteData {
   readonly kind: 'retainer';
   readonly title: string;
@@ -73,6 +80,7 @@ export interface RpwSuccessRouteData {
 
 export type RoutePayload =
   | HomeRouteData
+  | JpHomeRouteData
   | RetainerRouteData
   | BlogIndexRouteData
   | PostRouteData
@@ -85,7 +93,7 @@ export type RoutePayload =
 export type RouteKind = RoutePayload['kind'];
 
 export interface StaticRouteDef {
-  readonly kind: Exclude<RouteKind, 'post'>;
+  readonly kind: Exclude<RouteKind, 'post' | 'jp-home'>;
   readonly canonicalPath: string;
   readonly aliases: ReadonlyArray<string>;
   readonly dataEndpoint: string;

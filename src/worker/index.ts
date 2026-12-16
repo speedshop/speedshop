@@ -17,6 +17,7 @@ import {
   isResponseCacheableAtEdge,
 } from './cache-policy';
 import { handleCardRoute } from './card';
+import { resolveJpHostAction } from './host';
 import { BASE_SECURITY_HEADERS, HTML_SECURITY_HEADERS } from './security';
 import type { RoutePayload } from '../shared/routes';
 
@@ -75,6 +76,7 @@ const jsonRoute = (
   });
 
 const homeLoader = Effect.flatMap(ContentService, (c) => c.getHomeData);
+const jpHomeLoader = Effect.flatMap(ContentService, (c) => c.getJpHomeData);
 const retainerLoader = Effect.flatMap(ContentService, (c) => c.getRetainerData);
 const blogLoader = Effect.flatMap(ContentService, (c) => c.getBlogIndexData);
 const slackLoader = Effect.flatMap(ContentService, (c) => c.getSlackData);
@@ -163,6 +165,22 @@ function getHandler() {
   return handlerPromise;
 }
 
+async function renderJpHomeResponse(): Promise<Response> {
+  const t0 = performance.now();
+  const data = await runtime.runPromise(jpHomeLoader);
+  const html = renderDocumentHtml('/', data);
+  const dur = (performance.now() - t0).toFixed(2);
+  return new Response(html, {
+    status: 200,
+    headers: {
+      ...HTML_SECURITY_HEADERS,
+      'content-type': 'text/html; charset=utf-8',
+      'cache-control': CACHE_CONTROL_SSR,
+      'server-timing': `ssr;dur=${dur}`,
+    },
+  });
+}
+
 export interface Env {
   readonly ASSETS: Fetcher;
 }
@@ -189,6 +207,19 @@ function getDefaultEdgeCache(): Cache | null {
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+
+    // speedshop.co.jp host routing (Option A: single Worker serves JP landing page & redirects non-root paths to speedshop.co)
+    const jpAction = resolveJpHostAction(url);
+    if (jpAction?.kind === 'redirect') {
+      return new Response(null, {
+        status: 301,
+        headers: {
+          ...BASE_SECURITY_HEADERS,
+          location: jpAction.location,
+          'cache-control': CACHE_CONTROL_SSR,
+        },
+      });
+    }
 
     // Business card content negotiation (/card, /card/yuki, /card.vcf, ?format=json, etc.)
     if (
@@ -247,8 +278,16 @@ export default {
         ? new Request(new URL(normalizedPath + url.search, url.origin), request)
         : request;
 
-    const handleRequest = await getHandler();
-    let response = await handleRequest(normalizedRequest);
+    const isLocalJpPreview =
+      isLocal && (url.pathname === '/jp' || url.pathname === '/jp/');
+
+    let response: Response;
+    if (jpAction?.kind === 'serve-jp-home' || isLocalJpPreview) {
+      response = await renderJpHomeResponse();
+    } else {
+      const handleRequest = await getHandler();
+      response = await handleRequest(normalizedRequest);
+    }
 
     if (response.status === 404 && !(response.headers.get('content-type') || '').includes('text/html')) {
       if (normalizedPath.startsWith('/_data/')) {

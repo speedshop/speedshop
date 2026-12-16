@@ -16,6 +16,7 @@ import {
 import { AppShell } from '../shared/AppShell';
 import { RouterContext } from '../shared/LinkContext';
 import HomePage from '../shared/pages/HomePage';
+import JpHomePage from '../shared/pages/JpHomePage';
 import RetainerPage from '../shared/pages/RetainerPage';
 import BlogIndexPage from '../shared/pages/BlogIndexPage';
 import PostPage from '../shared/pages/PostPage';
@@ -44,6 +45,7 @@ export const BUILD_ID = `${entryAsset ?? 'dev'}:${CONTENT_HASH}`;
 
 const CHUNK_BY_KIND: Record<RoutePayload['kind'], string> = {
   home: 'src/shared/pages/HomePage.tsx',
+  'jp-home': 'src/shared/pages/JpHomePage.tsx',
   retainer: 'src/shared/pages/RetainerPage.tsx',
   blog: 'src/shared/pages/BlogIndexPage.tsx',
   post: 'src/shared/pages/PostPage.tsx',
@@ -67,7 +69,7 @@ function getPreloadFiles(kind: RoutePayload['kind']): ReadonlyArray<string> {
       if (impFile) {files.add(impFile);}
     }
   }
-  if (kind === 'home' || kind === 'retainer') {
+  if (kind === 'home' || kind === 'jp-home' || kind === 'retainer') {
     const vizCoreFile = manifest['src/client/viz-core.js']?.file;
     if (vizCoreFile) {files.add(vizCoreFile);}
   }
@@ -82,6 +84,8 @@ function renderRouteElement(data: RoutePayload) {
   switch (data.kind) {
     case 'home':
       return <HomePage data={data} />;
+    case 'jp-home':
+      return <JpHomePage data={data} />;
     case 'retainer':
       return <RetainerPage data={data} />;
     case 'blog':
@@ -148,7 +152,7 @@ export function renderDocumentHtml(
   ].join('');
 
   const vizBootScript =
-    data.kind === 'home'
+    data.kind === 'home' || data.kind === 'jp-home'
       ? 'window.vizP=window.vizLoad();'
       : data.kind === 'retainer'
         ? "window.vizPName='signal';window.vizP=window.vizLoad('signal');"
@@ -163,6 +167,7 @@ export function renderDocumentHtml(
         : data;
 
   const entryTag = entryAsset ? `<script type="module" src="/${entryAsset}"></script>` : '';
+  const htmlLang = data.kind === 'jp-home' ? 'ja' : 'en';
 
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${seoTags}<style id="inline-css">${ROUTE_CSS[data.kind]}</style>${preloadTags}<script>window.vizLoad=function(name){var vizOptions = name ? [name] : ['dazzle', 'xerox', 'copper', 'ansi', 'rave', 'tunnel', 'c64-plasma', 'c64-petscii', 'dos-memories'];var v=new URLSearchParams(location.search).get('viz');if(vizOptions.indexOf(v)<0)v=vizOptions[(Math.random()*vizOptions.length)|0];return import('/assets/js/viz/'+v+'.js');};${vizBootScript}</script></head><body><div id="root">${appHtml}</div><script id="__ROUTE_DATA__" type="application/json">${safeJsonForScript(dehydratedData)}</script>${entryTag}</body></html>`;
+  return `<!DOCTYPE html><html lang="${htmlLang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${seoTags}<style id="inline-css">${ROUTE_CSS[data.kind]}</style>${preloadTags}<script>window.vizLoad=function(name){var vizOptions = name ? [name] : ['dazzle', 'xerox', 'copper', 'ansi', 'rave', 'tunnel', 'c64-plasma', 'c64-petscii', 'dos-memories'];var v=new URLSearchParams(location.search).get('viz');if(vizOptions.indexOf(v)<0)v=vizOptions[(Math.random()*vizOptions.length)|0];return import('/assets/js/viz/'+v+'.js');};${vizBootScript}</script></head><body><div id="root">${appHtml}</div><script id="__ROUTE_DATA__" type="application/json">${safeJsonForScript(dehydratedData)}</script>${entryTag}</body></html>`;
 }
