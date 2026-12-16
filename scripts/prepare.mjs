@@ -11,6 +11,7 @@ import { marked } from 'marked';
 import { purgeCssBundle } from './purge-css.mjs';
 import { parseFrontMatter } from './front-matter.mjs';
 import { createHeadingSlugger, extractHeadingText } from './markdown-headings.mjs';
+import { preprocessPostMarkdown, renderMp4Video } from './post-markdown.mjs';
 import { renderRssFeed } from './rss-feed.mjs';
 import { highlightCodeBlock } from './syntax-highlight.mjs';
 import { buildDataFromSnapshot } from './snapshot-schema.mjs';
@@ -327,54 +328,7 @@ for (const { dir, file, isDraft } of postEntries) {
     }
   }
 
-  const renderMp4Video = (src, altText) => {
-    const poster = `${src.slice(0, -4)}.poster.jpg`;
-    const dims = imageInfo[poster];
-    const dimAttrs = dims ? ` width="${dims.width}" height="${dims.height}"` : '';
-    const safeAlt = altText.replaceAll('"', '&quot;');
-    return `<video class="post-gif" loop muted playsinline preload="none" poster="${poster}"${dimAttrs} aria-label="${safeAlt}"><source src="${src}" type="video/mp4" /><img src="${poster}" alt="${safeAlt}"${dimAttrs} loading="lazy" decoding="async" /></video>`;
-  };
-
-  let processed = body.replaceAll(
-    /\{%\s*marginnote_lazy\s+([\s\S]*?)\s*%\}/g,
-    (_, args) => {
-      const [rawImg, caption, noMobile] = args.split('|').map((s) => s.trim());
-      const src =
-        rawImg.startsWith('http://') || rawImg.startsWith('https://') || rawImg.startsWith('/')
-          ? rawImg
-          : `/assets/posts/img/${rawImg}`;
-      const cls = noMobile === 'true' ? 'marginnote no-mobile' : 'marginnote';
-      const captionHtml = caption ? `<figcaption>${marked.parseInline(caption)}</figcaption>` : '';
-      const fallbackAlt = path.basename(src).replace(/\.[^.]+$/, '').replaceAll(/[-_]+/g, ' ');
-      const altText = caption || fallbackAlt;
-      const mediaHtml = src.toLowerCase().endsWith('.mp4')
-        ? renderMp4Video(src, altText)
-        : `<img src="${src}" loading="lazy" alt="${altText.replaceAll('"', '&quot;')}" />`;
-      return `<figure class="${cls}">${mediaHtml}${captionHtml}</figure>`;
-    }
-  );
-  processed = processed.replaceAll(/\{%\s*sidenote\s+([\s\S]*?)\s*%\}/g, (_, rawArgs) => {
-    // Match Ruby's shellsplit behavior for quoted/unquoted sidenote arguments
-    const tokens = [];
-    const re = /"((?:\\.|[^"\\])*)"|'([^']*)'|(\S+)/g;
-    let m;
-    while ((m = re.exec(rawArgs)) !== null) {
-      tokens.push(m[1] !== undefined ? m[1].replaceAll(/\\(.)/g, '$1') : (m[2] ?? m[3]));
-    }
-    if (tokens.length >= 2 && /^\d+$/.test(tokens[0])) {
-      const [num, text] = tokens;
-      return `<sup class="sidenote-number">${num}</sup><span class="sidenote-parens"> (${text})</span><span class="sidenote"><sup class="sidenote-number">${num}</sup> ${text}</span>`;
-    }
-    const text = tokens[0] || rawArgs.trim();
-    return `<span class="sidenote-parens"> (${text})</span><span class="sidenote">${text}</span>`;
-  });
-  processed = processed.replaceAll(
-    /\{\{\s*["']([^"']+)["']\s*\|\s*image_dimensions\s*\}\}/g,
-    (_, imgPath) => {
-      const dims = imageInfo[imgPath];
-      return dims ? `width="${dims.width}" height="${dims.height}"` : '';
-    }
-  );
+  const processed = preprocessPostMarkdown(body, imageInfo);
 
   const headings = [];
   const nextSlug = createHeadingSlugger();
@@ -398,7 +352,7 @@ for (const { dir, file, isDraft } of postEntries) {
     if (src && src.toLowerCase().endsWith('.mp4')) {
       const altMatch = tag.match(/\balt="([^"]*)"/i);
       const fallbackAlt = path.basename(src).replace(/\.[^.]+$/, '').replaceAll(/[-_]+/g, ' ');
-      return renderMp4Video(src, altMatch?.[1] || fallbackAlt);
+      return renderMp4Video(src, altMatch?.[1] || fallbackAlt, imageInfo);
     }
     let updated = tag;
     if (src && !/\bwidth=/i.test(updated) && !/\bheight=/i.test(updated)) {
