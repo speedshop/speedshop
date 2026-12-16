@@ -17,7 +17,7 @@ import {
   isResponseCacheableAtEdge,
 } from './cache-policy';
 import { handleCardRoute } from './card';
-import { resolveJpHostAction } from './host';
+import { EN_SITE_URL, resolveJpHostAction } from './host';
 import { BASE_SECURITY_HEADERS, HTML_SECURITY_HEADERS } from './security';
 import type { RoutePayload } from '../shared/routes';
 
@@ -257,10 +257,14 @@ export default {
     }
 
     // Edge cache lookup via Cloudflare Cache API for GET requests (versioned by BUILD_ID)
+    const acceptsMarkdown = (request.headers.get('accept') || '').split(',').some((range) => {
+      const [type, ...params] = range.trim().toLowerCase().split(';');
+      return type.trim() === 'text/markdown' && !params.some((param) => /^q=0(?:\.0*)?$/.test(param.trim()));
+    });
     const isCacheable =
       !isLocal &&
       request.method === 'GET' &&
-      !(request.headers.get('accept') || '').includes('text/markdown') &&
+      !acceptsMarkdown &&
       !(request.headers.get('cache-control') || '').includes('no-cache');
 
     const edgeCache = getDefaultEdgeCache();
@@ -287,6 +291,22 @@ export default {
     } else {
       const handleRequest = await getHandler();
       response = await handleRequest(normalizedRequest);
+    }
+
+    // Both unmatched routes and server-rendered missing posts reach this point.
+    if (response.status === 404 && acceptsMarkdown && !normalizedPath.startsWith('/_data/')) {
+      return new Response(
+        `# 404 — Page not found\n\nThe requested page could not be found.\n\n[Browse Speedshop pages](${EN_SITE_URL}/llms.txt)\n`,
+        {
+          status: 404,
+          headers: {
+            ...BASE_SECURITY_HEADERS,
+            'content-type': 'text/markdown; charset=utf-8',
+            'cache-control': CACHE_CONTROL_NO_STORE,
+            vary: 'Accept',
+          },
+        }
+      );
     }
 
     if (response.status === 404 && !(response.headers.get('content-type') || '').includes('text/html')) {
