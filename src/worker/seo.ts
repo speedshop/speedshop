@@ -62,6 +62,14 @@ interface OrganizationNode {
   url: string;
   logo: ImageObjectNode;
   founder: IdRef;
+  email: string;
+  address: {
+    '@type': 'PostalAddress';
+    streetAddress: string;
+    addressLocality: string;
+    postalCode: string;
+    addressCountry: string;
+  };
 }
 
 interface WebSiteNode {
@@ -217,6 +225,15 @@ export function buildSeoHeadTags(pathname: string, data: RoutePayload): string {
       '@id': `${SITE_URL}/#organization`,
       name: SITE_NAME,
       url: SITE_URL,
+      // Public work contact details from card/card.vcf.
+      email: 'nate@speedshop.co',
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: '1-1-30-1 Hamatake',
+        addressLocality: 'Chigasaki',
+        postalCode: '253-0021',
+        addressCountry: 'JP',
+      },
       logo: buildImageObject(
         `${SITE_URL}/#logo`,
         `${SITE_URL}${LOGO_IMAGE}`,

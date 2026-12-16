@@ -133,6 +133,7 @@ test.describe('Key pages must publish valid SEO metadata, structured data, and d
         ogVideoType,
         twitterCard,
         graphTypes,
+        organization: ld?.['@graph']?.find((node) => node['@type'] === 'Organization'),
       };
     };
 
@@ -140,6 +141,16 @@ test.describe('Key pages must publish valid SEO metadata, structured data, and d
       const workerHtml = await (await request.get(route)).text();
       const w = extractMeta(workerHtml);
 
+      expect(w.organization, route).toMatchObject({
+        email: 'nate@speedshop.co',
+        address: {
+          '@type': 'PostalAddress',
+          streetAddress: '1-1-30-1 Hamatake',
+          addressLocality: 'Chigasaki',
+          postalCode: '253-0021',
+          addressCountry: 'JP',
+        },
+      });
       expect(w.ogType, `${route} og:type`).toBe(expectedOgType);
       expect(w.twitterCard, `${route} twitter:card`).toBe('summary_large_image');
       expect(w.canonical, `${route} canonical`).toMatch(/^https:\/\/www\.speedshop\.co\//);
@@ -217,6 +228,18 @@ test.describe('Discovery feeds, security headers, and 404 pages must be served c
     for (const path of ['/robots.txt', '/llms.txt', '/feed.xml', '/sitemap.xml', '/holidays.ics']) {
       const res = await request.get(path);
       expect(res.status(), path).toBe(200);
+    }
+  });
+
+  test('returns Markdown 404s with an explanation and discovery link', async ({ request }) => {
+    for (const path of ['/some-path-that-does-not-exist', '/blog/does-not-exist-999/']) {
+      const res = await request.get(path, { headers: { Accept: 'text/markdown' } });
+      expect(res.status(), path).toBe(404);
+      expect(res.headers()['content-type'], path).toMatch(/^text\/markdown\b/i);
+      expect(res.headers().vary, path).toMatch(/\baccept\b/i);
+      const body = await res.text();
+      expect(body).toContain('The requested page could not be found.');
+      expect(body).toMatch(/\[.+?\]\(https:\/\/www\.speedshop\.co\/llms\.txt\)/);
     }
   });
 
