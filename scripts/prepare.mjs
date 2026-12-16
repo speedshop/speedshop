@@ -337,7 +337,7 @@ for (const { dir, file, isDraft } of postEntries) {
 
   let processed = body.replaceAll(
     /\{%\s*marginnote_lazy\s+([\s\S]*?)\s*%\}/g,
-    (_, args) => {
+    (_, args, offset, source) => {
       const [rawImg, caption, noMobile] = args.split('|').map((s) => s.trim());
       const src =
         rawImg.startsWith('http://') || rawImg.startsWith('https://') || rawImg.startsWith('/')
@@ -350,7 +350,13 @@ for (const { dir, file, isDraft } of postEntries) {
       const mediaHtml = src.toLowerCase().endsWith('.mp4')
         ? renderMp4Video(src, altText)
         : `<img src="${src}" loading="lazy" alt="${altText.replaceAll('"', '&quot;')}" />`;
-      return `<figure class="${cls}">${mediaHtml}${captionHtml}</figure>`;
+      const figureHtml = `<figure class="${cls}">${mediaHtml}${captionHtml}</figure>`;
+      // CommonMark HTML block type 6 (<figure>) swallows subsequent non-blank lines as raw HTML.
+      // When a marginnote starts a line, terminate the HTML block with a blank line so following
+      // Markdown (links, emphasis, blockquotes, paragraphs) is still parsed.
+      const lineStart = offset === 0 ? 0 : source.lastIndexOf('\n', offset - 1) + 1;
+      const atLineStart = /^[ \t]*$/.test(source.slice(lineStart, offset));
+      return atLineStart ? `${figureHtml}\n\n` : figureHtml;
     }
   );
   processed = processed.replaceAll(/\{%\s*sidenote\s+([\s\S]*?)\s*%\}/g, (_, rawArgs) => {

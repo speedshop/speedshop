@@ -229,4 +229,54 @@ test.describe('Blog feeds, syntax highlighting, and headings must render cleanly
       expect(result.pageOverflow, `${vp.name} zero page overflow`).toBeLessThanOrEqual(1);
     }
   });
+
+  test('renders markdown links and blockquotes following marginnotes across all blog posts', async ({
+    request,
+    page,
+  }) => {
+    const postUrls = await discoverBlogPostUrls(request);
+    const failures = [];
+
+    await page.setContent('<!doctype html><html><body></body></html>');
+
+    for (const postUrl of postUrls) {
+      const res = await request.get(postUrl);
+      expect(res.status(), postUrl).toBe(200);
+      const html = await res.text();
+
+      const postIssues = await page.evaluate(
+        ({ rawHtml, url }) => {
+          const doc = new DOMParser().parseFromString(rawHtml, 'text/html');
+          const article = doc.querySelector('article');
+          if (!article) return [`${url}: missing <article>`];
+
+          for (const el of article.querySelectorAll('code, pre, script, style')) {
+            el.remove();
+          }
+
+          const issues = [];
+          const text = article.textContent || '';
+          const unparsedLinkRe = /\[[^\]]+\]\((?:https?:\/\/|\/)[^)\s]+\)/g;
+          for (const match of text.matchAll(unparsedLinkRe)) {
+            issues.push(`${url}: unparsed markdown link ${match[0]}`);
+          }
+          return issues;
+        },
+        { rawHtml: html, url: postUrl }
+      );
+
+      failures.push(...postIssues);
+    }
+
+    expect(failures, failures.join('\n')).toEqual([]);
+
+    await page.goto('/blog/is-ruby-too-slow-for-web-scale/', { waitUntil: 'networkidle' });
+    await expect(
+      page.locator('article a[href="https://www.techempower.com/benchmarks/"]')
+    ).toHaveCount(2);
+    await expect(
+      page.locator('article a[href="https://twitter.com/jeremyevans0/status/864212426618675200"]')
+    ).toHaveCount(1);
+    await expect(page.locator('article blockquote', { hasText: '0.1 second:' })).toBeVisible();
+  });
 });
